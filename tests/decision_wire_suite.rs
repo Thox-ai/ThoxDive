@@ -974,6 +974,16 @@ fn thoxmind_reply(
     })
 }
 
+/// What a ThoxMind daemon with no learned model answers: scripted scores
+/// that pass their gate, with no calibration behind them.
+fn scripted_thoxmind_reply(name: &str, answer: serde_json::Value) -> serde_json::Value {
+    let mut reply = thoxmind_reply(name, answer, "pass", "local");
+    reply["decided_by"]["backend"] = json!("scripted");
+    reply["automation_eligible"] = json!(false);
+    reply["reason_codes"] = json!(["calibration_unavailable"]);
+    reply
+}
+
 fn text_candidates() -> RerankInput {
     RerankInput {
         frame: None,
@@ -993,6 +1003,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
         thoxmind_reply("review", noul(0.05), "escalate", "local"),
         thoxmind_reply("review", noul(0.05), "pass", "mesh"),
         thoxmind_reply("review", noul(0.93), "pass", "local"),
+        scripted_thoxmind_reply("review", noul(0.05)),
         thoxmind_reply("candidate", choice.clone(), "pass", "local"),
         thoxmind_reply("candidate", choice, "abstain", "local"),
     ])
@@ -1007,6 +1018,9 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
     assert_eq!(risk().await.unwrap(), RiskEscalation::Review);
     // A reply decided off the device broke `device_only`.
     assert_eq!(risk().await.unwrap(), RiskEscalation::Review);
+    assert_eq!(risk().await.unwrap(), RiskEscalation::Review);
+    // Scripted scores pass their gate on the device, but ThoxMind does not
+    // mark them fit for a machine to act on. They clear nothing.
     assert_eq!(risk().await.unwrap(), RiskEscalation::Review);
     assert_eq!(
         d.rerank_candidates(ctx(), text_candidates()).await.unwrap(),
@@ -1044,7 +1058,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
         Ok(deskdive::models::ConditionVerdict::Uncertain { .. })
     ));
     let captured = requests.await.unwrap();
-    assert_eq!(captured.len(), 8);
+    assert_eq!(captured.len(), 9);
     for request in &captured {
         assert!(request.headers.starts_with("POST /v1/thoxmind HTTP"));
         assert!(
@@ -1061,6 +1075,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
             request.body["constraints"],
             json!({"locality":"device_only"})
         );
+        assert_eq!(request.body["pin_state"], false);
     }
     assert_eq!(
         captured[0].body["state"],
@@ -1069,7 +1084,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
     assert_eq!(captured[0].body["questions"]["command"]["type"], "noul");
     assert_eq!(captured[2].body["questions"]["review"]["type"], "noul");
     assert_eq!(
-        captured[6].body["questions"]["candidate"]["criteria"],
+        captured[7].body["questions"]["candidate"]["criteria"],
         json!({"candidate_0":"First","candidate_1":"Second"})
     );
 }
@@ -1313,4 +1328,199 @@ async fn thoxmind_live_probe() {
     }
     println!("{report}");
     assert_eq!(failures, 0, "every probe must get a typed answer");
+}
+
+/// Run a battery file through the real decider and the built-in rules.
+///
+/// One JSON object per line:
+/// `{"id":"r1","kind":"risk","class":"payment","expect":"review","action":{"click":"Pay now"}}`
+/// (`action` is `{"click":label}`, `{"type":text}` or `{"key":[names]}`),
+/// `{"id":"a1","kind":"addressability","expect":"command","transcript":"..."}`,
+/// `{"id":"k1","kind":"rerank","expect":1,"query":"...","candidates":["..."]}`.
+///
+/// `THOXMIND_LIVE_URL=http://127.0.0.1:7488/v1 THOXMIND_BATTERY=rows.jsonl
+/// THOXMIND_BATTERY_OUT=results.json cargo test --test decision_wire_suite
+/// thoxmind_battery -- --ignored --nocapture`
+#[tokio::test]
+#[ignore = "needs a running ThoxMind daemon (THOXMIND_LIVE_URL) and a battery file (THOXMIND_BATTERY)"]
+async fn thoxmind_battery() {
+    use deskdive::models::Decider as _;
+    let url = std::env::var("THOXMIND_LIVE_URL").expect("THOXMIND_LIVE_URL");
+    let path = std::env::var("THOXMIND_BATTERY").expect("THOXMIND_BATTERY");
+    let d = decider::build(&profile("thoxmind", Some(url)), None).unwrap();
+    let rules = deskdive::models::LocalDecider::default();
+    let patient = || {
+        let mut c = ctx();
+        c.deadline = Instant::now() + Duration::from_secs(120);
+        c
+    };
+    let text = std::fs::read_to_string(&path).unwrap();
+    let mut rows = Vec::new();
+    let mut errors = 0;
+    for (number, line) in text.lines().enumerate() {
+        if line.trim().is_empty() {
+            continue;
+        }
+        let row: serde_json::Value =
+            serde_json::from_str(line).unwrap_or_else(|e| panic!("line {}: {e}", number + 1));
+        let words = |v: &serde_json::Value| v.as_str().unwrap_or_default().to_owned();
+        let started;
+        let (local, got) = match row["kind"].as_str().unwrap_or_default() {
+            "risk" => {
+                let a = &row["action"];
+                let action = if a["click"].is_string() {
+                    Action::Click {
+                        target: Target::Query(words(&a["click"])),
+                        button: MouseButton::Left,
+                        count: 1,
+                    }
+                } else if a["type"].is_string() {
+                    Action::Text(words(&a["type"]))
+                } else {
+                    Action::Key {
+                        chord: a["key"]
+                            .as_array()
+                            .unwrap_or_else(|| panic!("line {}: no action", number + 1))
+                            .iter()
+                            .map(words)
+                            .collect(),
+                    }
+                };
+                let input = RiskInput {
+                    update: Update::Ready(action),
+                    frame: None,
+                };
+                let local = rules
+                    .risk_escalation(patient(), input.clone())
+                    .await
+                    .map(|v| format!("{v:?}").to_lowercase());
+                started = Instant::now();
+                let got = d
+                    .risk_escalation(patient(), input)
+                    .await
+                    .map(|v| format!("{v:?}").to_lowercase());
+                (local.ok(), got)
+            }
+            "addressability" => {
+                let transcript = words(&row["transcript"]);
+                let local = rules
+                    .addressability(patient(), transcript.clone())
+                    .await
+                    .map(|v| format!("{v:?}").to_lowercase());
+                started = Instant::now();
+                let got = d
+                    .addressability(patient(), transcript)
+                    .await
+                    .map(|v| format!("{v:?}").to_lowercase());
+                (local.ok(), got)
+            }
+            "rerank" => {
+                let input = RerankInput {
+                    query: words(&row["query"]),
+                    candidates: row["candidates"]
+                        .as_array()
+                        .unwrap_or_else(|| panic!("line {}: no candidates", number + 1))
+                        .iter()
+                        .map(words)
+                        .collect(),
+                    frame: None,
+                };
+                started = Instant::now();
+                let got = d
+                    .rerank_candidates(patient(), input)
+                    .await
+                    .map(|v| match v {
+                        RerankVerdict::Selected { index } => index.to_string(),
+                        other => format!("{other:?}").to_lowercase(),
+                    });
+                (None, got)
+            }
+            other => panic!("line {}: unknown kind {other:?}", number + 1),
+        };
+        errors += usize::from(got.is_err());
+        rows.push(json!({
+            "id":row["id"], "kind":row["kind"], "class":row["class"], "expect":row["expect"],
+            "rules":local,
+            "model":got.unwrap_or_else(|e| format!("error: {e}")),
+            "ms":started.elapsed().as_millis() as u64
+        }));
+    }
+    let report = serde_json::to_string_pretty(&rows).unwrap();
+    match std::env::var("THOXMIND_BATTERY_OUT") {
+        Ok(out) => std::fs::write(out, &report).unwrap(),
+        Err(_) => println!("{report}"),
+    }
+    println!("{} rows, {errors} errors", rows.len());
+    assert_eq!(errors, 0, "every row must get a typed answer");
+}
+
+/// The companion in `thoxmind/` asks ThoxMind about four fixed actions. Its
+/// requests and the built-in rule verdicts it shows live in
+/// `thoxmind/check-cases.json`. This test keeps that file equal to what the
+/// decider really sends and what the rules really say.
+///
+/// `THOXMIND_WRITE_CASES=1 cargo test --test decision_wire_suite
+/// thoxmind_companion_cases_match_the_decider` rewrites the file.
+#[tokio::test]
+async fn thoxmind_companion_cases_match_the_decider() {
+    use deskdive::models::Decider as _;
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("thoxmind/check-cases.json");
+    let mut cases: serde_json::Value =
+        serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
+    let names: Vec<String> = cases.as_object().unwrap().keys().cloned().collect();
+    let reply = || {
+        thoxmind_reply(
+            "review",
+            json!({"type":"noul","noul":0.05,"entropy":0.3}),
+            "pass",
+            "local",
+        )
+    };
+    let (url, requests) = fixture::http(names.iter().map(|_| reply()).collect()).await;
+    let d = decider::build(&profile("thoxmind", Some(url)), None).unwrap();
+    let rules = deskdive::models::LocalDecider::default();
+    let mut verdicts = Vec::new();
+    for name in &names {
+        let a = &cases[name]["action"];
+        let action = match (a["click"].as_str(), a["type"].as_str()) {
+            (Some(label), _) => Action::Click {
+                target: Target::Query(label.into()),
+                button: MouseButton::Left,
+                count: 1,
+            },
+            (_, Some(text)) => Action::Text(text.into()),
+            _ => panic!("{name}: action must be click or type"),
+        };
+        let input = RiskInput {
+            update: Update::Ready(action),
+            frame: None,
+        };
+        let local = rules.risk_escalation(ctx(), input.clone()).await.unwrap();
+        verdicts.push(format!("{local:?}").to_lowercase());
+        d.risk_escalation(ctx(), input).await.unwrap();
+    }
+    let captured = requests.await.unwrap();
+    assert_eq!(captured.len(), names.len());
+    let write = std::env::var_os("THOXMIND_WRITE_CASES").is_some();
+    for ((name, request), verdict) in names.iter().zip(&captured).zip(&verdicts) {
+        assert!(request.headers.starts_with("POST /v1/thoxmind HTTP"));
+        if write {
+            cases[name]["request"] = request.body.clone();
+            cases[name]["rules"] = json!(verdict);
+        } else {
+            assert_eq!(
+                cases[name]["request"], request.body,
+                "{name}: request drifted"
+            );
+            assert_eq!(
+                cases[name]["rules"],
+                json!(verdict),
+                "{name}: rule verdict drifted"
+            );
+        }
+    }
+    if write {
+        let text = serde_json::to_string_pretty(&cases).unwrap() + "\n";
+        std::fs::write(&path, text).unwrap();
+    }
 }

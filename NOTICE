@@ -11,7 +11,12 @@ src/models/wire/systemone.rs, src/models/wire/mod.rs, src/models/catalog.rs,
 src/models/decider/mod.rs, src/models/decider/composite.rs,
 src/models/routing.rs, src/config/mod.rs, src/tui/models.rs, src/i18n/mod.rs,
 src/i18n/catalog.rs, tests/decision_wire_suite.rs, deskdive.example.toml,
-README.md, NOTICE, docs/thoxmind.md and docs/thoxmind/.
+README.md, NOTICE, docs/thoxmind.md, docs/thoxmind/ and thoxmind/ (new).
+thoxmind/action-review.html embeds two fonts under the SIL Open Font License
+1.1 (THIRD_PARTY_LICENSES/OFL-1.1.txt, and in full at the end of that file):
+Inter, Copyright 2016 The Inter Project Authors
+(https://github.com/rsms/inter), and JetBrains Mono, Copyright 2020 The
+JetBrains Mono Project Authors (https://github.com/JetBrains/JetBrainsMono).
 THOX, THOX.ai, ThoxMind and ThoxOS are trademarks of THOX.ai LLC. The licenses
 grant no rights in them. This fork is not affiliated with or endorsed by the
 DeskDive maintainers.

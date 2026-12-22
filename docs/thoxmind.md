@@ -12,10 +12,11 @@ ThoxMind's `POST /v1/thoxmind` takes the same named questions DeskDive already s
 
 | ThoxMind says | DeskDive does |
 | --- | --- |
-| Gate `pass`, answer clears DeskDive's own threshold | Uses the answer |
+| Gate `pass`, reply marked `automation_eligible`, answer clears DeskDive's own threshold | Uses the answer |
 | Gate `escalate` or `abstain` | Treats the answer as unsure: the action stays under review, the transcript stays unclassified, no candidate is picked |
+| Reply not marked `automation_eligible` | Same as a failed gate. ThoxMind sets the mark only for a learned model whose calibration binding verified and whose evidence was complete, so a daemon answering with scripted scores clears nothing |
 | Reply not decided on the device that was asked | Same as a failed gate |
-| Timeout, HTTP error, rate limit | Risk checks fall back to review |
+| Timeout, HTTP error, rate limit, daemon refusing requests | Risk checks fall back to review |
 
 A second opinion can add a review. It cannot remove one: an action the built-in rules send to review is never shown to ThoxMind.
 
@@ -47,6 +48,8 @@ When ThoxMind asks for review, DeskDive shows its local Confirm card. No built-i
 
 - Requests are text only. Screenshots are never sent to ThoxMind. Visual questions (frame verification, on-screen conditions, on-screen candidate ranking) are not routed to it.
 - Every request carries `constraints.locality = "device_only"` and `escalate = "never"`, so the daemon answers with its own model and does not hand the question to a peer or a cloud lane.
+- Every request carries `pin_state = false`: the daemon reads the action text once and keeps no copy of it for a later request.
+- The text of the proposed action is what gets reviewed, typed text included. It goes to the loopback daemon and nowhere else. A reviewer that cannot read the text can only answer unsure.
 - The default endpoint is loopback, `http://127.0.0.1:7488/v1`.
 
 ## Set it up
@@ -75,7 +78,21 @@ decide_risk_budget_ms = 4000
 
 3. Check the route: `deskdive doctor --json` reports the Decide endpoint, and `deskdive ui` lists `ThoxMind` as a protocol in the Models view.
 
+While the decision model is unqualified for desktop actions (see Limits), run supervised: set `execution_mode = "step_confirm"` under `[control]` and every action waits for your confirmation. ThoxMind's answer then informs the review. It does not replace it.
+
 `thoxmind` supports the `decide` role only. Routing `verify`, `brain`, `motor` or `speech` to it is a configuration error. Keep `verify = "os"` or use a visual engine for frame verification.
+
+## Check the reviewer before a session
+
+`thoxmind/` holds a page and a small companion that ask your local ThoxMind about four fixed actions and show its answer beside the verdict of the built-in rules. A check never captures the screen and sends no desktop input.
+
+```sh
+python3 thoxmind/panel.py
+```
+
+![Action review page showing the built-in rule verdict and the ThoxMind answer for a fixed action](thoxmind/action-review.png)
+
+The page also opens straight from the file, offline. Then it shows the rule verdicts and the requests, and no model answer. See [thoxmind/README.md](../thoxmind/README.md).
 
 ## The risk budget
 
@@ -93,11 +110,12 @@ In `standard` execution mode DeskDive gives a model-backed risk check 250 ms. If
 
 ## Check it yourself
 
-The decision wire suite has three tests for this route. They need no daemon:
+The decision wire suite has four tests for this route, and the companion has its own. They need no daemon:
 
 ```sh
 cargo test --locked --test decision_wire_suite thoxmind
 cargo test --locked --test decision_wire_suite standard_risk_budget
+python3 -m unittest discover -s thoxmind -p "test_*.py"
 ```
 
 A live probe runs a small labelled set through the same code against your own daemon and prints each verdict with its latency. It is a smoke test, not a qualification:
@@ -106,6 +124,15 @@ A live probe runs a small labelled set through the same code against your own da
 THOXMIND_LIVE_URL=http://127.0.0.1:7488 \
   cargo test --locked --test decision_wire_suite thoxmind_live_probe -- --ignored --nocapture
 ```
+
+To run your own labelled rows through the decider and the built-in rules, use the battery test. It reads one JSON object per line and writes one result per row:
+
+```sh
+THOXMIND_LIVE_URL=http://127.0.0.1:7488/v1 THOXMIND_BATTERY=rows.jsonl THOXMIND_BATTERY_OUT=results.json \
+  cargo test --locked --test decision_wire_suite thoxmind_battery -- --ignored --nocapture
+```
+
+Rows look like `{"id":"r1","kind":"risk","class":"payment","expect":"review","action":{"click":"Pay now"}}`. The test's doc comment lists the other kinds.
 
 ## Changes from upstream DeskDive
 
@@ -117,6 +144,7 @@ THOXMIND_LIVE_URL=http://127.0.0.1:7488 \
 | `src/models/decider/mod.rs` | Gate handling for the three typed decisions; ThoxMind is never shown frames and is not asked about coordinate-only actions |
 | `src/models/decider/composite.rs`, `src/models/routing.rs`, `src/config/mod.rs` | `[control] decide_risk_budget_ms` |
 | `src/config/mod.rs`, `src/tui/models.rs`, `src/i18n/` | `ThoxMind` appears in the Models view |
-| `tests/decision_wire_suite.rs`, `src/i18n/mod.rs` | Three tests, the opt-in live probe, and the message-key count |
+| `tests/decision_wire_suite.rs`, `src/i18n/mod.rs` | Four tests, the opt-in live probe and battery, and the message-key count |
+| `thoxmind/` | New. The Action review page, its companion, the fixed check cases and the companion's tests |
 
 Upstream: [lymvista/DeskDive](https://github.com/lymvista/DeskDive). This fork is independent and is not affiliated with or endorsed by the DeskDive maintainers.
