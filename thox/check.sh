@@ -1,0 +1,71 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) 2026 Thox.ai LLC
+#
+# The checks for this fork, run locally. THOX repositories do not use hosted CI,
+# so this script is the gate: run it before every push to main.
+#
+#   sh thox/check.sh            formatting, lints, the full test suite, the
+#                               shell and Python checks, the acceptance checks
+#   sh thox/check.sh --quick    everything except the full test suite
+#
+# The first four steps are upstream's own Linux CI commands, unchanged, so a
+# pass here means what a pass there means. Needs: cargo, xvfb-run, shellcheck,
+# python3, Xvnc, xdotool, x11-utils.
+#
+# Exit code: 0 only when every step passed. The first failing step stops it.
+set -eu
+
+here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
+repo=$(CDPATH='' cd -- "$here/.." && pwd)
+cd "$repo"
+quick=no
+[ "${1:-}" = "--quick" ] && quick=yes
+
+step() {
+  printf '\n== %s\n' "$1"
+}
+
+step "cargo fmt --all --check"
+cargo fmt --all --check
+
+step "cargo clippy --locked --all-targets -- -D warnings"
+cargo clippy --locked --all-targets -- -D warnings
+
+step "cargo clippy --locked --all-targets --features wayland -- -D warnings"
+cargo clippy --locked --all-targets --features wayland -- -D warnings
+
+if [ "$quick" = no ]; then
+  step "xvfb-run -a cargo test --locked"
+  xvfb-run -a cargo test --locked
+else
+  step "xvfb-run -a cargo test --locked --test thox_remote_viewer_suite (quick mode)"
+  xvfb-run -a cargo test --locked --test thox_remote_viewer_suite
+fi
+
+step "shell scripts"
+for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive; do
+  sh -n "$script"
+done
+shellcheck -S warning thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive
+
+step "python scripts"
+python3 - <<'PY'
+import ast, pathlib, sys
+for path in ("thox/build/check-glibc.py", "thox/validation/validate.py", "thox/validation/capture_story.py"):
+    ast.parse(pathlib.Path(path).read_text(), filename=path)
+    print("parsed", path)
+PY
+
+step "acceptance checks on a throwaway display"
+cargo build --locked
+target=${CARGO_TARGET_DIR:-$repo/target}
+out=$(mktemp -d)
+code=0
+python3 thox/validation/validate.py --binary "$target/debug/deskdive" --out "$out" --label "thox/check.sh" || code=$?
+rm -rf "$out"
+# validate.py exits 3 when a check was skipped. The only check that can skip
+# here is the installed-command one, which needs an installed device.
+[ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
+
+printf '\nAll checks passed.\n'

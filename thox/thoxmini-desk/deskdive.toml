@@ -1,0 +1,40 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) 2026 Thox.ai LLC
+#
+# ThoxMini Desk Edition profile (config schema v1).
+# Installed to /etc/thox/deskdive/deskdive.toml and used by `thox-deskdive`.
+#
+# The desktop on a ThoxMini is only ever seen through a stream, so every person
+# at it arrives through the display server's viewer devices. This profile is
+# built around that one fact.
+
+version = 1
+
+# No model is bound here on purpose. The agent that connects over MCP brings
+# its own reasoning; this device supplies the screen, the pointer, the keyboard
+# and the safety rules. To run a brain on the device itself, start from
+# deskdive.local-engine.example.toml.
+[routing]
+speech = "disabled"   # the stream carries no sound
+decide = "local"      # built-in deterministic guardrails, no model
+motor = "direct"      # the agent names coordinates, no grounding model
+verify = "os"         # window and focus checks, no model
+
+[control]
+# standard: routine actions run; risky actions wait for a review card.
+execution_mode = "standard"
+pacing = "standard"
+# A person at the stream is a remote viewer. Count them as external input:
+#   - they can pause the agent by moving the pointer or pressing a key
+#     (interrupt_on_external_input, below), and stop it with Escape twice;
+#   - they can NOT approve a review card. Anything that can open the stream
+#     connection could forge that click, so on this device it is refused.
+# Result: an action that needs approval is not run. See docs/USER_GUIDE.md.
+x11_remote_viewer = "external"
+interrupt_on_external_input = true
+# Typing into a field the OS cannot identify is blocked, not asked about.
+unknown_text_focus = "block"
+
+[ui]
+locale = "en"
+hud_scale = 1.0
