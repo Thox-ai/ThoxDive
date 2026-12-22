@@ -17,6 +17,10 @@ connecting an agent to one.
 checked on a build host and under CPU emulation. See
 [what was checked and what was not](/thox/VALIDATION.md).
 
+**Scope.** The rule applies to a desktop streamed through TigerVNC. On a single
+display shared by x11vnc, a person at the stream cannot pause or stop an agent,
+so agent control is not offered there; the diagnostic fails on such a display.
+
 ![The agent asked to press Return in the ThoxOS terminal. A review card is counting down.](/docs/previews/04-review-card.png)
 
 *The agent typed a command and asked to run it. On ThoxMini Desk Edition that

@@ -55,6 +55,7 @@ Solid lines exist today. Dotted lines are planned or untested.
 | If you change | Also check |
 |---|---|
 | The device's display server or its version | `thox-deskdive doctor` on the device: the viewer row must be `[ok]` |
-| The desktop stream's idle stop | Agent sessions that run with nobody watching |
+| The desktop stream's idle stop | Agent sessions that run with nobody watching, and the hold file the wrapper keeps (`THOX_DESKDIVE_HOLD`) |
+| How the desktop is shared with a browser | `thox/VALIDATION.md`: a session shared by x11vnc is out of scope |
 | The device's C library | `thox/build/build-aarch64.sh` with a matching `THOX_GLIBC` |
 | Upstream's input classification | `tests/thox_remote_viewer_suite.rs` and acceptance checks C08 to C11 |

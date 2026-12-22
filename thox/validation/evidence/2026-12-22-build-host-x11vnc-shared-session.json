@@ -1,0 +1,258 @@
+{
+  "schema": "thox-deskdive-validation/1",
+  "when_utc": "2026-12-22T17:16:52Z",
+  "label": "Build host, x86_64. Native debug build attached to one X display shared by x11vnc 0.9.16 (Xvfb stands in for the display server). Recorded as a negative result: the viewer rule does not apply to this kind of session.",
+  "where": {
+    "machine": "x86_64",
+    "system": "Linux 6.18.44-fc-v4990",
+    "display": "attached to an existing display",
+    "display_server": "vendor string:    The X.Org Foundation; vendor release number:    12101011",
+    "screen": [
+      1280,
+      800
+    ],
+    "on_a_thoxmini": false
+  },
+  "binary": {
+    "version": "deskdive 0.4.2",
+    "sha256": "9f2bfdfd27f3218279c1541c6de6a724591b64f7be7a4561c8c16eb26df7b991",
+    "launched_through": null
+  },
+  "profile_sha256": "c96f4745f5cb7a35692133760090ca62047b5d63a60baac246c2a5b6ac008459",
+  "summary": {
+    "pass": 7,
+    "fail": 5,
+    "skip": 1
+  },
+  "checks": [
+    {
+      "id": "C01",
+      "title": "The stream is a Unix socket with no TCP listener",
+      "evidence": {
+        "socket": "unix",
+        "tcp_listener": false,
+        "stream_name": "vm:81",
+        "stream_size": [
+          1280,
+          800
+        ]
+      },
+      "result": "pass",
+      "seconds": 0.19
+    },
+    {
+      "id": "C02",
+      "title": "Diagnostic passes with the shipped profile and reports viewers as external",
+      "result": "fail",
+      "reason": "doctor is not ok: ['X11 remote viewer input']",
+      "seconds": 0.48
+    },
+    {
+      "id": "C03",
+      "title": "The installed command brings the profile and the policy by itself",
+      "result": "skip",
+      "reason": "no --wrapper given",
+      "seconds": 0.0
+    },
+    {
+      "id": "C04",
+      "title": "The agent gets six tools and a picture of the whole screen",
+      "evidence": {
+        "server": {
+          "name": "deskdive",
+          "version": "0.4.2"
+        },
+        "tools": [
+          "desktop_observe",
+          "desktop_act",
+          "overlay_annotate",
+          "session_status",
+          "session_resume",
+          "session_stop"
+        ],
+        "jpeg_bytes": 28627,
+        "bounds": {
+          "height": 800,
+          "width": 1280,
+          "x": 0,
+          "y": 0
+        }
+      },
+      "result": "pass",
+      "seconds": 0.98
+    },
+    {
+      "id": "C05",
+      "title": "An agent move lands on the requested pixel",
+      "evidence": {
+        "before": [
+          256,
+          640
+        ],
+        "after": [
+          640,
+          400
+        ],
+        "target": [
+          640,
+          400
+        ],
+        "reply": {
+          "observation_id": 1,
+          "status": "executed",
+          "timings": {
+            "execution_ms": 187,
+            "grounding_ms": 3,
+            "queued_ms": 0
+          }
+        }
+      },
+      "result": "pass",
+      "seconds": 1.56
+    },
+    {
+      "id": "C06",
+      "title": "A person at the stream pauses the agent, and the agent cannot resume",
+      "result": "fail",
+      "reason": "the session was not paused: {'act_reply': {'observation_id': 1, 'status': 'executed', 'timings': {'execution_ms': 4001, 'grounding_ms': None, 'queued_ms': 0}}, 'state': 'ready', 'pause_cause': None, 'resume_by_agent': {'execution_epoch': 1, 'generation_id': 1, 'next_seq': 2, 'observation_id': 1, 'review_id': None, 'scene_revision': 0, 'session_id': '8509da4c-99fb-4b4d-8d8b-6dbdedb0a0bb', 'state': 'ready'}}",
+      "seconds": 5.64
+    },
+    {
+      "id": "C07",
+      "title": "Without the opt-in, stream input does not pause the agent",
+      "evidence": {
+        "act_reply": {
+          "observation_id": 1,
+          "status": "executed",
+          "timings": {
+            "execution_ms": 4001,
+            "grounding_ms": null,
+            "queued_ms": 0
+          }
+        },
+        "state": "ready",
+        "pause_cause": null,
+        "resume_by_agent": {
+          "execution_epoch": 1,
+          "generation_id": 1,
+          "next_seq": 2,
+          "observation_id": 1,
+          "review_id": null,
+          "scene_revision": 0,
+          "session_id": "7df7bbec-cfa9-48a9-b2f8-57dda7d71bdd",
+          "state": "ready"
+        }
+      },
+      "result": "pass",
+      "seconds": 5.47
+    },
+    {
+      "id": "C08",
+      "title": "Control: with upstream's default, a stream click on Confirm approves",
+      "result": "fail",
+      "reason": "the control did not approve, so the refusal checks prove nothing: {'clicked_by': 'viewer', 'confirm_button': [797, 139], 'target': [640, 400], 'pointer_after': [797, 139], 'action_ran': False, 'state_after': 'paused', 'pause_cause': 'operator', 'review_open_after': False, 'next_seq': [1, 2]}",
+      "seconds": 12.8
+    },
+    {
+      "id": "C09",
+      "title": "With the external policy, the same stream click does not approve",
+      "evidence": {
+        "clicked_by": "viewer",
+        "confirm_button": [
+          797,
+          139
+        ],
+        "target": [
+          640,
+          400
+        ],
+        "pointer_after": [
+          256,
+          640
+        ],
+        "action_ran": false,
+        "state_after": "paused",
+        "pause_cause": "operator",
+        "review_open_after": false,
+        "next_seq": [
+          1,
+          2
+        ]
+      },
+      "result": "pass",
+      "seconds": 12.69
+    },
+    {
+      "id": "C10",
+      "title": "With the shipped profile, a stream click does not approve",
+      "evidence": {
+        "clicked_by": "viewer",
+        "confirm_button": [
+          797,
+          139
+        ],
+        "target": [
+          640,
+          400
+        ],
+        "pointer_after": [
+          256,
+          640
+        ],
+        "action_ran": false,
+        "state_after": "paused",
+        "pause_cause": "operator",
+        "review_open_after": false,
+        "next_seq": [
+          1,
+          2
+        ]
+      },
+      "result": "pass",
+      "seconds": 12.78
+    },
+    {
+      "id": "C11",
+      "title": "Automation input never approves its own action",
+      "evidence": {
+        "clicked_by": "automation",
+        "confirm_button": [
+          797,
+          139
+        ],
+        "target": [
+          640,
+          400
+        ],
+        "pointer_after": [
+          797,
+          139
+        ],
+        "action_ran": false,
+        "state_after": "paused",
+        "pause_cause": "operator",
+        "review_open_after": false,
+        "next_seq": [
+          1,
+          2
+        ]
+      },
+      "result": "pass",
+      "seconds": 12.18
+    },
+    {
+      "id": "C12",
+      "title": "Baseline: upstream's default still pauses on stream input",
+      "result": "fail",
+      "reason": "upstream takeover changed: {'act_reply': {'observation_id': 1, 'status': 'executed', 'timings': {'execution_ms': 4001, 'grounding_ms': None, 'queued_ms': 0}}, 'state': 'ready', 'pause_cause': None, 'resume_by_agent': {'execution_epoch': 1, 'generation_id': 1, 'next_seq': 2, 'observation_id': 1, 'review_id': None, 'scene_revision': 0, 'session_id': '574d2028-6522-476a-bb59-f0fc25016eaf', 'state': 'ready'}}",
+      "seconds": 5.26
+    },
+    {
+      "id": "C13",
+      "title": "Escape twice from the stream stops the agent",
+      "result": "fail",
+      "reason": "the action ran to completion: {'act_reply': {'observation_id': 1, 'status': 'executed', 'timings': {'execution_ms': 4004, 'grounding_ms': None, 'queued_ms': 0}}, 'state': 'ready', 'pause_cause': None}",
+      "seconds": 6.4
+    }
+  ]
+}

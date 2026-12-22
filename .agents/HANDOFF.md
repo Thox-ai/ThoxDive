@@ -10,8 +10,11 @@ This repository is public. Nothing private goes in it or in this file.
   (`[control] x11_remote_viewer`) with unit tests; ThoxMini Desk Edition
   profile, `thox-deskdive` wrapper, installer with manifest; ARM64 build
   against glibc 2.35 with a ceiling check; thirteen acceptance checks; seven
-  real previews; docs to the repository standard.
-- In progress: nothing.
+  real previews; docs to the repository standard; hold file kept by the
+  wrapper during a session (`THOX_DESKDIVE_HOLD`, seven checks); upstream
+  workflows parked in `.github/upstream-workflows`; negative result recorded
+  for displays shared by x11vnc (out of scope, decision 13).
+- In progress: the device side of the hold file, in the device image.
 - Next: P0 items in `thox/development_queue.md`. Both need a ThoxMini.
 
 ## Key files
@@ -28,6 +31,7 @@ This repository is public. Nothing private goes in it or in this file.
 | `thox/build/build-aarch64.sh` | Device binary; `check-glibc.py` is its gate |
 | `thox/validation/validate.py` | Acceptance checks C01 to C13 |
 | `thox/validation/capture_story.py` | Regenerates `docs/previews/` |
+| `thox/validation/hold_file_check.sh` | Hold file checks H1 to H7 |
 | `thox/check.sh` | The gate before every push |
 | `thox/VALIDATION.md` | Evidence and the claim-limit ledger |
 | `NOTICE.md` | Must list every upstream file this fork changes |

@@ -144,6 +144,14 @@ The display: `thox-deskdive` uses the session it is started in, or the device's
 own desktop setting. To name one yourself, put `THOX_DESKDIVE_DISPLAY=<number>`
 in `/etc/thox/deskdive/settings.env`, or install with `--display <number>`.
 
+Keeping the desktop up for an agent: a device may stop a desktop nobody is
+watching. Put `THOX_DESKDIVE_HOLD=<absolute path>` in the same file, or install
+with `--hold <path>`, and `thox-deskdive` touches that file every 30 seconds for
+as long as an `mcp`, `run` or `ui` session lives. A device that reads the file
+can tell an agent is working. The file says nothing by itself: the device
+decides whether to honour it and for how long, and without the setting nothing
+changes.
+
 Every other setting is upstream's and is described in
 [configuration.md](configuration.md).
 
@@ -169,7 +177,8 @@ it.
 | `doctor` has a failing `X11 remote viewer input` line | The display has no viewer device this version recognizes | Run `xinput list` on that display and report the device names. Do not rely on rule 3 until it passes. |
 | `doctor` says viewers are `counted as physical input` | The binary was started directly with another config, not through `thox-deskdive` | Use `thox-deskdive` |
 | The agent stops when nobody touched anything | Something else sent input through the stream connection | Check who else has the Desktop page open |
-| The desktop stops while an agent is working | The device stops an unwatched desktop after its idle time | Keep the Desktop page open for now. Holding the desktop for an agent session is planned work in the device image. |
+| The desktop stops while an agent is working | The device stops an unwatched desktop after its idle time | Keep the Desktop page open. If your device image reads a hold file, set `THOX_DESKDIVE_HOLD` as described under Configuration. |
+| `doctor` fails on a desktop shared by x11vnc | That kind of session is out of scope: a person at the stream could not pause or stop the agent there | Do not run an agent on it. See [the validation record](../thox/VALIDATION.md). |
 
 ## Questions
 

@@ -24,10 +24,13 @@ this repository.
 | ARM64 release binary diagnostic against the ThoxOS Desktop Mini session | Emulated Cortex-A76 | 19 of 19 rows ok |
 | Acceptance checks on the ARM64 release binary | Emulated Cortex-A76, throwaway display | 12 passed, 1 skipped (it needs an installed command) |
 | Installer: staged, installed, removed with `--purge`, wrong architecture refused | Build host | As designed |
+| Hold file kept by the wrapper during a session (`thox/validation/hold_file_check.sh`) | Build host, private Xvfb display, unprivileged user | 7 passed |
+| Acceptance checks on one X display shared by x11vnc 0.9.16 | Build host, native debug build, unprivileged user | **7 passed, 5 failed, 1 skipped. A negative result, kept on purpose:** see below |
 | Shell scripts (`shellcheck -S warning`) | Build host | Clean |
 | **Any of the above on a ThoxMini** | | **Not run** |
 
 Display server on the build host: TigerVNC 1.13.1. Emulator: qemu-user 8.2.2.
+x11vnc 0.9.16 and Xvfb for the shared-session run.
 Toolchain: Rust 1.97.0, zig 0.17.1 through cargo-zigbuild 0.25.1.
 
 ## The thirteen acceptance checks
@@ -66,9 +69,38 @@ not edited:
 | `2026-12-22-build-host-thoxos-desktop-mini.json` | Native debug build, ThoxOS Desktop Mini session |
 | `2026-12-22-arm64-emulated.json` | ARM64 release binary under emulation. The recorded SHA-256 is the ARM64 binary's. |
 | `2026-12-22-arm64-emulated-doctor.json` | The ARM64 binary's diagnostic against the ThoxOS Desktop Mini session |
+| `2026-12-22-build-host-x11vnc-shared-session.json` | Native debug build attached to one X display shared by x11vnc. Five checks fail; that is the finding. |
 
 Every report records `on_a_thoxmini: false`. The seven pictures in
 `docs/previews/` come from the second run's setup.
+
+## A session shared by x11vnc is out of scope
+
+The viewer rule was built for a desktop the device streams through TigerVNC,
+where a person at the stream arrives as their own input devices. Some desktops
+are shared differently: one X display, with x11vnc relaying a browser viewer's
+input. There the viewer's input enters through the X server's test-input
+devices, the same door the agent's own input uses, so the binary cannot tell
+the two apart.
+
+Measured on the build host on 2026-12-22 (Xvfb stands in for the display
+server, x11vnc 0.9.16, the shipped profile):
+
+| Check | Result on this kind of session |
+|---|---|
+| C02 diagnostic | Fails, as designed: the rule is set and no viewer device is recognized |
+| C06 a person at the stream pauses the agent | **Fails.** The action runs to completion |
+| C13 Escape twice from the stream stops the agent | **Fails.** The action runs to completion |
+| C08, C12 upstream's default behaviour | Stream input neither approves nor pauses, with or without the rule |
+| C09 to C11 nothing from the stream approves | Pass |
+
+What it means: on such a session a person who only has the stream cannot pause,
+stop or approve an agent. Nothing from the stream can approve either, so the
+unsafe direction stays closed, but the person has no brake. **Do not offer agent
+control on a session shared this way unless someone is at a physical keyboard
+and mouse.** The diagnostic refuses to pass there, which is how a device finds
+out before an agent does. Not measured: a real display server with physical
+input devices attached, and any board.
 
 ## The two upstream test failures
 
@@ -96,7 +128,8 @@ is done and recorded here.
 | No speed, memory or frame figures exist | Measurements on the board, with the board and image named |
 | A review card cannot be approved on this edition, and it still says "Click Confirm physically" | A clear refusal, or an approval step outside the stream |
 | A paused session cannot be resumed from the stream. The resume control is visible and does nothing. | A way for the person to hand control back that device software cannot forge |
-| The device stops an unwatched desktop after its idle time, agent or no agent | The device image holding the desktop for a live agent session |
+| The device stops an unwatched desktop after its idle time, agent or no agent. The wrapper now keeps a hold file fresh during a session (seven checks pass on the build host); no device reads it yet. | The device image honouring the hold file, with a ceiling, checked on a board |
+| On one X display shared by x11vnc, a person at the stream cannot pause or stop the agent | A stop path that does not depend on input devices, or a plain statement that agent control is not offered on such sessions |
 | An agent must run on the device | MCP carried through the device's authenticated front door |
 | The overlay is upstream's design and wording | THOX design system and end-user wording |
 | No model is bound; a brain on the device is untested | The local-engine example run end to end on a board |

@@ -99,11 +99,13 @@ sh thox/build/build-aarch64.sh  # the device binary
 
 `thox/check.sh` runs upstream's Linux CI commands unchanged (format, clippy
 twice, tests under `xvfb-run`), then the shell and Python checks, then the
-acceptance checks on a throwaway display.
+acceptance checks on a throwaway display and the hold file checks on a private
+one.
 
-There is no hosted CI on this repository. The workflow files under
-`.github/workflows/` are upstream's and are kept only so syncs stay clean. If
-Actions is enabled on the fork, turn it off in the repository settings.
+There is no hosted CI on this repository. Upstream's workflow files are parked
+in `.github/upstream-workflows/`, where the hosting service does not run them.
+After an upstream sync, move any new file from `.github/workflows/` across;
+`thox/check.sh` fails until that folder is empty.
 
 ### Writing an acceptance check
 
