@@ -1,0 +1,750 @@
+{
+ "date": "2026-12-22",
+ "model": "Thox-ai/thoxqwen3.8-2b-reason:thoxkey",
+ "runtime": "Ollama 0.40.25",
+ "host": "Linux x86_64 cloud workspace, 2 CPU cores, no GPU, X11 virtual display",
+ "builds": {
+  "v5": "named routines",
+  "v6": "named routines plus the stop-on-repeat guard"
+ },
+ "runs": {
+  "v5": [
+   {
+    "run": "v5-K1-1",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": true,
+    "detail": "2 tabs",
+    "wall_s": 87.6,
+    "turns": 3,
+    "model_s": 85.1,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"New Tab - Google Chrome for Testing\"}",
+     "SAY:# Screen State Analysis  **Current Active Window:** - **App:** Chromiu"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K1-2",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": false,
+    "detail": "4 tabs",
+    "wall_s": 18.0,
+    "turns": 4,
+    "model_s": 14.9,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "SAY:The screen is currently showing the New Tab page in Chrome. I'll close"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":1,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":1,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":7,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K2-1",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": false,
+    "detail": "urls ['chrome://newtab/', 'chrome://newtab/', 'about:blank']",
+    "wall_s": 23.3,
+    "turns": 3,
+    "model_s": 20.3,
+    "prompt_tokens_first": 926,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "SAY:You're in a new tab page in Google Chrome for testing. What would you "
+    ],
+    "tool_results": [
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":3,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K2-2",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": true,
+    "detail": "urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 58.1,
+    "turns": 9,
+    "model_s": 55.5,
+    "prompt_tokens_first": 926,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"field_notes\"}",
+     "SAY:# Screen State  | Component | Value | |-----------|-------| | **App** "
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":182,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K3-1",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "detail": "note ''",
+    "wall_s": 25.5,
+    "turns": 3,
+    "model_s": 22.6,
+    "prompt_tokens_first": 911,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "SAY:# New Tab Page  The active window is **Chromium-browser** with the tit"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":2,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":2,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K3-2",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "detail": "note 'Pressure test at 3 pmPressure test at 3 pm'",
+    "wall_s": 58.9,
+    "turns": 5,
+    "model_s": 55.9,
+    "prompt_tokens_first": 911,
+    "calls": [
+     "routine{\"name\":\"text\",\"text\":\"Pressure test at 3 pm\"}",
+     "text{\"text\":\"Pressure test at 3 pm\"}",
+     "routine{\"name\":\"text\",\"text\":\"Pressure test at 3 pm\"}",
+     "text{\"text\":\"Pressure test at 3 pm\"}",
+     "SAY:The active window is a **Chromium browser** with the title **\"Field no"
+    ],
+    "tool_results": [
+     "{\"code\":\"INVALID_TOOL_ARGUMENTS\",\"error\":\"Invalid model response: UNKNOWN_ROUTINE: \\\"text\\",
+     "{\"execution_ms\":41,\"grounding_ms\":null,\"next\":\"Typed. Do not type it again. Take the next ",
+     "{\"code\":\"INVALID_TOOL_ARGUMENTS\",\"error\":\"Invalid model response: UNKNOWN_ROUTINE: \\\"text\\",
+     "{\"execution_ms\":27,\"grounding_ms\":null,\"next\":\"Typed. Do not type it again. Take the next "
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K4-1",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": true,
+    "detail": "urls ['chrome://history/']",
+    "wall_s": 31.0,
+    "turns": 4,
+    "model_s": 28.1,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"history\"}",
+     "routine{\"name\":\"history\"}",
+     "routine{\"name\":\"history\"}",
+     "SAY:I'm currently in the **History** tab of Google Chrome for Testing. The"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":11,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part ",
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K4-2",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": true,
+    "detail": "urls ['chrome://history/']",
+    "wall_s": 20.7,
+    "turns": 3,
+    "model_s": 18.1,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"history\"}",
+     "routine{\"name\":\"open_address\",\"text\":\"about:blank\"}",
+     "SAY:The browser is currently on an empty \"about:blank\" page in Google Chro"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"reason\":\"Invalid control request: Expected an HTTP or HTTPS URL\",\"status\":\"failed\"}"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K5-1",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "detail": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 86.7,
+    "turns": 13,
+    "model_s": 84.0,
+    "prompt_tokens_first": 931,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field Notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field Notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field Notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field Notes\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field Notes\"}",
+     "SAY:# Current State  **Active Window:** - **App:** Chromium-browser - **Ti"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":196,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K5-2",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "detail": "note '' urls ['chrome://newtab/', 'chrome://newtab/', 'chrome://newtab/', 'http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 45.4,
+    "turns": 8,
+    "model_s": 42.0,
+    "prompt_tokens_first": 931,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "SAY:# Screen State  **Active Window:** - **App:** Chromium-browser - **Tit"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":188,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":11,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part ",
+     "{\"execution_ms\":8,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K6-1",
+    "task": "K6",
+    "prompt": "Select everything in the note and delete it.",
+    "pass": false,
+    "detail": "note 'Old reading 14.2'",
+    "wall_s": 34.8,
+    "turns": 4,
+    "model_s": 31.6,
+    "prompt_tokens_first": 915,
+    "calls": [
+     "routine{\"name\":\"select_all\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_window\"}",
+     "SAY:The active window is a **Chromium browser** titled \"New Tab - Google C"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":4,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K6-2",
+    "task": "K6",
+    "prompt": "Select everything in the note and delete it.",
+    "pass": false,
+    "detail": "note 'Old reading 14.2'",
+    "wall_s": 14.9,
+    "turns": 1,
+    "model_s": 2.3,
+    "prompt_tokens_first": 915,
+    "calls": [
+     "routine{\"name\":\"delete\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K7-1",
+    "task": "K7",
+    "prompt": "Close the current browser tab.",
+    "pass": false,
+    "detail": "2 tabs",
+    "wall_s": 22.3,
+    "turns": 1,
+    "model_s": 9.6,
+    "prompt_tokens_first": 907,
+    "calls": [
+     "routine{\"name\":\"close_tab\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K7-2",
+    "task": "K7",
+    "prompt": "Close the current browser tab.",
+    "pass": false,
+    "detail": "2 tabs",
+    "wall_s": 15.4,
+    "turns": 1,
+    "model_s": 2.8,
+    "prompt_tokens_first": 907,
+    "calls": [
+     "routine{\"name\":\"close_tab\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K8-1",
+    "task": "K8",
+    "prompt": "Reload this page.",
+    "pass": false,
+    "detail": "loads '4'",
+    "wall_s": 24.5,
+    "turns": 4,
+    "model_s": 21.6,
+    "prompt_tokens_first": 905,
+    "calls": [
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "SAY:The active window is **Chromium-browser** titled \"Field notes - Google"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":7,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":7,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":4,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v5-K8-2",
+    "task": "K8",
+    "prompt": "Reload this page.",
+    "pass": false,
+    "detail": "loads '4'",
+    "wall_s": 28.3,
+    "turns": 6,
+    "model_s": 25.3,
+    "prompt_tokens_first": 905,
+    "calls": [
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}",
+     "SAY:# Screen State  **Active window:** - **App:** Chromium-browser - **Tit"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":3,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":4,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b"
+    ],
+    "exit": "exit 0"
+   }
+  ],
+  "v6": [
+   {
+    "run": "v6-K1-1",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": true,
+    "detail": "2 tabs",
+    "wall_s": 19.0,
+    "turns": 2,
+    "model_s": 16.3,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K1-2",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": true,
+    "detail": "2 tabs",
+    "wall_s": 11.9,
+    "turns": 2,
+    "model_s": 9.3,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":10,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part "
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K2-1",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": true,
+    "detail": "urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 79.7,
+    "turns": 11,
+    "model_s": 77.0,
+    "prompt_tokens_first": 926,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"switch_window\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "SAY:## Screen State  | Property | Value | |----------|-------| | App | Chr"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":266,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"reason\":\"Desktop unavailable: X11 window list (_NET_CLIENT_LIST) is unavailable\",\"status",
+     "{\"reason\":\"Desktop unavailable: X11 window list (_NET_CLIENT_LIST) is unavailable\",\"status",
+     "{\"reason\":\"Desktop unavailable: X11 window list (_NET_CLIENT_LIST) is unavailable\",\"status",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K2-2",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": true,
+    "detail": "urls ['chrome://newtab/', 'http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 17.1,
+    "turns": 3,
+    "model_s": 14.3,
+    "prompt_tokens_first": 926,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":179,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"execution_ms\":6,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K3-1",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "detail": "note ''",
+    "wall_s": 27.5,
+    "turns": 4,
+    "model_s": 24.4,
+    "prompt_tokens_first": 911,
+    "calls": [
+     "routine{\"name\":\"new_tab\"}",
+     "text{\"text\":\"Pressure test at 3 pm\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":1,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":27,\"grounding_ms\":null,\"next\":\"Typed. Do not type it again. Take the next ",
+     "{\"execution_ms\":1,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K3-2",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "detail": "note ''",
+    "wall_s": 21.9,
+    "turns": 4,
+    "model_s": 19.2,
+    "prompt_tokens_first": 911,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"Pressure test at 3 pm\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"Field notes - Google Chrome for Testing\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"reason\":\"Invalid control request: Expected an HTTP or HTTPS URL\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"execution_ms\":2,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K4-1",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": true,
+    "detail": "urls ['chrome://newtab/', 'chrome://history/']",
+    "wall_s": 22.4,
+    "turns": 3,
+    "model_s": 19.7,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"history\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":2,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K4-2",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": true,
+    "detail": "urls ['chrome://newtab/', 'chrome://history/']",
+    "wall_s": 14.0,
+    "turns": 3,
+    "model_s": 11.1,
+    "prompt_tokens_first": 908,
+    "calls": [
+     "routine{\"name\":\"history\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":4,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K5-1",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "detail": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 32.4,
+    "turns": 3,
+    "model_s": 29.5,
+    "prompt_tokens_first": 931,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"address_bar\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"address_bar\",\"text\":\"127.0.0.1:8080/notes.html\"}"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":200,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"execution_ms\":4,\"grounding_ms\":null,\"next\":\"The field is focused. Now call text with the"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K5-2",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "detail": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 79.2,
+    "turns": 13,
+    "model_s": 76.3,
+    "prompt_tokens_first": 931,
+    "calls": [
+     "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "routine{\"name\":\"launch_app\",\"text\":\"notes.html\"}",
+     "SAY:# Screen State  **Active Window:** - **Application:** Chromium-browser"
+    ],
+    "tool_results": [
+     "{\"elapsed_ms\":291,\"next\":\"Sent. Do not repeat it. Take the next part of the request, or an",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"reason\":\"Desktop unavailable: No such file or directory (os error 2)\",\"status\":\"failed\"}",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b",
+     "{\"current_generation\":2,\"current_revision\":1,\"reason\":\"Repeated identical desktop action b"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K6-1",
+    "task": "K6",
+    "prompt": "Select everything in the note and delete it.",
+    "pass": false,
+    "detail": "note 'Old reading 14.2'",
+    "wall_s": 22.3,
+    "turns": 3,
+    "model_s": 19.5,
+    "prompt_tokens_first": 915,
+    "calls": [
+     "routine{\"name\":\"select_all\"}",
+     "routine{\"name\":\"new_tab\"}",
+     "routine{\"name\":\"new_tab\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":3,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o",
+     "{\"execution_ms\":7,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K6-2",
+    "task": "K6",
+    "prompt": "Select everything in the note and delete it.",
+    "pass": false,
+    "detail": "note 'Old reading 14.2'",
+    "wall_s": 15.3,
+    "turns": 1,
+    "model_s": 2.7,
+    "prompt_tokens_first": 915,
+    "calls": [
+     "routine{\"name\":\"delete\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K7-1",
+    "task": "K7",
+    "prompt": "Close the current browser tab.",
+    "pass": false,
+    "detail": "2 tabs",
+    "wall_s": 22.9,
+    "turns": 1,
+    "model_s": 10.3,
+    "prompt_tokens_first": 907,
+    "calls": [
+     "routine{\"name\":\"close_tab\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K7-2",
+    "task": "K7",
+    "prompt": "Close the current browser tab.",
+    "pass": false,
+    "detail": "2 tabs",
+    "wall_s": 15.8,
+    "turns": 1,
+    "model_s": 3.1,
+    "prompt_tokens_first": 907,
+    "calls": [
+     "routine{\"name\":\"close_tab\"}"
+    ],
+    "tool_results": [],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K8-1",
+    "task": "K8",
+    "prompt": "Reload this page.",
+    "pass": true,
+    "detail": "loads '2'",
+    "wall_s": 18.7,
+    "turns": 2,
+    "model_s": 16.1,
+    "prompt_tokens_first": 905,
+    "calls": [
+     "routine{\"name\":\"reload\"}",
+     "SAY:The active window is \"Field notes - Google Chrome for Testing\" in the "
+    ],
+    "tool_results": [
+     "{\"execution_ms\":7,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   },
+   {
+    "run": "v6-K8-2",
+    "task": "K8",
+    "prompt": "Reload this page.",
+    "pass": true,
+    "detail": "loads '2'",
+    "wall_s": 11.0,
+    "turns": 2,
+    "model_s": 8.5,
+    "prompt_tokens_first": 905,
+    "calls": [
+     "routine{\"name\":\"reload\"}",
+     "routine{\"name\":\"reload\"}"
+    ],
+    "tool_results": [
+     "{\"execution_ms\":5,\"grounding_ms\":null,\"next\":\"Done. Do not repeat it. Take the next part o"
+    ],
+    "exit": "exit 0"
+   }
+  ]
+ }
+}

@@ -28,9 +28,11 @@ Set `vision = false` on a provider. From then on, for that Brain:
    ```
 
    `title` and `app` come from the active window. `accepts_text` says whether the focused control takes typing, when the platform can tell. If no window is active the value is `null`. Titles are cut to 160 characters and quoted as JSON, so a window title cannot inject instructions as free text.
-3. **The model is told it cannot see** and, in the acting modes, is given four tools: `key` (press a shortcut), `text` (type into the focused field), `wait` and `semantic_action` (launch an app, focus a window, open a URL, paste). The instructions spell out which tool fits which job, because a small model needs that.
+3. **The model is told it cannot see** and, in the acting modes, is given four tools: `routine` (one named job such as `open_address`, `new_tab`, `history`, `reload` or `save`, which ThoxOSDive turns into the right shortcut for your system), `text` (type into the focused field), `key` (any other shortcut) and `wait`. Pointer tools are not offered, and a pointer call is refused.
 4. **Pointer tools are withheld.** `click`, `move`, `drag`, `scroll` and the drawing tools are not offered. If the model names one anyway, the call is refused with `POINTER_UNAVAILABLE` and the model gets the usual chance to correct itself. Nothing is clicked blind. `stop` is withheld too: you end a session, the model does not.
 5. **Two common slips are repaired.** If the model leaves out the `expected_effect` of a `semantic_action`, a neutral one is filled in. If it passes a web address the way a person types it (`example.org/page`, `127.0.0.1:8080`), the scheme is added (`https` for names, `http` for localhost and IPv4 addresses).
+6. **It stops instead of repeating.** If the model asks again for the named job or the typed text that just ran, the turn ends with a note saying so. Nothing runs twice. To do the same job twice, ask twice.
+7. **Closing and deleting wait for you.** Shortcuts that close a tab or delete are held by the safety gate until a person at the computer confirms them, in every mode.
 
 In `guide` mode a text-only Brain gets no tools at all and answers in words only.
 
@@ -108,3 +110,9 @@ Two additions specific to this fork: the preset asks for confirmation on every s
 **Why did my task fail?** Most likely the model, not the mechanism. See "What to expect from the model today".
 
 **Does any screenshot leave my machine?** Not from a text-only Brain: no image is sent to the model at all. Other roles and other brains behave as upstream documents.
+
+## Click review for other programs
+
+`deskdive mcp --thox-review --config <profile>` starts an MCP server for a companion program that guides rather than acts. The profile must use `execution_mode = "step_confirm"` and the built-in routes. In this mode a client can read status, observe the screen, stop, and propose exactly one left click at a point in a view it has rechecked. The click happens only after you confirm it at the computer. The mode is chosen when the program starts and cannot be switched on by a client.
+
+This mode has passed its automated test with a stand-in desktop. It has not been run with a client on a real desktop in this repository's records (VALIDATION.md, N10).

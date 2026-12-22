@@ -39,7 +39,15 @@ Settings are environment variables in `env.sh`: `LIVE_DIR`, `DESKDIVE_BIN`, `BRO
 | K4 | blank page | Open the browser history page. | A tab is at the history page. |
 | K5 | blank page | Open the notes page and then type a given note. | The note field holds exactly that text. |
 
-Do not tune prompts or instructions to these five tasks. Add tasks instead.
+| K6 | notes page with a note in it | Select everything in the note and delete it. | The note field is empty. |
+| K7 | blank page plus a second tab | Close the current browser tab. | One tab is left. |
+| K8 | notes page | Reload this page. | The page has loaded twice. |
+
+Do not tune prompts or instructions to these tasks. Add tasks instead. K6 to K8 use jobs the instructions do not name.
+
+K7, and K6 when the model calls `delete`, end with the session paused: the safety gate holds closing and deleting for a person, and a virtual display has none. Score those by the call the model made.
+
+`plan_probe.py` is a separate check that executes nothing: it asks the model for a whole plan in one reply held to a JSON schema and scores it against 24 requests.
 
 ## What it does not cover
 

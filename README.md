@@ -8,7 +8,7 @@
 
 ThoxOSDive is THOX.ai's fork of [DeskDive](https://github.com/lymvista/DeskDive), the Rust desktop-control agent for Linux, macOS and Windows. It adds a text-only Brain, so a small local text model can operate a desktop by keyboard without ever being sent a screenshot, and it ships a preset for [ThoxQwen3.8-2B-Reason](https://ollama.com/Thox-ai/thoxqwen3.8-2b-reason) on Ollama. It is for developers building on THOX devices and models.
 
-> **Engineering preview.** The mechanism works end to end with ThoxQwen3.8-2B-Reason on Linux X11. The model itself completes few real tasks today: see the scored live sessions in [VALIDATION.md](VALIDATION.md). Not yet run on macOS, on Windows or on a THOX device.
+> **Engineering preview.** The mechanism works end to end with ThoxQwen3.8-2B-Reason on Linux X11. The model completes half of a small scored task set today (8 of 16 runs): see the live sessions in [VALIDATION.md](VALIDATION.md). Not yet run on macOS, on Windows or on a THOX device.
 
 ![The Confirm card over a notes page: Type (21 chars) Pressure test at 3 pm, Cancel and Confirm buttons](docs/previews/confirm-card.png)
 
@@ -30,7 +30,8 @@ Live sessions with the model, through the harness, are in [docs/QUICKSTART.md](d
 
 | Addition | Where |
 |---|---|
-| Provider option `vision = false`: text screen state instead of screenshots, four keyboard and semantic tools, pointer calls refused, two small-model slips repaired | `src/models/brain/sight.rs` and five marked edits |
+| Provider option `vision = false`: text screen state instead of screenshots, named routines plus keyboard tools, pointer calls refused, small-model slips repaired, a repeated job ends the turn | `src/models/brain/sight.rs`, `src/models/brain/routines.rs` and five marked edits |
+| `deskdive mcp --thox-review`: an MCP mode for a guiding companion. One proposed left click, confirmed by a person at the computer. Merged from THOX's ThoxDesk lane. | `src/mcp.rs`, `src/main.rs`, `src/control/` and marked edits |
 | Preset for `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` on local Ollama, confirming every step | `deskdive.thox.toml` |
 | Wire tests and a virtual-display session check | `tests/text_brain_suite.rs`, `scripts/thox/` |
 
@@ -41,6 +42,8 @@ Without `vision = false`, DeskDive behaves as upstream.
 ```text
 deskdive.thox.toml            preset: ThoxQwen3.8-2B-Reason as a text-only Brain
 src/models/brain/sight.rs     text screen state, instructions, tool set, refusal
+src/models/brain/routines.rs  named routines and their shortcut per OS
+src/mcp.rs                    MCP server, including the guarded click-review mode
 tests/text_brain_suite.rs     wire contract tests
 scripts/thox/                 virtual-display session check and stand-in model server
 scripts/thox/live/            live harness: real model, audit tap, screenshots, scoring

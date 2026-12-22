@@ -32,7 +32,7 @@ bash scripts/thox/xvfb-session-check.sh
 Expected last line:
 
 ```text
-PASS  2 requests, no pixels, 4 tools, key executed, request bytes: 3070, 3446
+PASS  2 requests, no pixels, 4 tools, key executed, request bytes: 2806, 3287
 ```
 
 That check proves plumbing only. It does not run a model.

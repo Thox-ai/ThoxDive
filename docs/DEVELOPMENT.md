@@ -33,7 +33,7 @@ flowchart LR
   SW -- yes --> IMG --> REQ
   SW -- no --> TXT --> SYS --> REQ
   REQ --> GATE
-  GATE -- "key, text, wait, semantic_action" --> CTRL["Control gate and desktop input (unchanged)"]
+  GATE -- "routine, key, text, wait" --> CTRL["Control gate and desktop input (unchanged)"]
   GATE -- "anything else" --> REQ
 ```
 

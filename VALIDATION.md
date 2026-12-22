@@ -9,8 +9,9 @@ All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust
 ## Headline
 
 1. **The mechanism works end to end with the real model.** ThoxQwen3.8-2B-Reason on Ollama drove real sessions on an X11 display: no screenshot was sent, the model read the active window as text, its tool calls were executed by the control layer, and the browser changed as a result.
-2. **The model completes few tasks.** On the scored set it passed 3 of 10 runs. It can type a note and open an address. It fails tasks that need steps in order and tasks that need a shortcut it does not know.
+2. **The model completes half the scored runs.** With named routines and the stop-on-repeat guard it passed 8 of 16 runs, and 6 of 10 on the original five tasks, up from 3 of 10. It opens a tab, an address and the history page, and reloads a page. It fails typing tasks and tasks with two steps.
 3. **No task-success claim is supported yet**, and none is supported on macOS, Windows or a THOX device.
+4. **The guarded click-review mode merged from the ThoxDesk lane builds and passes its tests here.** No client has driven it on a real desktop in this repository's records.
 
 ## Build and plumbing
 
@@ -18,13 +19,17 @@ All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust
 |---|---|---|---|
 | V1 | `cargo check --tests --locked` on the fork point, before any change | Run | Pass |
 | V2 | `cargo check --tests --locked` with the change | Run | Pass, no warnings |
-| V3 | `cargo test --locked --lib sight` (state line, clipping, hostile title, tool set, instructions, refusal, argument repair, address schemes) | Run | 9 passed |
-| V4 | `cargo test --locked --test text_brain_suite` (Ollama wire, OpenAI-compatible wire, pointer refusal, repaired semantic action, Guide mode without tools, default path unchanged, unsupported adapters, v1 config routing, config round trip, the shipped preset file) | Stand-in | 10 passed |
+| V3 | `cargo test --locked --lib -- sight routines` (state line, clipping, hostile title, the offer, instructions, routine rewrites per OS, aliases, refusals, argument repair, address schemes, repeat detection, result hints) | Run | 24 passed |
+| V4 | `cargo test --locked --test text_brain_suite` (Ollama wire, OpenAI-compatible wire, pointer refusal, repaired semantic action, Guide mode without tools, default path unchanged, unsupported adapters, v1 config routing, config round trip, the shipped preset file, a routine run as one chord, an address routine, an unknown routine refused, the turn ended on a repeat) | Stand-in | 14 passed |
 | V5 | Mutation: screenshot path forced back on, the wire tests rerun | Run | The 4 tests that assert no pixels failed as intended; source restored and rerun green |
 | V6 | `deskdive --config deskdive.thox.toml config show --json` with the built binary | Run | Preset resolves: `vision: false`, brain `thox`, `step_confirm` |
-| V7 | `bash scripts/thox/xvfb-session-check.sh`: one real `deskdive run` on an empty virtual X11 display against the scripted stand-in | Stand-in | Pass: 2 model requests, no pixels, 4 tools offered, `key` reported `executed`, request bodies 3070 and 3446 bytes |
+| V7 | `bash scripts/thox/xvfb-session-check.sh`: one real `deskdive run` on an empty virtual X11 display against the scripted stand-in | Stand-in | Pass: 2 model requests, no pixels, 4 tools offered, `key` reported `executed`, request bodies 2806 and 3287 bytes |
 | V8 | Full suite, `cargo test --locked --no-fail-fast`, final source tree | Run | 1,500 passed, 2 failed, 6 ignored across 71 test binaries. Both failures also fail on untouched upstream here. See "Full suite" below. |
 | V9 | Fresh clone of the pushed repository at `fa1b8f0`, quick start Parts 1 and 2 run as written (harness ports changed to avoid services already running) | Run | Pass: build, 9 and 10 tests, preset resolves, session check passes, harness smoke run 2 of 2 |
+
+| V10 | `xvfb-run -a cargo test --locked --test mcp_suite` on the merged tree, including `thox_review_requires_an_observed_single_click_and_local_confirmation` | Stand-in | 34 passed. The review test uses a fake desktop. |
+| V11 | `deskdive mcp --help` with the built binary | Run | Lists `--thox-review` |
+| V12 | `cargo clippy --locked --all-targets` and `cargo fmt -- --check` on the merged tree | Run | No warnings, no formatting differences |
 
 ## Live sessions with ThoxQwen3.8-2B-Reason
 
@@ -43,7 +48,32 @@ Setup: Ollama 0.40.25, `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` (Q8_0, context 32
 | L7 | Same task set on the build before the address repair | Live | 1 of 10 passed. 49 `open_url` calls failed only because the address had no scheme. |
 | L8 | Harness smoke runs from the repository copy, final build, two separate times | Live | 2 of 2 passed each time (type a note, go to an address). Not part of the scored set. |
 
-Scored set, final build. Each run is scored from the browser's own state, not from what the agent said.
+| L9 | Scored set with named routines, eight tasks, 2 runs per task | Live | 4 of 16 passed. The first call was the right one in 12 of 16 runs. The model then kept calling tools after the job was done. |
+| L10 | Same set with the stop-on-repeat guard added | Live | **8 of 16 passed**, 6 of 10 on K1 to K5. The first call was right in 13 of 16 runs. The guard ended 10 turns. Table "Scored set with routines" below. |
+| L11 | Speed with routines on 2 CPU cores | Live | 6.2 s per model turn on average across 58 turns. First request 905 to 931 prompt tokens. Not a device measurement. |
+| L12 | The safety gate on destructive keys | Live | `close_tab` (Ctrl+W) and `delete` were held for review in `standard` mode and the session paused for a person. K7 in both runs and K6 in one run ended there, so those runs cannot pass unattended. This is the control layer working as designed. |
+| L13 | One-call planning probe: the whole plan requested in a single reply held to a JSON schema, from a numbered menu of 25 actions, temperature 0, nothing executed (`scripts/thox/live/plan_probe.py`) | Live | 24 requests: 11 correct, 7 refused, 6 wrong. 4.5 s per call, 333 to 363 prompt tokens. Single actions whose wording matches the menu were reliable; two-step plans and copied text were not. Not adopted (D-18). |
+
+Scored set with routines and the guard (L10). Evidence: `docs/evidence/2026-12-22-live-sessions-routines.json`.
+
+| Task | Prompt | Passed | Model turns | What happened |
+|---|---|---|---|---|
+| K1 | Open a new browser tab. | 2 of 2 | 2, 2 | `new_tab`, then the same call again, which ended the turn. |
+| K2 | Go to 127.0.0.1:8080/notes.html in this browser. | 2 of 2 | 11, 3 | `open_address` first both times. One run then made nine needless calls that failed harmlessly. |
+| K3 | Type this note: Pressure test at 3 pm | 0 of 2 | 4, 4 | Chose a routine instead of `text` first. One run typed the note into a new tab it had just opened. This task passed 1 of 2 before routines. |
+| K4 | Open the browser history page. | 2 of 2 | 3, 3 | `history`. |
+| K5 | Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced | 0 of 2 | 3, 13 | Opened the page both times and never typed. |
+| K6 | Select everything in the note and delete it. | 0 of 2 | 3, 1 | One run selected everything and then opened a tab. One run called `delete` first, which the safety gate held. |
+| K7 | Close the current browser tab. | 0 of 2 | 1, 1 | `close_tab` both times, held by the safety gate for a person (L12). |
+| K8 | Reload this page. | 2 of 2 | 2, 2 | `reload`, then the same call again, which ended the turn. |
+
+Reading the routine numbers:
+
+- The instructions name `open_address`, `new_tab`, `history` and `save` as examples, which overlaps K1, K2 and K4. K6, K7 and K8 were added before the routine runs as tasks whose jobs the instructions do not name.
+- Sixteen runs is a small sample. The planning probe cases were written by the same author as the menu and are not an independent benchmark.
+- The model runs at its packaged temperature of 0.6 (DQ-16), so two runs of one task differ.
+
+Scored set before routines (L6). Each run is scored from the browser's own state, not from what the agent said.
 
 | Task | Prompt | Passed | Model turns | Seconds | What went wrong when it failed |
 |---|---|---|---|---|---|
@@ -85,6 +115,9 @@ Neither has been checked on a machine without those constraints.
 | N7 | `launch_app`, `focus_window` and `clipboard_paste` with the real model | The scored tasks used one browser window. |
 | N8 | Release build (`cargo build --release`) and binary size | Only debug builds were made. |
 | N9 | The OpenAI-compatible wire with a real model | Stand-in only (V4). |
+| N10 | `deskdive mcp --thox-review` driven by a real client, on a real desktop, with a person confirming | Only the fake-desktop test (V10). |
+| N11 | The macOS and Windows chords in the routine table | Unit-tested as data. Never pressed on those systems. |
+| N12 | A combined build of this fork with the other THOX forks of DeskDive | A trial merge was done at the git level only (DQ-19). |
 
 ## Read, not run
 

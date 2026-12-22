@@ -1,6 +1,6 @@
 # Agent Handoff: ThoxOSDive
 
-Last verified: 2026-12-22 by Odette Lark (fresh clone at fa1b8f0: build, tests, session check, live harness smoke run)
+Last verified: 2026-12-22 by Odette Lark (merged tree: build, unit, wire and MCP tests, session check, live task set)
 Policy: THOX-REPO-001 v1.0
 
 This repository is public. Keep credentials, internal host names, private repository contents and device identifiers out of every file here, including this one.
@@ -9,15 +9,17 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 - Done:
   - Fork of lymvista/DeskDive at upstream `c1702349` (v0.4.2).
-  - Text-only Brain selected by provider option `vision = false`: text screen state, four-tool set, blind pointer calls refused, system text for the model.
+  - Text-only Brain selected by provider option `vision = false`: text screen state, four tools (`routine`, `key`, `text`, `wait`), blind pointer calls refused, system text for the model.
+  - Named routines (`src/models/brain/routines.rs`): 23 jobs rewritten into the chord for the host OS or a native semantic action. `finish_on_success` dropped for a text-only Brain. An immediate repeat of a named job or typed text ends the turn.
+  - Guarded click review merged from the ThoxDesk lane: `deskdive mcp --thox-review` (`src/mcp.rs`, `src/main.rs`, `src/control/`). One proposed left click, confirmed by a person.
   - Preset `deskdive.thox.toml` for `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` on local Ollama, `step_confirm` by default.
-  - Tests: 9 unit tests in `src/models/brain/sight.rs`, 10 tests in `tests/text_brain_suite.rs`, session check `scripts/thox/xvfb-session-check.sh`.
-  - Live sessions with ThoxQwen3.8-2B-Reason on Linux X11 through `scripts/thox/live/`. Mechanism works. Model passed 3 of 10 scored runs (VALIDATION.md, `docs/evidence/`).
+  - Tests: 24 unit tests in `src/models/brain/sight.rs` and `routines.rs`, 14 tests in `tests/text_brain_suite.rs`, `thox_review` test in `tests/mcp_suite.rs` (34 in that suite), session check `scripts/thox/xvfb-session-check.sh`.
+  - Live sessions with ThoxQwen3.8-2B-Reason on Linux X11 through `scripts/thox/live/`. Mechanism works. Model passed 8 of 16 scored runs with routines and the repeat guard, 6 of 10 on the first five tasks, up from 3 of 10 (VALIDATION.md L9 to L13, `docs/evidence/`).
   - Changes the live runs forced: explicit routes in the instructions, `stop` withheld, missing `expected_effect` filled, scheme-less addresses repaired.
   - Real screenshots in `docs/previews/`.
   - THOX documentation set, decision log, queue, validation record, ecosystem map.
 - In progress: nothing.
-- Next: the model is the limit, not the plumbing. DQ-12 (named keyboard routines as tools) is the cheapest likely gain; DQ-13 (a model trained on desktop sequences) is the real fix. DQ-01 (a person on a Mac) is still needed for the platform and the Confirm flow. Until a model passes a stated gate on a real desktop, no claim about task success is allowed (D-13).
+- Next, in order: DQ-17 (ground each call in the request; K3 typing fell to 0 of 2 when routines arrived), DQ-01 (a person on a Mac with the shipped `step_confirm` preset, clicking Confirm by hand, on the eight tasks), DQ-18 then DQ-13 (export sessions, train a model for this job), DQ-19 (the owner names one engine repository for the five THOX forks), DQ-20 (ThoxDesk builds against this engine). The website page stays held (D-13, D-19).
 
 ## Key files
 

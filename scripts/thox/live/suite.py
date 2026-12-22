@@ -19,7 +19,12 @@ TASKS = {
     "K3": (NOTES, "Type this note: Pressure test at 3 pm"),
     "K4": ("about:blank", "Open the browser history page."),
     "K5": ("about:blank", f"Open 127.0.0.1:{PAGE_PORT}/notes.html and then type this note: Valve 4 replaced"),
+    # Held out: none of these jobs is named in the instructions the model reads.
+    "K6": (NOTES + "#seed=Old%20reading%2014.2", "Select everything in the note and delete it."),
+    "K7": ("about:blank", "Close the current browser tab."),
+    "K8": (NOTES, "Reload this page."),
 }
+SECOND_TAB = {"K7": NOTES}   # tasks that start with a second tab open
 
 def tabs():
     try:
@@ -27,25 +32,39 @@ def tabs():
     except Exception:
         return None
 
-def note_value():
+def on_notes(url):
+    return "/notes.html" in url
+
+def notes_eval(expression):
     import websocket
     for t in tabs() or []:
-        if t["url"].endswith("/notes.html"):
+        if on_notes(t["url"]):
             ws = websocket.create_connection(t["webSocketDebuggerUrl"], timeout=5)
-            ws.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": "document.getElementById('note').value"}}))
+            ws.send(json.dumps({"id": 1, "method": "Runtime.evaluate", "params": {"expression": expression}}))
             out = json.loads(ws.recv()); ws.close()
             return out["result"]["result"].get("value")
     return None
+
+def note_value():
+    return notes_eval("document.getElementById('note').value")
+
+def open_tab(url):
+    request = urllib.request.Request(f"http://127.0.0.1:{DEBUG_PORT}/json/new?{url}", method="PUT")
+    urllib.request.urlopen(request, timeout=5).read()
+    time.sleep(2)
 
 def check(task):
     t = tabs()
     if t is None: return False, "browser gone"
     urls = [x["url"] for x in t]
     if task == "K1": return len(t) == 2, f"{len(t)} tabs"
-    if task == "K2": return any(u.endswith("/notes.html") for u in urls), f"urls {urls}"
+    if task == "K2": return any(on_notes(u) for u in urls), f"urls {urls}"
     if task == "K3": v = note_value(); return v == "Pressure test at 3 pm", f"note {v!r}"
     if task == "K4": return any(u.startswith("chrome://history") for u in urls), f"urls {urls}"
     if task == "K5": v = note_value(); return v == "Valve 4 replaced", f"note {v!r} urls {urls}"
+    if task == "K6": v = note_value(); return v == "", f"note {v!r}"
+    if task == "K7": return len(t) == 1, f"{len(t)} tabs"
+    if task == "K8": v = notes_eval("sessionStorage.getItem('loads')"); return v == "2", f"loads {v!r}"
 
 tag, reps = sys.argv[1], int(sys.argv[2])
 wanted = sys.argv[3:] or list(TASKS)
@@ -56,6 +75,8 @@ for task in wanted:
         rid = f"{tag}-{task}-{rep}"
         shutil.rmtree(os.path.join(LIVE_DIR, "runs", rid), ignore_errors=True)
         subprocess.run([os.path.join(HERE, "fresh_browser.sh"), start], check=False)
+        if task in SECOND_TAB:
+            open_tab(SECOND_TAB[task])
         offset = sum(1 for _ in open(TAP_LOG)) if os.path.exists(TAP_LOG) else 0
         t0 = time.time()
         subprocess.run([os.path.join(HERE, "run_task.sh"), rid, prompt], check=False)

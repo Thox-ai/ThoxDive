@@ -25,10 +25,16 @@
   // Mirror the note length into the title so a text-only agent can verify its typing.
   const note = document.getElementById('note');
   const count = document.getElementById('count');
-  note.addEventListener('input', () => {
+  const show = () => {
     count.textContent = note.value.length + ' characters';
     document.title = 'Field notes (' + note.value.length + ' characters)';
-  });
+  };
+  note.addEventListener('input', show);
+  // Harness hooks: notes.html#seed=TEXT starts with a note already written,
+  // and the load count lets a reload be told apart from doing nothing.
+  const seed = new URLSearchParams(location.hash.slice(1)).get('seed');
+  if (seed) { note.value = seed; show(); }
+  try { sessionStorage.setItem('loads', String(Number(sessionStorage.getItem('loads') || 0) + 1)); } catch (e) {}
 </script>
 </body>
 </html>

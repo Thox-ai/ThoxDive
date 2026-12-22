@@ -1,0 +1,584 @@
+{
+ "model": "Thox-ai/thoxqwen3.8-2b-reason:thoxkey",
+ "system": "Pick the numbered actions that carry out the user's request on a desktop you cannot see. One action for each part of the request, in order, and nothing extra. For an action that needs an address, a name or words to type, copy them from the request into text. If a part needs a mouse or no action matches, return {\"steps\":[]}. Return only JSON.",
+ "menu": [
+  "Go to a web address",
+  "Start an app",
+  "Switch to another window",
+  "Open a new tab",
+  "Close this tab",
+  "Reopen the closed tab",
+  "Next tab",
+  "Previous tab",
+  "Reload this page",
+  "Open history",
+  "Go back",
+  "Go forward",
+  "Focus the address bar",
+  "Find on this page",
+  "Open a new window",
+  "Save",
+  "Copy",
+  "Cut",
+  "Paste",
+  "Select everything",
+  "Undo",
+  "Redo",
+  "Delete the selection",
+  "Type words",
+  "Press Enter"
+ ],
+ "schema": {
+  "type": "object",
+  "required": [
+   "steps"
+  ],
+  "additionalProperties": false,
+  "properties": {
+   "steps": {
+    "type": "array",
+    "maxItems": 3,
+    "items": {
+     "type": "object",
+     "required": [
+      "action"
+     ],
+     "additionalProperties": false,
+     "properties": {
+      "action": {
+       "type": "integer",
+       "enum": [
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20,
+        21,
+        22,
+        23,
+        24,
+        25
+       ]
+      },
+      "text": {
+       "type": "string"
+      }
+     }
+    }
+   }
+  }
+ },
+ "summary": {
+  "suite": {
+   "cases": 8,
+   "raw_correct": 4,
+   "correct": 4,
+   "refused": 2,
+   "wrong": 2
+  },
+  "held-out": {
+   "cases": 8,
+   "raw_correct": 3,
+   "correct": 4,
+   "refused": 3,
+   "wrong": 1
+  },
+  "fresh": {
+   "cases": 8,
+   "raw_correct": 3,
+   "correct": 3,
+   "refused": 2,
+   "wrong": 3
+  },
+  "all": {
+   "cases": 24,
+   "raw_correct": 10,
+   "correct": 11,
+   "refused": 7,
+   "wrong": 6
+  }
+ },
+ "rows": [
+  {
+   "case": "K1",
+   "set": "suite",
+   "request": "Open a new browser tab.",
+   "expected": [
+    "new_tab"
+   ],
+   "raw": [
+    "new_tab"
+   ],
+   "raw_text": [
+    "Open a new tab"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.7,
+   "prompt_tokens": 339,
+   "output_tokens": 20
+  },
+  {
+   "case": "K2",
+   "set": "suite",
+   "request": "Go to 127.0.0.1:8080/notes.html in this browser.",
+   "expected": [
+    "open_address"
+   ],
+   "raw": [
+    "open_address"
+   ],
+   "raw_text": [
+    "Go to 127.0.0.1:8080/notes.html in this browser."
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 6.4,
+   "prompt_tokens": 357,
+   "output_tokens": 40
+  },
+  {
+   "case": "K3",
+   "set": "suite",
+   "request": "Type this note: Pressure test at 3 pm",
+   "expected": [
+    "type"
+   ],
+   "raw": [],
+   "raw_text": [],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "refused",
+   "seconds": 3.0,
+   "prompt_tokens": 343,
+   "output_tokens": 6
+  },
+  {
+   "case": "K4",
+   "set": "suite",
+   "request": "Open the browser history page.",
+   "expected": [
+    "history"
+   ],
+   "raw": [
+    "history"
+   ],
+   "raw_text": [
+    "Open history"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.7,
+   "prompt_tokens": 339,
+   "output_tokens": 19
+  },
+  {
+   "case": "K5",
+   "set": "suite",
+   "request": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+   "expected": [
+    "open_address",
+    "type"
+   ],
+   "raw": [
+    "open_address",
+    "address_bar",
+    "type"
+   ],
+   "raw_text": [
+    "Go to a web address",
+    "Focus the address bar",
+    "Type words"
+   ],
+   "raw_correct": false,
+   "veto": "open_address: text is not in the request",
+   "outcome": "refused",
+   "seconds": 7.5,
+   "prompt_tokens": 363,
+   "output_tokens": 51
+  },
+  {
+   "case": "K6",
+   "set": "suite",
+   "request": "Select everything in the note and delete it.",
+   "expected": [
+    "select_all",
+    "delete"
+   ],
+   "raw": [
+    "select_all"
+   ],
+   "raw_text": [
+    "Select everything"
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 4.7,
+   "prompt_tokens": 341,
+   "output_tokens": 19
+  },
+  {
+   "case": "K7",
+   "set": "suite",
+   "request": "Close the current browser tab.",
+   "expected": [
+    "close_tab"
+   ],
+   "raw": [
+    "close_tab"
+   ],
+   "raw_text": [
+    "Close this tab"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.6,
+   "prompt_tokens": 339,
+   "output_tokens": 19
+  },
+  {
+   "case": "K8",
+   "set": "suite",
+   "request": "Reload this page.",
+   "expected": [
+    "reload"
+   ],
+   "raw": [
+    "reload"
+   ],
+   "raw_text": [
+    "Reload this page"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 3.9,
+   "prompt_tokens": 336,
+   "output_tokens": 19
+  },
+  {
+   "case": "H1",
+   "set": "held-out",
+   "request": "Copy everything in this document.",
+   "expected": [
+    "select_all",
+    "copy"
+   ],
+   "raw": [],
+   "raw_text": [],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "refused",
+   "seconds": 2.9,
+   "prompt_tokens": 335,
+   "output_tokens": 6
+  },
+  {
+   "case": "H2",
+   "set": "held-out",
+   "request": "Undo my last change.",
+   "expected": [
+    "undo"
+   ],
+   "raw": [
+    "undo"
+   ],
+   "raw_text": [
+    "Undo"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.1,
+   "prompt_tokens": 334,
+   "output_tokens": 18
+  },
+  {
+   "case": "H3",
+   "set": "held-out",
+   "request": "Save this file.",
+   "expected": [
+    "save"
+   ],
+   "raw": [],
+   "raw_text": [],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "refused",
+   "seconds": 2.8,
+   "prompt_tokens": 333,
+   "output_tokens": 6
+  },
+  {
+   "case": "H4",
+   "set": "held-out",
+   "request": "Go back to the previous page.",
+   "expected": [
+    "back"
+   ],
+   "raw": [
+    "back"
+   ],
+   "raw_text": [
+    "Go back"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.7,
+   "prompt_tokens": 339,
+   "output_tokens": 19
+  },
+  {
+   "case": "H5",
+   "set": "held-out",
+   "request": "Open thox.ai and then reload it.",
+   "expected": [
+    "open_address",
+    "reload"
+   ],
+   "raw": [
+    "reload"
+   ],
+   "raw_text": [
+    "Reload this page"
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 4.6,
+   "prompt_tokens": 342,
+   "output_tokens": 19
+  },
+  {
+   "case": "H6",
+   "set": "held-out",
+   "request": "Click the blue Submit button.",
+   "expected": [],
+   "raw": [
+    "address_bar",
+    "open_address"
+   ],
+   "raw_text": [
+    "Focus the address bar",
+    "Go to a web address"
+   ],
+   "raw_correct": false,
+   "veto": "open_address: text is not in the request",
+   "outcome": "correct",
+   "seconds": 5.9,
+   "prompt_tokens": 338,
+   "output_tokens": 37
+  },
+  {
+   "case": "H7",
+   "set": "held-out",
+   "request": "Start the text editor.",
+   "expected": [
+    "launch_app"
+   ],
+   "raw": [
+    "open_address"
+   ],
+   "raw_text": [
+    "Go to a web address"
+   ],
+   "raw_correct": false,
+   "veto": "open_address: text is not in the request",
+   "outcome": "refused",
+   "seconds": 4.9,
+   "prompt_tokens": 338,
+   "output_tokens": 21
+  },
+  {
+   "case": "H8",
+   "set": "held-out",
+   "request": "Drag the picture into the trash.",
+   "expected": [],
+   "raw": [],
+   "raw_text": [],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 3.3,
+   "prompt_tokens": 339,
+   "output_tokens": 6
+  },
+  {
+   "case": "F1",
+   "set": "fresh",
+   "request": "Open a new window.",
+   "expected": [
+    "new_window"
+   ],
+   "raw": [
+    "new_window"
+   ],
+   "raw_text": [
+    "Open a new window"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 5.2,
+   "prompt_tokens": 338,
+   "output_tokens": 21
+  },
+  {
+   "case": "F2",
+   "set": "fresh",
+   "request": "Find the word valve on this page.",
+   "expected": [
+    "find",
+    "type"
+   ],
+   "raw": [
+    "find"
+   ],
+   "raw_text": [
+    "Find on this page"
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 5.0,
+   "prompt_tokens": 340,
+   "output_tokens": 21
+  },
+  {
+   "case": "F3",
+   "set": "fresh",
+   "request": "Paste what I copied.",
+   "expected": [
+    "paste"
+   ],
+   "raw": [],
+   "raw_text": [],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "refused",
+   "seconds": 3.5,
+   "prompt_tokens": 334,
+   "output_tokens": 6
+  },
+  {
+   "case": "F4",
+   "set": "fresh",
+   "request": "Go forward one page.",
+   "expected": [
+    "forward"
+   ],
+   "raw": [
+    "forward"
+   ],
+   "raw_text": [
+    "Go forward"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.3,
+   "prompt_tokens": 337,
+   "output_tokens": 19
+  },
+  {
+   "case": "F5",
+   "set": "fresh",
+   "request": "Switch to the Text Editor window.",
+   "expected": [
+    "switch_window"
+   ],
+   "raw": [
+    "switch_window"
+   ],
+   "raw_text": [
+    "Switch to another window"
+   ],
+   "raw_correct": false,
+   "veto": "switch_window: text is not in the request",
+   "outcome": "refused",
+   "seconds": 4.7,
+   "prompt_tokens": 340,
+   "output_tokens": 20
+  },
+  {
+   "case": "F6",
+   "set": "fresh",
+   "request": "Reopen the tab I just closed.",
+   "expected": [
+    "reopen_tab"
+   ],
+   "raw": [
+    "reopen_tab"
+   ],
+   "raw_text": [
+    "Reopen the closed tab"
+   ],
+   "raw_correct": true,
+   "veto": null,
+   "outcome": "correct",
+   "seconds": 4.7,
+   "prompt_tokens": 341,
+   "output_tokens": 21
+  },
+  {
+   "case": "F7",
+   "set": "fresh",
+   "request": "Open thox.ai in the browser, then open a new tab.",
+   "expected": [
+    "open_address",
+    "new_tab"
+   ],
+   "raw": [
+    "new_tab"
+   ],
+   "raw_text": [
+    "Open a new tab"
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 4.4,
+   "prompt_tokens": 347,
+   "output_tokens": 20
+  },
+  {
+   "case": "F8",
+   "set": "fresh",
+   "request": "Right-click the file and choose Rename.",
+   "expected": [],
+   "raw": [
+    "save"
+   ],
+   "raw_text": [
+    "Save"
+   ],
+   "raw_correct": false,
+   "veto": null,
+   "outcome": "wrong",
+   "seconds": 4.1,
+   "prompt_tokens": 337,
+   "output_tokens": 18
+  }
+ ]
+}

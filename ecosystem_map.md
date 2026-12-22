@@ -19,7 +19,7 @@ flowchart TB
 
   UP -- "merge main" --> CORE
   PRESET --> SIGHT
-  SIGHT -- "/api/chat: text state + 4 tools" --> OLLAMA
+  SIGHT -- "/api/chat: text state + 4 tools (routine, key, text, wait)" --> OLLAMA
   OLLAMA --> MODEL
   CORE -- "keys, typed text, semantic actions" --> HOST
   HOST -- "active window metadata" --> SIGHT
@@ -54,3 +54,10 @@ flowchart TB
 - A text-only Brain sends: the user's typed request, the active window's title and app name, whether the focused control accepts text, tool results. It sends no image.
 - No credentials are needed for a local endpoint, and none are stored by the preset.
 - No model weights are stored in this repository.
+
+## Added 2026-12-22
+
+- **Guarded click review.** `deskdive mcp --thox-review` is the engine side of a guiding companion: the companion observes, proposes one click, and a person confirms it. Upstream of it: an MCP client. Downstream: the same control gate and confirmation card as every other action.
+- **ThoxDesk** (separate THOX repository) is the first intended client of that mode. It carries the companion and its device integration. This repository carries the engine only.
+- **Sibling forks.** Thox-ai/ThoxOSDeskDive, Thox-ai/ThoxBareDive, Thox-ai/ThoxMindDive and ttracx/DeskDive sit on the same upstream commit. See DEVELOPMENT_QUEUE.md DQ-19.
+
