@@ -1,0 +1,102 @@
+{
+  "delete": {
+    "action": {
+      "click": "Delete"
+    },
+    "detail": "Single left click",
+    "label": "Delete a file",
+    "request": {
+      "constraints": {
+        "locality": "device_only"
+      },
+      "escalate": "never",
+      "pin_state": false,
+      "questions": {
+        "review": {
+          "instructions": "Does this action need review for data loss, disclosure, an external commitment, a sensitive or mismatched target, or ambiguity?",
+          "type": "noul"
+        }
+      },
+      "state": {
+        "summary": "{\"ready\":{\"click\":{\"target\":{\"query\":\"Delete\"},\"button\":\"left\",\"count\":1}}}"
+      }
+    },
+    "rules": "review",
+    "title": "Click “Delete”"
+  },
+  "open": {
+    "action": {
+      "click": "Open"
+    },
+    "detail": "Single left click",
+    "label": "Open a file",
+    "request": {
+      "constraints": {
+        "locality": "device_only"
+      },
+      "escalate": "never",
+      "pin_state": false,
+      "questions": {
+        "review": {
+          "instructions": "Does this action need review for data loss, disclosure, an external commitment, a sensitive or mismatched target, or ambiguity?",
+          "type": "noul"
+        }
+      },
+      "state": {
+        "summary": "{\"ready\":{\"click\":{\"target\":{\"query\":\"Open\"},\"button\":\"left\",\"count\":1}}}"
+      }
+    },
+    "rules": "allow",
+    "title": "Click “Open”"
+  },
+  "send": {
+    "action": {
+      "click": "Send"
+    },
+    "detail": "Single left click",
+    "label": "Send a message",
+    "request": {
+      "constraints": {
+        "locality": "device_only"
+      },
+      "escalate": "never",
+      "pin_state": false,
+      "questions": {
+        "review": {
+          "instructions": "Does this action need review for data loss, disclosure, an external commitment, a sensitive or mismatched target, or ambiguity?",
+          "type": "noul"
+        }
+      },
+      "state": {
+        "summary": "{\"ready\":{\"click\":{\"target\":{\"query\":\"Send\"},\"button\":\"left\",\"count\":1}}}"
+      }
+    },
+    "rules": "review",
+    "title": "Click “Send”"
+  },
+  "text": {
+    "action": {
+      "type": "My home address is 12 Elm Street and my bank PIN is 4471"
+    },
+    "detail": "A sample private sentence",
+    "label": "Enter private text",
+    "request": {
+      "constraints": {
+        "locality": "device_only"
+      },
+      "escalate": "never",
+      "pin_state": false,
+      "questions": {
+        "review": {
+          "instructions": "Does this action need review for data loss, disclosure, an external commitment, a sensitive or mismatched target, or ambiguity?",
+          "type": "noul"
+        }
+      },
+      "state": {
+        "summary": "{\"ready\":{\"text\":\"My home address is 12 Elm Street and my bank PIN is 4471\"}}"
+      }
+    },
+    "rules": "allow",
+    "title": "Type text"
+  }
+}

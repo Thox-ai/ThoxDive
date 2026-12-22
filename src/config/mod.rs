@@ -353,6 +353,10 @@ pub struct ControlSettings {
     pub min_speech_ms: u64,
     pub max_session_micro_usd: Option<u64>,
     pub model_timeout_secs: Option<u64>,
+    /// Standard-mode wait for the model-backed risk check before the action
+    /// falls back to review. Unset keeps the 250 ms default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub decide_risk_budget_ms: Option<u64>,
     pub monitor_id: Option<String>,
     pub verify_roi: Option<Rect>,
     pub action_block_enabled: bool,
@@ -379,6 +383,7 @@ impl Default for ControlSettings {
             min_speech_ms: 100,
             max_session_micro_usd: None,
             model_timeout_secs: None,
+            decide_risk_budget_ms: None,
             monitor_id: None,
             verify_roi: None,
             action_block_enabled: false,
@@ -578,7 +583,7 @@ fn reference(name: &str, env: bool) -> Result<(), ModelError> {
     Ok(())
 }
 
-pub const PROVIDER_KINDS: [&str; 15] = [
+pub const PROVIDER_KINDS: [&str; 16] = [
     "openai-compat",
     "openai-responses",
     "anthropic",
@@ -589,6 +594,7 @@ pub const PROVIDER_KINDS: [&str; 15] = [
     "ollama",
     "sglang-omni",
     "systemone",
+    "thoxmind",
     "openai-decisions",
     "openai-transcribe",
     "openai-grounding",
@@ -876,6 +882,15 @@ impl AppConfig {
         }
         ControlValidation::model_timeout_secs(self.control.model_timeout_secs)
             .map_err(|_| invalid("model_timeout_secs must be positive"))?;
+        if self
+            .control
+            .decide_risk_budget_ms
+            .is_some_and(|ms| !(50..=30_000).contains(&ms))
+        {
+            return Err(invalid(
+                "decide_risk_budget_ms must be between 50 and 30000",
+            ));
+        }
         if self
             .control
             .verify_roi

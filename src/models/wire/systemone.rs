@@ -7,13 +7,10 @@ use crate::models::{
 };
 use serde_json::{Value, json};
 
-pub(in crate::models) async fn send(
-    http: &Http,
-    mut state: Value,
-    images: Vec<String>,
-) -> Result<Value, ModelError> {
+/// Named questions in the shared Jev shape. Removes `mode` from `state`.
+pub(in crate::models) fn named(state: &mut Value) -> Result<Value, ModelError> {
     let mut named = json!({});
-    for question in questions(&mut state)? {
+    for question in questions(state)? {
         let mut item = json!({"instructions":question.instructions});
         match question.criteria {
             Criteria::Predicate => item["type"] = json!("noul"),
@@ -32,6 +29,15 @@ pub(in crate::models) async fn send(
         }
         named[question.name] = item;
     }
+    Ok(named)
+}
+
+pub(in crate::models) async fn send(
+    http: &Http,
+    mut state: Value,
+    images: Vec<String>,
+) -> Result<Value, ModelError> {
+    let named = named(&mut state)?;
     let mut body = json!({"model":http.model,"state":state,"questions":named});
     if !images.is_empty() {
         body["images"] = Value::Array(images.into_iter().map(Value::String).collect());

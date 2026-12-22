@@ -2357,6 +2357,10 @@ pub fn lookup(locale: Locale, key: MsgKey) -> &'static str {
             "SystemOne",
             "SystemOne",
         ],
+        ProtocolThoxMind => [
+            "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind",
+            "ThoxMind",
+        ],
         ProtocolOpenAiDecisions => [
             "OpenAI decisions",
             "OpenAI 决策接口",
@@ -6310,6 +6314,10 @@ pub fn lookup_ascii(locale: Locale, key: MsgKey) -> &'static str {
             "SystemOne",
             "SystemOne",
             "SystemOne",
+        ],
+        ProtocolThoxMind => [
+            "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind", "ThoxMind",
+            "ThoxMind",
         ],
         ProtocolOpenAiDecisions => [
             "OpenAI decisions",
