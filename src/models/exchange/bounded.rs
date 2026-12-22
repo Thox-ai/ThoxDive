@@ -23,7 +23,9 @@ use crate::{
             MotorMode, Usage, UsageMeter, Vision, anthropic,
             chat::Call,
             history::{HttpEpoch, declarations_for_mode},
-            media, ollama, sight,
+            media, ollama,
+            routines::Os,
+            sight,
             tools::{self, FinishOnSuccess, Scene},
             trace,
             transport::{
@@ -227,6 +229,9 @@ struct Transcript {
     generation: Option<u64>,
     completed: usize,
     merged: Option<Value>,
+    /// Text-only Brains: the named job or typed text that just succeeded.
+    /// A small model asks for it again instead of stopping; see `respond`.
+    done: Option<String>,
 }
 
 enum AfterTools {
@@ -253,6 +258,7 @@ impl Transcript {
             self.results.clear();
             self.generation = Some(generation);
             self.scene = Scene::default();
+            self.done = None;
         }
         Ok(())
     }
@@ -262,6 +268,7 @@ impl Transcript {
         codec: &impl Codec,
         id: &str,
         result: &ResultMsg,
+        text_only: bool,
     ) -> Result<AfterTools, ModelError> {
         let next = self
             .pending
@@ -280,7 +287,15 @@ impl Transcript {
                         })
                     )
             );
-        let answer = codec.answer(next, &result.wire_payload());
+        let mut payload = result.wire_payload();
+        if text_only {
+            // A small model acts on the result in front of it: say the step
+            // is done and what comes next.
+            sight::annotate(next, &mut payload);
+            let succeeded = matches!(result, ResultMsg::Executed { .. } | ResultMsg::Verified(_));
+            self.done = succeeded.then(|| sight::signature(next)).flatten();
+        }
+        let answer = codec.answer(next, &payload);
         if self.results.len() + 1 < self.pending.len() {
             self.results.push(answer);
             return Ok(AfterTools::Pending);
@@ -364,9 +379,10 @@ impl<C: Codec> Client<C> {
         let cfg = &self.config;
         let mut tools = declarations_for_mode(cfg.motor, epoch.mode(), cfg.blocks, cfg.still);
         if cfg.text_only() {
-            sight::retain_tools(&mut tools);
-        }
-        if C::CHAT && epoch.mode() != crate::control::ExecutionMode::Guide {
+            // No finish_on_success here: a small model sets it on a middle
+            // step and ends the task early. It finishes by answering.
+            sight::offer(&mut tools);
+        } else if C::CHAT && epoch.mode() != crate::control::ExecutionMode::Guide {
             tools::allow_finish_on_success(&mut tools);
         }
 
@@ -434,7 +450,7 @@ impl<C: Codec> Client<C> {
         let prior_len = prior.len();
         let mut recovery = Recovery::default();
         let (calls, updates, finish_rule, text) = loop {
-            let mut reply = match self
+            let reply = match self
                 .complete(
                     ctx,
                     &history.epoch,
@@ -464,17 +480,36 @@ impl<C: Codec> Client<C> {
             {
                 return Err(invalid_response());
             }
-            turn.extend(reply.items);
-            if config.text_only() {
-                reply.calls.iter_mut().for_each(sight::normalize);
+            // A text-only Brain that asks again for the job that just ran has
+            // nothing new to do: end the turn here instead of running it twice.
+            // Its unanswered call is left out of the transcript.
+            if config.text_only()
+                && history.done.is_some()
+                && let [again] = reply.calls.as_slice()
+                && sight::signature(again) == history.done
+            {
+                history.done = None;
+                events
+                    .emit(BrainEvent::TextDelta(sight::REPEAT_STOP.into()))
+                    .await?;
+                break (Vec::new(), Vec::new(), FinishOnSuccess::Never, reply.text);
             }
-            // A model can name a tool it was never offered. Without pixels a
-            // pointer action would land blind, so refuse the batch and let the
-            // model correct itself within the usual retry budget.
-            let blind = config.text_only()
-                && reply.calls.iter().any(|call| !sight::tool_allowed(&call.name));
-            let batch = if blind {
-                Err(sight::reject(reply.calls.iter()))
+            turn.extend(reply.items);
+            // A text-only Brain's calls are rewritten for execution first:
+            // routines become chords or native actions, the slips a small
+            // model makes are repaired, and a tool it was never offered is
+            // refused, since a pointer action without pixels would land blind.
+            // The model's own calls stay in the transcript untouched.
+            let batch = if config.text_only() {
+                sight::prepare(reply.calls.iter(), Os::current()).and_then(|runnable| {
+                    history.epoch.batch(
+                        config.motor,
+                        runnable.iter(),
+                        C::CHAT,
+                        config.blocks,
+                        config.still,
+                    )
+                })
             } else {
                 history.epoch.batch(
                     config.motor,
@@ -597,12 +632,19 @@ impl<C: Codec> Brain for Client<C> {
                         if !idle {
                             return Err(ModelError::Protocol("Missing tool results".into()));
                         }
+                        // A new request may ask for the same job again.
+                        history.done = None;
                         vec![client.codec.user(text)]
                     }
                     BrainInput::ToolResult {
                         ref command_id,
                         ref result,
-                    } => match history.tool_results(&client.codec, command_id, result)? {
+                    } => match history.tool_results(
+                        &client.codec,
+                        command_id,
+                        result,
+                        client.config.text_only(),
+                    )? {
                         AfterTools::Pending => {
                             history.epoch.stage(&item, "");
                             continue;
@@ -651,9 +693,7 @@ impl<C: Codec> Brain for Client<C> {
                             .codec
                             .attach_image(&mut turn, image, &vision.image_detail)?;
                     } else {
-                        client
-                            .codec
-                            .attach_scene(&mut turn, sight::describe(&o))?;
+                        client.codec.attach_scene(&mut turn, sight::describe(&o))?;
                     }
                 }
                 client

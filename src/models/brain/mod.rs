@@ -12,6 +12,7 @@ pub(crate) mod ollama;
 pub(crate) mod openai_compat;
 pub(crate) mod qwen_omni_realtime;
 pub(crate) mod responses;
+pub(super) mod routines;
 pub(super) mod sight;
 pub(super) mod tools;
 pub(super) mod trace;
@@ -157,7 +158,11 @@ pub fn build_with_vision(
     }
     // Realtime brains stream frames on their own socket and have no text
     // screen channel. HTTP adapters are checked when the client is created.
-    if !vision.enabled && matches!(profile.adapter.as_str(), "qwen-omni-realtime" | "gemini-live")
+    if !vision.enabled
+        && matches!(
+            profile.adapter.as_str(),
+            "qwen-omni-realtime" | "gemini-live"
+        )
     {
         return Err(text_only_unsupported());
     }
