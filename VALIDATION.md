@@ -25,7 +25,7 @@ All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust
 | V6 | `deskdive --config deskdive.thox.toml config show --json` with the built binary | Run | Preset resolves: `vision: false`, brain `thox`, `step_confirm` |
 | V7 | `bash scripts/thox/xvfb-session-check.sh`: one real `deskdive run` on an empty virtual X11 display against the scripted stand-in | Stand-in | Pass: 2 model requests, no pixels, 4 tools offered, `key` reported `executed`, request bodies 2806 and 3287 bytes |
 | V8 | Full suite, `cargo test --locked --no-fail-fast`, merged tree at `1aec6e1` | Run | 1,521 passed, 2 failed, 6 ignored across 71 test binaries. Both failures also fail on untouched upstream here. See "Full suite" below. |
-| V9 | Fresh clone of the pushed repository at `fa1b8f0`, quick start Parts 1 and 2 run as written (harness ports changed to avoid services already running) | Run | Pass: build, 9 and 10 tests, preset resolves, session check passes, harness smoke run 2 of 2 |
+| V9 | Fresh clone of the pushed repository at `b21e4e5`: build, the three test sets, preset, session check, and a two-task live smoke run with the real model | Run | Pass: 24, 14 and 34 tests, preset resolves to `step_confirm`, session check passes, smoke run 2 of 2 (K1, K8). An earlier fresh clone at `fa1b8f0` also passed. |
 
 | V10 | `xvfb-run -a cargo test --locked --test mcp_suite` on the merged tree, including `thox_review_requires_an_observed_single_click_and_local_confirmation` | Stand-in | 34 passed. The review test uses a fake desktop. |
 | V11 | `deskdive mcp --help` with the built binary | Run | Lists `--thox-review` |

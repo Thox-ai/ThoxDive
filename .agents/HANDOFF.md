@@ -1,6 +1,6 @@
 # Agent Handoff: ThoxOSDive
 
-Last verified: 2026-12-22 by Odette Lark (merged tree: build, unit, wire and MCP tests, session check, live task set)
+Last verified: 2026-12-22 by Odette Lark (fresh clone at b21e4e5: build, unit, wire and MCP tests, preset, session check, live smoke run 2 of 2; full suite on the merged tree)
 Policy: THOX-REPO-001 v1.0
 
 This repository is public. Keep credentials, internal host names, private repository contents and device identifiers out of every file here, including this one.
