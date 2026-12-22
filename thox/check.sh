@@ -11,7 +11,7 @@
 #
 # The first four steps are upstream's own Linux CI commands, unchanged, so a
 # pass here means what a pass there means. Needs: cargo, xvfb-run, shellcheck,
-# python3, Xvnc, xdotool, x11-utils.
+# python3, Xvnc, Xvfb, xdotool, x11-utils.
 #
 # Exit code: 0 only when every step passed. The first failing step stops it.
 set -eu
@@ -43,11 +43,21 @@ else
   xvfb-run -a cargo test --locked --test thox_remote_viewer_suite
 fi
 
+step "no hosted workflow is active"
+# Upstream's workflows are parked in .github/upstream-workflows. A file in
+# .github/workflows would run on the hosting service; after an upstream sync,
+# move any new one across.
+if [ -d .github/workflows ] && [ -n "$(ls -A .github/workflows)" ]; then
+  echo "thox/check.sh: .github/workflows is not empty. Move its files to .github/upstream-workflows." >&2
+  exit 1
+fi
+echo "none"
+
 step "shell scripts"
-for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive; do
+for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive thox/validation/hold_file_check.sh; do
   sh -n "$script"
 done
-shellcheck -S warning thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive
+shellcheck -S warning thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive thox/validation/hold_file_check.sh
 
 step "python scripts"
 python3 - <<'PY'
@@ -67,5 +77,8 @@ rm -rf "$out"
 # validate.py exits 3 when a check was skipped. The only check that can skip
 # here is the installed-command one, which needs an installed device.
 [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
+
+step "hold file checks on a private display"
+sh thox/validation/hold_file_check.sh "$target/debug/deskdive"
 
 printf '\nAll checks passed.\n'

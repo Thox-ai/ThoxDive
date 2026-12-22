@@ -4,7 +4,7 @@
 #
 # Install or remove DeskDive for ThoxMini Desk Edition.
 #
-#   sudo sh install.sh --binary <path-to-deskdive> [--display <number>]
+#   sudo sh install.sh --binary <path-to-deskdive> [--display <number>] [--hold <path>]
 #   sudo sh install.sh --uninstall [--purge]
 #   sh install.sh --binary <path> --destdir <dir>      stage into a directory, no root needed
 #
@@ -13,7 +13,7 @@
 #   /usr/lib/thox/deskdive/MANIFEST          every path this installer wrote
 #   /usr/local/bin/thox-deskdive             the command people and agents run
 #   /etc/thox/deskdive/deskdive.toml         the profile (kept if you edited it)
-#   /etc/thox/deskdive/settings.env          only with --display
+#   /etc/thox/deskdive/settings.env          only with --display or --hold
 #   /usr/share/doc/thox-deskdive/            licences and notices for the binary
 #
 # It starts no service and opens no port. Nothing runs until someone runs
@@ -33,6 +33,7 @@ repo=$(CDPATH='' cd -- "$here/../.." && pwd)
 binary=
 destdir=
 display=
+hold=
 action=install
 purge=no
 
@@ -45,6 +46,7 @@ while [ $# -gt 0 ]; do
     --binary) [ $# -ge 2 ] || { usage; exit 64; }; binary=$2; shift 2 ;;
     --destdir) [ $# -ge 2 ] || { usage; exit 64; }; destdir=$2; shift 2 ;;
     --display) [ $# -ge 2 ] || { usage; exit 64; }; display=$2; shift 2 ;;
+    --hold) [ $# -ge 2 ] || { usage; exit 64; }; hold=$2; shift 2 ;;
     --uninstall) action=uninstall; shift ;;
     --purge) purge=yes; shift ;;
     -h|--help) usage; exit 0 ;;
@@ -117,6 +119,17 @@ case "$display" in
   '') : ;;
   *[!0-9]*) echo "install: --display must be a number" >&2; exit 64 ;;
 esac
+# The hold path lands in a file the wrapper reads as text. Keep it to plain
+# path characters so nothing in it can be taken for shell or for a second line.
+case "$hold" in
+  '') : ;;
+  /*)
+    case "$hold" in
+      *[!A-Za-z0-9/._-]*) echo "install: --hold may only contain letters, digits and / . _ -" >&2; exit 64 ;;
+    esac
+    ;;
+  *) echo "install: --hold must be an absolute path" >&2; exit 64 ;;
+esac
 for needed in "$here/thox-deskdive" "$here/deskdive.toml" "$repo/LICENSE-MIT" "$repo/LICENSE-APACHE" "$repo/NOTICE" "$repo/NOTICE.md"; do
   if [ ! -r "$needed" ]; then
     echo "install: $needed is missing; run this from a complete checkout" >&2
@@ -179,9 +192,15 @@ if [ -e "$destdir$etcdir/deskdive.toml" ] && ! cmp -s "$here/deskdive.toml" "$de
 else
   put 0644 "$here/deskdive.toml" "$etcdir/deskdive.toml"
 fi
-if [ -n "$display" ]; then
+if [ -n "$display" ] || [ -n "$hold" ]; then
   tmp=$(mktemp)
-  printf '# Written by install.sh. The display the desktop stream uses.\nTHOX_DESKDIVE_DISPLAY=%s\n' "$display" > "$tmp"
+  printf '# Written by install.sh.\n' > "$tmp"
+  if [ -n "$display" ]; then
+    printf '# The display the desktop stream uses.\nTHOX_DESKDIVE_DISPLAY=%s\n' "$display" >> "$tmp"
+  fi
+  if [ -n "$hold" ]; then
+    printf '# Kept fresh while a session runs, so the device does not stop the desktop under an agent.\nTHOX_DESKDIVE_HOLD=%s\n' "$hold" >> "$tmp"
+  fi
   put 0644 "$tmp" "$etcdir/settings.env"
   rm -f "$tmp"
 elif [ -e "$destdir$etcdir/settings.env" ]; then

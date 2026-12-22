@@ -12,10 +12,13 @@
 #   - the profile in /etc/thox/deskdive, so every caller gets the same rules;
 #   - the stream's display, so it works from a shell outside the desktop;
 #   - DESKDIVE_X11_REMOTE_VIEWER=external, which the binary treats as sticky:
-#     a config that says otherwise cannot loosen it for this process.
+#     a config that says otherwise cannot loosen it for this process;
+#   - an optional hold file, kept fresh while a session runs, so a device that
+#     stops an unwatched desktop can see that an agent is using it.
 #
 # Settings (all optional):
 #   /etc/thox/deskdive/settings.env   THOX_DESKDIVE_DISPLAY=<number>
+#                                     THOX_DESKDIVE_HOLD=<absolute path of the hold file>
 #   /etc/thox/desktop.env, /etc/thox/device.env   THOX_DESKTOP_DISPLAY=<number>
 #
 # Exit codes: 64 bad setting, 69 binary or display missing, 78 profile missing.
@@ -89,5 +92,39 @@ unset WAYLAND_DISPLAY
 DESKDIVE_SESSION=x11
 DESKDIVE_X11_REMOTE_VIEWER=external
 export DESKDIVE_SESSION DESKDIVE_X11_REMOTE_VIEWER
+
+# The hold file, for the commands that keep a session open (mcp, run, ui). The
+# loop is a child of this shell, and `exec` below keeps this shell's process id
+# for the binary, so `kill -0 $$` is true for exactly as long as the session
+# lives. The loop only touches the file: the device decides what a fresh file
+# means, and a stale one means nothing. Its three descriptors are closed on
+# purpose: for `mcp`, standard output is the protocol stream, and a child still
+# holding it would keep the agent waiting for end of file after the session.
+hold=$(setting THOX_DESKDIVE_HOLD "$etc/settings.env")
+session=
+for word in "$@"; do
+  case "$word" in
+    mcp|run|ui) session=yes ;;
+  esac
+done
+if [ -n "$hold" ] && [ -n "$session" ]; then
+  case "$hold" in
+    /*) : ;;
+    *)
+      echo "thox-deskdive: THOX_DESKDIVE_HOLD must be an absolute path, got '$hold'" >&2
+      exit 64
+      ;;
+  esac
+  every=${THOX_DESKDIVE_HOLD_EVERY:-30}
+  case "$every" in
+    ''|*[!0-9]*|0) every=30 ;;
+  esac
+  (
+    while kill -0 "$$" 2>/dev/null; do
+      touch "$hold" 2>/dev/null || true
+      sleep "$every"
+    done
+  ) </dev/null >/dev/null 2>&1 &
+fi
 
 exec "$bin" --config "$profile" "$@"
