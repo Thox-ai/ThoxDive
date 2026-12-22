@@ -24,7 +24,7 @@ All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust
 | V5 | Mutation: screenshot path forced back on, the wire tests rerun | Run | The 4 tests that assert no pixels failed as intended; source restored and rerun green |
 | V6 | `deskdive --config deskdive.thox.toml config show --json` with the built binary | Run | Preset resolves: `vision: false`, brain `thox`, `step_confirm` |
 | V7 | `bash scripts/thox/xvfb-session-check.sh`: one real `deskdive run` on an empty virtual X11 display against the scripted stand-in | Stand-in | Pass: 2 model requests, no pixels, 4 tools offered, `key` reported `executed`, request bodies 2806 and 3287 bytes |
-| V8 | Full suite, `cargo test --locked --no-fail-fast`, final source tree | Run | 1,500 passed, 2 failed, 6 ignored across 71 test binaries. Both failures also fail on untouched upstream here. See "Full suite" below. |
+| V8 | Full suite, `cargo test --locked --no-fail-fast`, merged tree at `1aec6e1` | Run | 1,521 passed, 2 failed, 6 ignored across 71 test binaries. Both failures also fail on untouched upstream here. See "Full suite" below. |
 | V9 | Fresh clone of the pushed repository at `fa1b8f0`, quick start Parts 1 and 2 run as written (harness ports changed to avoid services already running) | Run | Pass: build, 9 and 10 tests, preset resolves, session check passes, harness smoke run 2 of 2 |
 
 | V10 | `xvfb-run -a cargo test --locked --test mcp_suite` on the merged tree, including `thox_review_requires_an_observed_single_click_and_local_confirmation` | Stand-in | 34 passed. The review test uses a fake desktop. |
@@ -91,7 +91,7 @@ Reading these numbers:
 
 ## Full suite
 
-`cargo test --locked --no-fail-fast` on the final source tree: 71 test binaries reported, **1,500 passed, 2 failed, 6 ignored**.
+`cargo test --locked --no-fail-fast` on the merged tree at `1aec6e1` (routines, repeat guard and click review): 71 test binaries reported, **1,521 passed, 2 failed, 6 ignored**. Before the merge the count was 1,500 passed with the same 2 failures.
 
 The 2 failures are not caused by this change. Both were rerun on an untouched checkout of the fork point and fail there the same way in this workspace:
 
