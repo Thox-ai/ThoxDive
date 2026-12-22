@@ -138,6 +138,27 @@ Model fixture:vision Image 716 408 Reply 'Fixture reply.'
 Passed simulated launch, disconnect and discard.
 ```
 
+To see a real reply, pull THOX's model into a local Ollama service and name it.
+Run on the build host on 2026-12-22 with Ollama 0.40.25. The pull is about
+3.7 GB, and the first request took about 40 s on two CPU cores.
+
+```sh
+ollama pull thox-ai/thoxdecide-3b
+xvfb-run -a -s "-screen 0 1280x800x24" env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
+  python3 -B thoxmini/verify_desktop.py --synthetic-display --files \
+  --model thox-ai/thoxdecide-3b --helper target/debug/thoxmini-capture
+```
+
+It ended with:
+
+```
+Expected blue Keep both on the right
+Inspect the text for accuracy. A transport pass only proves delivery.
+Passed preview, crop, consent, TLS and reply rendering.
+Model thox-ai/thoxdecide-3b Image 716 408 Reply 'Keep both is located at the bottom right of the dialog; Replace is at the bottom left.'
+Passed simulated launch, disconnect and discard.
+```
+
 The steps on a device, and what a device build adds to this source, are in
 [thoxmini/README.md](../thoxmini/README.md). They have not been run on a
 ThoxMini.

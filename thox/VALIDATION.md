@@ -117,14 +117,54 @@ what was run independently for this repository on 2026-12-22, on the build host
 | Source as published: `cargo fmt`, clippy with `-D warnings` for the `thoxmini` feature | Clean |
 | Source as published: the whole upstream test suite (`xvfb-run -a cargo test --locked`) | 1486 passed, 2 failed, 6 ignored. The same counts as before the import, and the same two build-host failures described below |
 | Source as published with the left-out files put back and the branch's original test files | 50 passed, the branch's own count: 33, 10, 7 |
+| Source as published, real model: the walkthrough against ThoxDecide-3B through the real bridge, four test dialogs, three runs each | 12 of 12 walkthroughs passed and 12 of 12 replies named the right button and place. Details below |
 | Before import, on the branch as written: Python tests | 50 passed |
 | Before import, on the branch as written: the 40-check interface replay | 40 passed; trace identical to the recorded one |
 | Before import, on the branch merged with this fork: the six selected upstream suites | 313 passed |
 | Before import: the shipped ARM64 helper, emulated Cortex-A53, Ubuntu 22.04 arm64 C library | `check` and `capture` work at 1280 x 800 and 1920 x 1080; 2560 x 1440 is refused. Needs glibc 2.34 |
 
-Not re-run here: the trials with a real model, the Desk client against the Desk
-service, the shortcuts on a real desktop session, and `./thoxmini/start`
-(it needs `/usr/bin/python3` with Tk, which the build host lacks).
+Not re-run here: the Desk client against the Desk service, the shortcuts on a
+real desktop session, and `./thoxmini/start` (it needs `/usr/bin/python3` with
+Tk, which the build host lacks).
+
+### The model: ThoxDecide-3B
+
+Decision 20 names ThoxDecide-3B. The choice started from THOX's published
+models that take a picture and run in Ollama, because the workstation bridge
+speaks to Ollama and refuses a model without image input. Read from the Ollama
+library on 2026-12-22:
+
+| THOX model on the Ollama library | Size class | Outcome |
+|---|---|---|
+| `thoxdecide-3b` | 3B | **Chosen.** Built for ThoxMini and ThoxClip, small enough for a modest workstation, and correct in the runs below |
+| `thox-pro-8b`, `thox-cluster-swift` | 8B | Not chosen. Larger and older; not run here |
+| `thoxnova-12b-core`, `thoxnova-12b-agent` | 12B | Not chosen. Larger than this job needs; not run here |
+| `thox-pro-14b`, `thox-pro-24b`, `thoxintel` | 14B to 27B | Not chosen. Too large for the workstation this feature assumes |
+| `thoxheretic`, `thoxopen-vision-heretic` | 2B to 9B | Not chosen. Minimal-refusal builds are not for a guide that advises people |
+
+Two more were looked at and set aside. ThoxLFM3-Vision-2B lists screen reading
+as an intended use, but it is pre-release and Ollama cannot load it today.
+ThoxQwen3.8-2B-Reason takes no picture.
+
+The runs, on the build host (x86_64, two CPU cores, no GPU), 2026-12-22. The
+official Ollama 0.40.25 served `thox-ai/thoxdecide-3b` on loopback; the weights
+and the projector matched the SHA-256 values on THOX's model cards. Operator
+choices were scripted and the model was already loaded.
+
+| Test dialog, 716 x 408 | Reply, the same in all three runs | First request |
+|---|---|---|
+| Files conflict, Keep both at the right | "Keep both is located at the bottom right of the dialog; Replace is at the bottom left." | 40.2 s |
+| Files conflict, Keep both at the left, green | "Keep both is located on the green button in the lower left; Replace is on the gray button in the lower right." | 42.6 s |
+| Note dialog, Save at the right, blue | "Save button, blue, bottom right. Cancel button, gray, bottom left." | 37.2 s |
+| Note dialog, Save at the left, green | "Save is green and located on the left; Cancel is grey and on the right." | 36.5 s |
+
+The bridge allows 90 s. Repeat requests for the same dialog took 4 to 7 s
+because the service kept the prompt in memory, so the repeats are not
+independent samples. The model held 3,875 MB while loaded. The record is
+[2026-12-22-build-host-ask-thoxy-thoxdecide-3b.json](validation/evidence/2026-12-22-build-host-ask-thoxy-thoxdecide-3b.json).
+
+What this does not show: accuracy in general (four drawn dialogs is not a
+benchmark), anything about a real desktop, or any speed on a THOX device.
 
 ## The two upstream test failures
 
@@ -159,5 +199,5 @@ is done and recorded here.
 | No model is bound; a brain on the device is untested | The local-engine example run end to end on a board |
 | `hud_anchor` had no visible effect on the pill in MCP sessions | A cause, or a documented behaviour |
 | The pictures in `docs/previews/` are build-host captures | Captures from a board |
-| Ask THOXY has not run on a ThoxMini. Its model is not chosen. This source pairs on loopback only | A run on a ThoxMini v100 with a device build's link, a chosen THOX model, and the five physical checks in `thoxmini/VALIDATION.md` |
+| Ask THOXY has not run on a ThoxMini. Its model, ThoxDecide-3B, has answered four drawn test dialogs on a build host and nothing else. This source pairs on loopback only | A run on a ThoxMini v100 with a device build's link, ThoxDecide-3B answering real desktop content, and the five physical checks in `thoxmini/VALIDATION.md` |
 | The review card is a guardrail for a cooperative agent, not a sandbox | Stays true. It is a property of the design, stated in the user guide. |
