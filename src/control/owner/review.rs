@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 use crate::overlay::ReviewPrompt;
 
 use super::*;
@@ -137,6 +138,13 @@ impl Owner {
         self.review_ctrl = false;
         self.status.state = Reviewing;
         self.status.review_id = Some(review_id);
+        // THOX modification: retain the checked MCP capture until the native card is pinned.
+        let thox_review = self.config.thox_review;
+        let checked = if thox_review {
+            self.client_observation.clone()
+        } else {
+            None
+        };
         let original_bounds = if reply.caller.is_some() {
             self.client_observation.as_ref().or(self.last.as_ref())
         } else {
@@ -211,6 +219,13 @@ impl Owner {
                     return Err(ControlError::InvalidRequest(
                         "Target outside captured display".into(),
                     ));
+                }
+                if thox_review {
+                    let observed = checked.as_ref().ok_or(ControlError::ReviewRejected(
+                        ReviewRejection::EvidenceUnavailable,
+                    ))?;
+                    // recheck expects the capture owning the resolved pin first.
+                    gate::recheck(&frame, observed, &pin).map_err(ControlError::ReviewRejected)?;
                 }
                 work.recheck_entry(entry.as_ref()).await?;
                 work.present_review(scene, context, prompt, pin.preview(), timeout)

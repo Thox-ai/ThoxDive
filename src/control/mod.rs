@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 //! The control owner serializes model, HUD and MCP requests for one session.
 
 use std::{sync::Arc, time::Duration};
@@ -493,6 +494,8 @@ pub struct ControlConfig {
     pub conversational_pointing: bool,
     pub memory: crate::config::MemoryConfig,
     pub execution_mode: ExecutionMode,
+    /// THOX modification: runtime-only policy, never taken from a profile or client.
+    pub thox_review: bool,
     pub pacing: ActionPacing,
     pub action_block_enabled: bool,
     pub motion_trail: bool,
@@ -538,6 +541,7 @@ impl From<&crate::config::ControlSettings> for ControlConfig {
             unknown_text_focus: settings.unknown_text_focus,
             conversational_pointing: settings.conversational_pointing,
             execution_mode: settings.execution_mode,
+            thox_review: false,
             pacing: settings.pacing,
             action_block_enabled: settings.action_block_enabled,
             motion_trail: false,
@@ -679,6 +683,7 @@ pub struct ControlRuntime {
 #[derive(Clone, Debug)]
 pub struct ControlHandle {
     pub(crate) interrupt_on_external_input: bool,
+    pub(crate) thox_review: bool,
     brain_disabled: bool,
     controls: mpsc::Sender<Control>,
     requests: mpsc::Sender<Request>,
@@ -713,6 +718,12 @@ impl ControlHandle {
         runtime: ControlRuntime,
     ) -> Result<Self, ControlError> {
         ControlValidation::model_timeout(config.model_timeout)?;
+        let thox_review = config.thox_review;
+        if thox_review && config.execution_mode != ExecutionMode::StepConfirm {
+            return Err(ControlError::InvalidRequest(
+                "THOX review requires step_confirm".into(),
+            ));
+        }
         if !config.deadband_px.is_finite() || config.deadband_px < 0. {
             return Err(ControlError::InvalidRequest(
                 "Invalid pointer deadband".into(),
@@ -734,6 +745,7 @@ impl ControlHandle {
         tokio::spawn(owner.run(control_rx, request_rx, inputs, hud));
         Ok(Self {
             interrupt_on_external_input,
+            thox_review,
             brain_disabled,
             controls,
             requests,

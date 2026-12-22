@@ -20,6 +20,7 @@ The files and changes listed here are Copyright (c) 2026 THOX.ai LLC and are off
 New files:
 
 - `src/models/brain/sight.rs`
+- `src/models/brain/routines.rs`
 - `tests/text_brain_suite.rs`
 - `deskdive.thox.toml`
 - `scripts/thox/xvfb-session-check.sh`
@@ -37,6 +38,7 @@ Upstream files changed by THOX.ai LLC (each carries a notice on its first line):
 - `src/models/brain/mod.rs`: module registration and the realtime guard
 - `src/models/brain/chat.rs`: text screen state and system text for chat adapters; an empty tool list is omitted
 - `src/models/exchange/bounded.rs`: text-only turn handling and tool gate
+- `src/cli/mod.rs`, `src/main.rs`, `src/mcp.rs`, `src/control/mod.rs`, `src/control/owner/review.rs`, `src/control/owner/session.rs`, `src/daemon/server.rs`, `tests/mcp_suite.rs`: `deskdive mcp --thox-review`, a mode in which an MCP client may only observe and propose one left click that a person must confirm at the computer. Written in THOX's ThoxDesk lane and merged here on 2026-12-22.
 - `docs/configuration.md`: one line documenting `vision`
 - `README.md`: ThoxOSDive section placed above the upstream text
 

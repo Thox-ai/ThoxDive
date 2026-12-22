@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 use std::collections::VecDeque;
 use std::io::{self, BufRead, Write};
 use std::path::PathBuf;
@@ -53,6 +54,7 @@ fn needs_appkit(cli: &Cli) -> bool {
         Some(Command::Mcp {
             print_config,
             headless,
+            ..
         }) => !print_config && !headless,
         Some(Command::Run { headless, .. }) => !headless,
         Some(Command::Doctor { .. })
@@ -88,7 +90,30 @@ fn cli_routes(cli: &Cli) -> Result<RoutingConfig, Error> {
     Ok(config)
 }
 
+// THOX modification: review is a standalone, explicitly configured local process.
+fn thox_review_profile(source: &str) -> Result<AppConfig, Error> {
+    // Parse v1 directly. Legacy normalization may supply an implicit version.
+    let app: AppConfig = toml::from_str(source).map_err(|_| "Invalid THOX review profile")?;
+    if app.version != Some(1)
+        || app.control.execution_mode != ExecutionMode::StepConfirm
+        || app.routing != Default::default()
+        || !app.providers.is_empty()
+        || !app.uplinks.is_empty()
+    {
+        return Err("THOX review requires version 1, step_confirm and built-in routes".into());
+    }
+    app.validate()?;
+    Ok(app)
+}
+
 fn cli_app_config(cli: &Cli) -> Result<AppConfig, Error> {
+    if let Some(Command::Mcp {
+        thox_review: true, ..
+    }) = &cli.command
+    {
+        let path = cli.config.as_ref().ok_or("THOX review requires --config")?;
+        return thox_review_profile(&std::fs::read_to_string(path)?);
+    }
     let text_only = matches!(
         cli.command,
         Some(Command::Run {
@@ -297,6 +322,27 @@ async fn launch(
     } else {
         overlay::platform_overlay_with_options(hud.clone())?
     };
+    let thox_review = matches!(
+        command,
+        Command::Mcp {
+            thox_review: true,
+            ..
+        }
+    );
+    if thox_review {
+        let caps = desktop.capabilities();
+        if headless
+            || !caps.capture
+            || !caps.input_injection
+            || !caps.physical_input_monitoring
+            || caps.intervention.is_none()
+            || !overlay.supports_confirmation()
+        {
+            return Err(
+                "THOX review requires a display, physical takeover and local confirmation".into(),
+            );
+        }
+    }
     let (audio, recording) = if resident || matches!(command, Command::Run { .. }) {
         let audio_tap = audio::AudioTap::new();
         let audio = if !matches!(
@@ -339,7 +385,10 @@ async fn launch(
         )
     });
     let control = ControlHandle::start_with_runtime(
-        control::ControlConfig::from(&app),
+        control::ControlConfig {
+            thox_review,
+            ..control::ControlConfig::from(&app)
+        },
         desktop.clone(),
         overlay.clone(),
         audio.clone(),
@@ -714,7 +763,10 @@ fn linux_desktop(
     // These can run without a display, for conversation and tool discovery.
     let optional_display = matches!(
         command,
-        Command::Mcp { .. } | Command::Run { headless: true, .. }
+        Command::Mcp {
+            thox_review: false,
+            ..
+        } | Command::Run { headless: true, .. }
     );
     let may_ask = may_ask(
         command,
@@ -1040,6 +1092,21 @@ async fn execute(mut cli: Cli) -> Result<(), Error> {
     if let Some(host) = &attached
         && !matches!(command, Command::Bench { .. })
     {
+        if matches!(
+            command,
+            Command::Mcp {
+                thox_review: true,
+                ..
+            }
+        ) {
+            return Err("THOX review cannot attach to a resident DeskDive daemon".into());
+        }
+        // THOX modification: close the race between the guide preflight and startup.
+        if matches!(command, Command::Mcp { .. })
+            && std::env::var_os("THOX_DESKDIVE_STANDALONE").is_some()
+        {
+            return Err("THOX guide requires a standalone session".into());
+        }
         if matches!(command, Command::Run { dev: true, .. }) {
             return Err("--dev requires a standalone session. A daemon is already running.".into());
         }
@@ -1173,6 +1240,7 @@ fn dispatch(mut cli: Cli) -> Result<(), Error> {
     if let Some(Command::Mcp {
         print_config: true,
         headless,
+        ..
     }) = cli.command
     {
         #[cfg(target_os = "linux")]
@@ -1287,6 +1355,33 @@ fn main() -> ExitCode {
 }
 
 #[test]
+fn thox_review_needs_an_explicit_local_profile_and_visible_hud() {
+    let args = [
+        "deskdive",
+        "mcp",
+        "--thox-review",
+        "--config",
+        "review.toml",
+    ];
+    assert!(Cli::try_parse_from(args).is_ok());
+    assert!(Cli::try_parse_from(&args[..3]).is_err());
+    for forbidden in ["--headless", "--print-config"] {
+        assert!(Cli::try_parse_from(args.into_iter().chain([forbidden])).is_err());
+    }
+    let valid = "version = 1\n[control]\nexecution_mode = 'step_confirm'\n";
+    assert!(thox_review_profile(valid).is_ok());
+    for bad in [
+        valid.replace("version = 1", ""),
+        valid.replace("step_confirm", "standard"),
+        valid.replace("step_confirm", "dry_run"),
+        valid.replace("step_confirm", "guide"),
+        format!("{valid}[routing]\nverify = 'disabled'\n"),
+    ] {
+        assert!(thox_review_profile(&bad).is_err());
+    }
+}
+
+#[test]
 fn appkit_only_starts_for_commands_that_use_the_hud() {
     let check = |args: &[&str]| needs_appkit(&Cli::try_parse_from(args).unwrap());
     assert!(check(&["deskdive", "mcp"]));
@@ -1309,6 +1404,7 @@ mod tests {
         let mcp = Command::Mcp {
             print_config: false,
             headless: false,
+            thox_review: false,
         };
         let run = Command::Run {
             prompt: None,

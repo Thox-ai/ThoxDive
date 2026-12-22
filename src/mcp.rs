@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 //! Line-delimited JSON-RPC. Only the transport writes to stdout.
 use std::{collections::VecDeque, sync::Arc};
 
@@ -39,11 +40,17 @@ pub enum McpError {
 
 /// All desktop requests go through the owner. Stdout is reserved for JSON-RPC.
 pub async fn serve_stdio(host: &LocalHost) -> Result<(), McpError> {
-    serve_loop(host, BufReader::new(io::stdin()), io::stdout()).await
+    serve_loop(
+        host,
+        BufReader::new(io::stdin()),
+        io::stdout(),
+        host.control().thox_review,
+    )
+    .await
 }
 
 pub async fn serve_stdio_over_ipc(host: &IpcHost) -> Result<(), McpError> {
-    serve_loop(host, BufReader::new(io::stdin()), io::stdout()).await
+    serve_loop(host, BufReader::new(io::stdin()), io::stdout(), false).await
 }
 
 enum Packet {
@@ -64,7 +71,8 @@ pub async fn serve_rw(
     reader: impl AsyncBufRead + Unpin,
     writer: impl AsyncWrite + Unpin,
 ) -> Result<(), McpError> {
-    serve_loop(&LocalHost::new(control), reader, writer).await
+    let thox_review = control.thox_review;
+    serve_loop(&LocalHost::new(control), reader, writer, thox_review).await
 }
 
 pub use serve_rw as serve_rw_attached;
@@ -74,16 +82,30 @@ pub async fn serve_rw_over_ipc(
     reader: impl AsyncBufRead + Unpin,
     writer: impl AsyncWrite + Unpin,
 ) -> Result<(), McpError> {
-    serve_loop(&IpcHost::new(ipc), reader, writer).await
+    serve_loop(&IpcHost::new(ipc), reader, writer, false).await
+}
+
+// THOX modification: the owner selects review at launch. Neither initialize nor
+// a client-supplied tool argument can toggle the policy or reset the proposal.
+#[derive(Default)]
+struct Connection {
+    last: Option<SentView>,
+    thox_review: bool,
+    unchanged: bool,
+    proposed: bool,
 }
 
 async fn serve_loop(
     host: &dyn Host,
     mut reader: impl AsyncBufRead + Unpin,
     mut writer: impl AsyncWrite + Unpin,
+    thox_review: bool,
 ) -> Result<(), McpError> {
     let mut line = Vec::new();
-    let mut last_view = None;
+    let mut connection = Connection {
+        thox_review,
+        ..Default::default()
+    };
     let mut queued = VecDeque::<Packet>::new();
     let mut eof = false;
     loop {
@@ -99,7 +121,7 @@ async fn serve_loop(
         };
         // Keep ordinary requests and responses ordered. A stop must still reach
         // the owner while a slow action or capture is waiting on the same pipe.
-        let active = frame(host, packet, &mut last_view);
+        let active = frame(host, packet, &mut connection);
         tokio::pin!(active);
         let response = loop {
             tokio::select! {
@@ -111,7 +133,8 @@ async fn serve_loop(
                     if next.calls("session_stop") {
                         let status = host.status().await?;
                         if !matches!(status.state, SessionState::Paused | SessionState::Terminated | SessionState::Editing) {
-                            let Some(reply) = frame(host, next, &mut None).await else { continue; };
+                            let mut stop = Connection { thox_review, ..Default::default() };
+                            let Some(reply) = frame(host, next, &mut stop).await else { continue; };
                             next = Packet::Response(reply);
                         }
                     }
@@ -144,7 +167,7 @@ fn error(code: i32, message: impl Into<String>) -> Value {
     json!({"code": code, "message": message.into()})
 }
 
-async fn frame(host: &dyn Host, packet: Packet, last: &mut Option<SentView>) -> Option<Value> {
+async fn frame(host: &dyn Host, packet: Packet, connection: &mut Connection) -> Option<Value> {
     let request = match packet {
         Packet::Request(request) => request,
         Packet::Response(response) => return Some(response),
@@ -160,7 +183,7 @@ async fn frame(host: &dyn Host, packet: Packet, last: &mut Option<SentView>) -> 
     // Notifications carry no id. In particular, never run a fire-and-forget mutation.
     let id = id?;
     let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
-    let response = match dispatch(host, method?, params, last).await {
+    let response = match dispatch(host, method?, params, connection).await {
         Ok(result) => json!({"jsonrpc":"2.0", "id":id, "result":result}),
         Err(error) => json!({"jsonrpc":"2.0", "id":id, "error":error}),
     };
@@ -171,7 +194,7 @@ async fn dispatch(
     host: &dyn Host,
     method: &str,
     params: Value,
-    last: &mut Option<SentView>,
+    connection: &mut Connection,
 ) -> Result<Value, Value> {
     if !params.is_object() {
         return Err(error(-32602, "Invalid params"));
@@ -182,17 +205,55 @@ async fn dispatch(
                 .as_str()
                 .filter(|v| matches!(*v, "2024-11-05" | "2025-03-26" | "2025-06-18"))
                 .unwrap_or("2025-11-25");
-            Ok(json!({
+            let mut result = json!({
                 "protocolVersion":version,
                 "capabilities":{"tools":{"listChanged":false}},
                 "serverInfo":{"name":"deskdive","version":env!("CARGO_PKG_VERSION")}
-            }))
+            });
+            if connection.thox_review {
+                result["capabilities"]["experimental"] = json!({"thoxReviewV1":{}});
+            }
+            Ok(result)
         }
         "ping" => Ok(json!({})),
-        "tools/call" => call(host, params, last).await,
+        "tools/call" => call(host, params, connection).await,
+        "tools/list" if connection.thox_review => Ok(json!({"tools":review_tools()})),
         "tools/list" => Ok(json!({"tools":tools()})),
         _ => Err(error(-32601, "Method not found")),
     }
+}
+
+fn review_allows(name: &str) -> bool {
+    matches!(
+        name,
+        "session_status" | "session_stop" | "desktop_observe" | "desktop_act"
+    )
+}
+
+fn review_tools() -> Value {
+    let mut list = tools();
+    let entries = list.as_array_mut().unwrap();
+    entries.retain(|t| t["name"].as_str().is_some_and(review_allows));
+    for tool in entries.iter_mut().filter(|t| t["name"] == "desktop_act") {
+        tool["description"] = json!(
+            "Propose one local left click with the envelope of an unchanged observation. Recheck using since_observation_id first. Requires physical confirmation."
+        );
+        let props = &tool["inputSchema"]["properties"];
+        let envelope = props["envelope"].clone();
+        let mut click = props["action"]["properties"]["click"].clone();
+        let point = click["properties"]["target"]["properties"]["point"].clone();
+        click["properties"] = json!({
+            "target":{"type":"object","properties":{"point":point},"required":["point"],"additionalProperties":false},
+            "count":{"type":"integer","enum":[1]},"button":{"type":"string","enum":["left"]}
+        });
+        tool["inputSchema"] = json!({
+            "type":"object","required":["envelope","action"],"additionalProperties":false,
+            "properties":{"envelope":envelope,"action":{
+                "type":"object","properties":{"click":click},"required":["click"],"additionalProperties":false
+            }}
+        });
+    }
+    list
 }
 
 fn tools() -> Value {
@@ -281,6 +342,28 @@ struct Act {
     post_action: PostAction,
     #[serde(default)]
     return_observation: bool,
+}
+
+impl Act {
+    fn single_visible_click(&self, view: &SentView) -> bool {
+        let Some(Action::Click {
+            target: crate::models::Target::Point(point),
+            button: crate::desktop::MouseButton::Left,
+            count: 1,
+        }) = &self.action
+        else {
+            return false;
+        };
+        let Some(token) = &view.token else {
+            return false;
+        };
+        self.update.is_none()
+            && self.post_action == PostAction::Automatic
+            && !self.return_observation
+            && point
+                .to_pixel(token.bounds)
+                .is_ok_and(|(x, y)| token.roi.unwrap_or(token.bounds).contains(x, y))
+    }
 }
 
 #[derive(Deserialize)]
@@ -389,8 +472,9 @@ fn envelope(status: &ControlStatus) -> Envelope {
 async fn call(
     host: &dyn Host,
     request: Value,
-    last: &mut Option<SentView>,
+    connection: &mut Connection,
 ) -> Result<Value, Value> {
+    let last = &mut connection.last;
     let name = request["name"]
         .as_str()
         .ok_or_else(|| error(-32602, "Expected a tool name"))?;
@@ -400,6 +484,9 @@ async fn call(
         .unwrap_or_else(|| json!({}));
     if !args.is_object() {
         return Err(error(-32602, "Expected an arguments object"));
+    }
+    if connection.thox_review && !review_allows(name) {
+        return Err(error(-32602, "Tool unavailable during THOX review"));
     }
     match name {
         "session_status" | "session_stop" | "session_resume" => {
@@ -434,6 +521,7 @@ async fn call(
     };
     let (header, update, options) = match name {
         "desktop_observe" => {
+            connection.unchanged = false;
             let request = capture_params(args)?;
             let capture = CaptureRequest {
                 monitor_id: request.monitor_id.clone(),
@@ -477,6 +565,7 @@ async fn call(
                         .as_mut()
                         .ok_or_else(|| error(-32603, "Missing comparison token"))?;
                     view.id = observation_id;
+                    connection.unchanged = true;
                     header.observation_id = Some(observation_id);
                     Ok(tool_result(
                         json!({"status":"unchanged","observation_id":observation_id,"envelope":header}),
@@ -487,6 +576,21 @@ async fn call(
         }
         "desktop_act" => {
             let act: Act = params(args)?;
+            if connection.thox_review {
+                if connection.proposed
+                    || !connection.unchanged
+                    || last.as_ref().is_none_or(|view| {
+                        status.observation_id != Some(view.id) || !act.single_visible_click(view)
+                    })
+                    || act.envelope.as_ref() != Some(&implicit())
+                {
+                    return Err(error(
+                        -32602,
+                        "Expected one THOX left click in a rechecked, unchanged view",
+                    ));
+                }
+                connection.proposed = true;
+            }
             if act.return_observation && last.as_ref().is_some_and(|view| view.cropped) {
                 return Err(error(
                     -32602,

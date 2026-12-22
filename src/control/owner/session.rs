@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 //! Owner transitions, execution authority and completed-turn records.
 use super::*;
 use crate::telemetry::history::{
@@ -154,6 +155,12 @@ impl Owner {
         &mut self,
         mode: ExecutionMode,
     ) -> Result<(), ControlError> {
+        // THOX modification: the owner enforces the floor even for direct panel events.
+        if self.config.thox_review && mode < ExecutionMode::StepConfirm {
+            return Err(ControlError::InvalidRequest(
+                "THOX review requires local confirmation".into(),
+            ));
+        }
         let stricter = mode.is_stricter_than(self.config.execution_mode);
         self.config.execution_mode = mode;
         if stricter && matches!(self.status.state, Running | Reviewing) {

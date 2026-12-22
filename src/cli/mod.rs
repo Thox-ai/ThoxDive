@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 //! Terminal command contracts. The current executable remains in `main.rs`.
 
 use crate::{
@@ -174,6 +175,10 @@ pub enum Command {
     /// Serve desktop tools over line-delimited JSON-RPC on standard I/O.
     #[command(after_help = examples!("mcp --print-config", "mcp --headless", "mcp --config deskdive.example.toml"))]
     Mcp {
+        // THOX modification: opt in explicitly. Existing MCP clients keep their normal mode.
+        /// Review a single point click on the local desktop. Requires a step_confirm profile.
+        #[arg(long, requires = "config", conflicts_with_all = ["headless", "print_config"])]
+        thox_review: bool,
         /// Print an OpenCode stdio server configuration and exit.
         #[arg(long)]
         print_config: bool,

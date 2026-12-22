@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 #[path = "control_support.rs"]
 pub mod support;
 
@@ -102,6 +103,11 @@ async fn handshake_and_tool_discovery_are_one_frame_per_request_and_silent_for_n
     assert_eq!(replies.len(), 2);
     assert_eq!(replies[0]["id"], "hello");
     assert_eq!(replies[0]["result"]["protocolVersion"], "2025-06-18");
+    assert!(
+        replies[0]["result"]["capabilities"]
+            .get("experimental")
+            .is_none()
+    );
     assert!(replies[0]["result"]["capabilities"]["tools"].is_object());
     assert_eq!(replies[1]["id"], 42);
     let tools = &replies[1]["result"]["tools"];
@@ -138,6 +144,95 @@ async fn handshake_and_tool_discovery_are_one_frame_per_request_and_silent_for_n
 
 fn call(id: i64, name: &str, arguments: Value) -> Value {
     json!({"jsonrpc":"2.0","id":id,"method":"tools/call","params":{"name":name,"arguments":arguments}})
+}
+
+// THOX modification: exercise the real stdio codec and local control owner without OS input.
+#[tokio::test]
+async fn thox_review_requires_an_observed_single_click_and_local_confirmation() {
+    use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader, DuplexStream, duplex};
+
+    async fn rpc(client: &mut BufReader<DuplexStream>, request: Value) -> Value {
+        client
+            .get_mut()
+            .write_all(format!("{request}\n").as_bytes())
+            .await
+            .unwrap();
+        let mut line = String::new();
+        tokio::time::timeout(
+            std::time::Duration::from_secs(3),
+            client.read_line(&mut line),
+        )
+        .await
+        .unwrap()
+        .unwrap();
+        serde_json::from_str(&line).unwrap()
+    }
+
+    let io = Arc::new(Harness::default());
+    let mut cfg = config();
+    cfg.execution_mode = ExecutionMode::StepConfirm;
+    cfg.thox_review = true;
+    let control = io.start_with_config(cfg).await;
+    assert!(
+        control
+            .set_execution_mode(ExecutionMode::Standard)
+            .await
+            .is_err()
+    );
+    let (client, server) = duplex(8192);
+    let mut client = BufReader::new(client);
+    let (reader, writer) = tokio::io::split(server);
+    let task = tokio::spawn(serve_rw(control.clone(), BufReader::new(reader), writer));
+    let init = json!({"jsonrpc":"2.0","id":1,"method":"initialize"});
+    let hello = rpc(&mut client, init).await;
+    assert_eq!(
+        hello["result"]["capabilities"]["experimental"]["thoxReviewV1"],
+        json!({})
+    );
+    let list = json!({"jsonrpc":"2.0","id":2,"method":"tools/list"});
+    let advertised = rpc(&mut client, list).await;
+    assert_eq!(advertised["result"]["tools"].as_array().unwrap().len(), 4);
+    let capture = rpc(&mut client, call(3, "desktop_observe", json!({}))).await;
+    let meta: Value =
+        serde_json::from_str(capture["result"]["content"][0]["text"].as_str().unwrap()).unwrap();
+    let click = json!({"click":{"target":{"point":{"x":0.5,"y":0.5}},"button":"left","count":1}});
+    let unchecked = json!({"envelope":meta["envelope"],"action":click});
+    let refused = rpc(&mut client, call(4, "desktop_act", unchecked)).await;
+    assert_eq!(refused["error"]["code"], -32602);
+    let since = json!({"since_observation_id":meta["observation_id"]});
+    let checked = rpc(&mut client, call(5, "desktop_observe", since)).await;
+    let current = &checked["result"]["structuredContent"];
+    assert_eq!(current["status"], "unchanged");
+    let envelope = &current["envelope"];
+    let proposal = json!({"envelope":envelope,"action":click});
+    let mut stale = proposal.clone();
+    stale["envelope"]["observation_id"] = Value::Null;
+    let mut double = proposal.clone();
+    double["action"]["click"]["count"] = json!(2);
+    for denied in [
+        stale,
+        double,
+        json!({"action":click}),
+        json!({"envelope":envelope,"action":{"text":"unavailable"}}),
+        json!({"envelope":envelope,"update":{"ready":click}}),
+        json!({"envelope":envelope,"action":click,"post_action":"client_managed"}),
+    ] {
+        let reply = rpc(&mut client, call(4, "desktop_act", denied)).await;
+        assert_eq!(reply["error"]["code"], -32602);
+    }
+    let held = rpc(&mut client, call(5, "desktop_act", proposal)).await;
+    assert_eq!(held["result"]["structuredContent"]["status"], "reviewing");
+    assert!(io.applied.lock().unwrap().is_empty());
+    let bypass = rpc(&mut client, call(6, "confirm_review", json!({}))).await;
+    assert_eq!(bypass["error"]["code"], -32602);
+    let stopped = rpc(&mut client, call(7, "session_stop", json!({}))).await;
+    assert_eq!(
+        stopped["result"]["structuredContent"]["state"],
+        "terminated"
+    );
+    assert!(io.applied.lock().unwrap().is_empty());
+    drop(client);
+    task.await.unwrap().unwrap();
 }
 
 fn point_scroll(post_action: &str, return_observation: bool) -> Value {

@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: guarded click review for MCP clients. See NOTICE.md.
 use super::{watch::Watcher, *};
 use crate::{
     config::{
@@ -817,6 +818,10 @@ impl DaemonServer {
             hud_style: p.hud_style.unwrap_or(old.hud_style),
             muted: old.muted,
         };
+        // THOX modification: never persist a mode the guarded owner would reject.
+        if self.control().thox_review && s.mode < ExecutionMode::StepConfirm {
+            return Err(Failure::Invalid("local_confirmation_required"));
+        }
         if !local && s.mode < old.mode {
             return Err(Failure::Invalid("local_mode_change_required"));
         }
