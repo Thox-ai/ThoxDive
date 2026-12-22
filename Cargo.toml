@@ -1,5 +1,6 @@
 [package]
 name = "deskdive"
+default-run = "deskdive"
 version = "0.4.2"
 edition = "2024"
 rust-version = "1.89"
@@ -8,7 +9,14 @@ repository = "https://github.com/lymvista/DeskDive"
 homepage = "https://lymvista.github.io/DeskDive/"
 license = "MIT OR Apache-2.0"
 
+# THOX.ai changes for the dedicated ThoxMini capture helper.
+[[bin]]
+name = "thoxmini-capture"
+path = "thoxmini/capture.rs"
+required-features = ["thoxmini"]
+
 [features]
+thoxmini = []
 default = ["tray"]
 tray = ["dep:zbus", "zbus/service"]
 wayland = [

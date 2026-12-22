@@ -2,7 +2,10 @@
 //! Versioned provider settings. Runtime v0.3 routing remains in `models`.
 
 use crate::{
-    control::{ActionPacing, ControlConfig, ControlValidation, ExecutionMode, UnknownTextFocus},
+    control::{
+        ActionPacing, ControlConfig, ControlValidation, ExecutionMode, RemoteViewerInput,
+        UnknownTextFocus,
+    },
     desktop::Rect,
     models::{ModelError, ProfileConfig, RoutingConfig},
 };
@@ -361,6 +364,10 @@ pub struct ControlSettings {
     pub verify_roi: Option<Rect>,
     pub action_block_enabled: bool,
     pub x11_repeat_key_gap_ms: Option<u64>,
+    /// X11 only. `external` stops a remote desktop viewer from approving review
+    /// cards. See [`RemoteViewerInput`].
+    #[serde(default, skip_serializing_if = "RemoteViewerInput::is_physical")]
+    pub x11_remote_viewer: RemoteViewerInput,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub speech_eot: Option<SpeechEotConfig>,
 }
@@ -388,6 +395,7 @@ impl Default for ControlSettings {
             verify_roi: None,
             action_block_enabled: false,
             x11_repeat_key_gap_ms: None,
+            x11_remote_viewer: RemoteViewerInput::Physical,
             speech_eot: None,
         }
     }

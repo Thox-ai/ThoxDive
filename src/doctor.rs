@@ -239,6 +239,40 @@ const DISPLAY_FIX: &str = "xvfb-run -a deskdive doctor";
 #[cfg(not(target_os = "linux"))]
 const DISPLAY_FIX: &str = "deskdive run --headless --text-only";
 
+/// Says who a remote desktop viewer counts as. Silent on displays without
+/// viewer devices, so an ordinary desktop reports exactly what it did before.
+#[cfg(target_os = "linux")]
+fn remote_viewers(report: &mut Report) {
+    use deskdive::{control::RemoteViewerInput, desktop::X11Desktop};
+    let devices = X11Desktop::remote_viewer_devices();
+    let policy = X11Desktop::remote_viewer_input();
+    if devices.is_empty() {
+        // The rule only applies to devices it recognizes. Asking for it on a
+        // display where none is recognized must be loud: a remote desktop
+        // server that names its devices differently would otherwise be
+        // counted as physical input while the config says it is not.
+        if policy == RemoteViewerInput::External {
+            report.check(
+                "X11 remote viewer input",
+                false,
+                "x11_remote_viewer = external is set, but this display has no recognized remote viewer device. Input from a remote desktop viewer may be counted as physical.",
+                "Run on the streamed display, or check `xinput list` for the viewer device names",
+            );
+        }
+        return;
+    }
+    let names = devices.join(", ");
+    let detail = match policy {
+        RemoteViewerInput::Physical => format!(
+            "{names}: counted as physical input. Anything that can open the viewer connection can pause automation and approve Confirm."
+        ),
+        RemoteViewerInput::External => format!(
+            "{names}: counted as external input. Never approves Confirm; pauses automation only when interrupt_on_external_input = true."
+        ),
+    };
+    report.check("X11 remote viewer input", true, detail, "");
+}
+
 #[cfg(target_os = "linux")]
 fn extensions(report: &mut Report) {
     use x11rb::protocol::xproto::ConnectionExt;
@@ -506,6 +540,7 @@ async fn display(
         let desktop = deskdive::desktop::X11Desktop::new()?;
         report.check("DISPLAY", true, display, "");
         extensions(report);
+        remote_viewers(report);
         (desktop, xwayland)
     };
     #[cfg(not(target_os = "linux"))]

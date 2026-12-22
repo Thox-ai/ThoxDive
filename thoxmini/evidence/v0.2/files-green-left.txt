@@ -1,0 +1,5 @@
+Expected green Keep both on the left
+Inspect the text for accuracy. A transport pass only proves delivery.
+Passed preview, crop, consent, TLS and reply rendering.
+Model qwen3-vl:2b Image 716 408 Reply 'The button to keep both the original spreadsheet and the new copy is "Keep both", located on the left side of the dialog box.'
+Passed simulated launch, disconnect and discard.

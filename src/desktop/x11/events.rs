@@ -8,18 +8,96 @@ use x11rb::protocol::{
 };
 
 use super::*;
+use crate::control::RemoteViewerInput;
 
 pub(crate) const PILL_ATOM: &[u8] = b"_DESKDIVE_PILL";
 
+/// Slave devices a remote desktop server creates for its viewers. Only servers
+/// whose device names were observed on a live display are listed: TigerVNC
+/// 1.13 `Xvnc` attaches exactly these two. Servers that inject through XTEST
+/// (x11vnc, x0vncserver) are already synthetic and need no entry.
+const REMOTE_VIEWER_POINTERS: [&[u8]; 1] = [b"TigerVNC pointer"];
+const REMOTE_VIEWER_KEYBOARDS: [&[u8]; 1] = [b"TigerVNC keyboard"];
+
+/// Process-wide, like the XTest text pacing: the event stream and the HUD each
+/// query devices on their own connection and must agree. Seeded from
+/// `DESKDIVE_X11_REMOTE_VIEWER=external` so a system profile can enforce it,
+/// and only ever raised by config, so neither side can loosen the other.
+static REMOTE_VIEWER_EXTERNAL: std::sync::LazyLock<std::sync::atomic::AtomicBool> =
+    std::sync::LazyLock::new(|| {
+        std::sync::atomic::AtomicBool::new(
+            std::env::var("DESKDIVE_X11_REMOTE_VIEWER")
+                .is_ok_and(|v| v.trim().eq_ignore_ascii_case("external")),
+        )
+    });
+
+impl X11Desktop {
+    /// Apply `[control] x11_remote_viewer`. `External` is sticky for the
+    /// process: a later `Physical` cannot undo it.
+    pub fn set_remote_viewer_input(policy: RemoteViewerInput) {
+        if policy == RemoteViewerInput::External {
+            REMOTE_VIEWER_EXTERNAL.store(true, std::sync::atomic::Ordering::Relaxed);
+        }
+    }
+
+    /// The policy new device queries use.
+    pub fn remote_viewer_input() -> RemoteViewerInput {
+        if REMOTE_VIEWER_EXTERNAL.load(std::sync::atomic::Ordering::Relaxed) {
+            RemoteViewerInput::External
+        } else {
+            RemoteViewerInput::Physical
+        }
+    }
+
+    /// Names of the enabled remote-viewer devices on the current display, for
+    /// diagnostics. Empty when the display has none or cannot be queried.
+    pub fn remote_viewer_devices() -> Vec<String> {
+        let Ok((conn, _)) = x11rb::connect(None) else {
+            return Vec::new();
+        };
+        let Ok(reply) = conn
+            .xinput_xi_query_device(Device::ALL)
+            .map_err(|e| e.to_string())
+            .and_then(|cookie| cookie.reply().map_err(|e| e.to_string()))
+        else {
+            return Vec::new();
+        };
+        reply
+            .infos
+            .iter()
+            .filter(|d| d.enabled && is_remote_viewer(d))
+            .map(|d| String::from_utf8_lossy(&d.name).into_owned())
+            .collect()
+    }
+}
+
+fn is_remote_viewer(device: &xinput::XIDeviceInfo) -> bool {
+    let named = |names: &[&[u8]]| names.iter().any(|name| device.name == *name);
+    (device.type_ == DeviceType::SLAVE_POINTER && named(&REMOTE_VIEWER_POINTERS))
+        || (device.type_ == DeviceType::SLAVE_KEYBOARD && named(&REMOTE_VIEWER_KEYBOARDS))
+}
+
 /// Raw events carry a master deviceid and, from XI 2.1, the actual sourceid.
 /// Only XTEST slave devices are synthetic. Unknown IDs count as human input.
+/// Remote-viewer devices count as human input too unless the process runs with
+/// [`RemoteViewerInput::External`].
 pub struct XInputSources {
     synthetic: Vec<u16>,
+    external: Vec<u16>,
     pointers: Vec<u16>,
 }
 
 impl XInputSources {
     pub fn from_devices(devices: &[xinput::XIDeviceInfo]) -> Self {
+        Self::from_devices_with(devices, X11Desktop::remote_viewer_input())
+    }
+
+    /// Classify with an explicit remote-viewer policy instead of the
+    /// process-wide one.
+    pub fn from_devices_with(
+        devices: &[xinput::XIDeviceInfo],
+        remote_viewer: RemoteViewerInput,
+    ) -> Self {
         Self {
             pointers: devices
                 .iter()
@@ -35,12 +113,25 @@ impl XInputSources {
                 })
                 .map(|d| d.deviceid)
                 .collect(),
+            external: if remote_viewer == RemoteViewerInput::External {
+                devices
+                    .iter()
+                    .filter(|d| is_remote_viewer(d))
+                    .map(|d| d.deviceid)
+                    .collect()
+            } else {
+                Vec::new()
+            },
         }
     }
 
     pub fn classify(&self, sourceid: u16) -> InputSource {
         if self.synthetic.contains(&sourceid) {
             InputSource::Synthetic
+        } else if self.external.contains(&sourceid) {
+            // May pause automation when the owner opted in. Never approves:
+            // `physical_pointer` below requires `Physical`.
+            InputSource::ExternalInjected
         } else {
             InputSource::Physical
         }
@@ -54,6 +145,7 @@ impl XInputSources {
     #[cfg(test)]
     pub(crate) fn allow_source_for_test(&mut self, sourceid: u16) {
         self.synthetic.retain(|&id| id != sourceid);
+        self.external.retain(|&id| id != sourceid);
         if !self.pointers.contains(&sourceid) {
             self.pointers.push(sourceid);
         }

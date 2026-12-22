@@ -25,6 +25,7 @@ model_timeout_secs = 60
 action_block_enabled = false
 unknown_text_focus = "block"
 interrupt_on_external_input = false
+# x11_remote_viewer = "physical"  # "external": remote desktop viewers (TigerVNC) may interrupt, never approve
 wayland_monitor = false
 wayland_restore_token = false
 

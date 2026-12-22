@@ -1,0 +1,21 @@
+#!/bin/sh
+# SPDX-License-Identifier: MIT
+set -eu
+cd -- "$(dirname -- "$0")"
+umask 077
+ulimit -c 0
+if [ "$(id -u)" -eq 0 ]; then
+    echo "Run from the active desktop as the ordinary ThoxOS user." >&2
+    exit 1
+fi
+if [ ! -x app/thoxmini-capture ]; then
+    echo "The ARM64 helper is missing or not executable. See README.md." >&2
+    exit 1
+fi
+case "${1-}" in
+    --check)
+        /usr/bin/python3 -EsB -c 'import tkinter, ssl, sys; sys.exit(0 if sys.version_info >= (3,11) else "Python 3.11 or newer required.")'
+        exec ./app/thoxmini-capture check ;;
+    "") exec /usr/bin/python3 -EsB app/desk_guide.py ;;
+    *) echo "Usage: ./start [--check]" >&2; exit 2 ;;
+esac

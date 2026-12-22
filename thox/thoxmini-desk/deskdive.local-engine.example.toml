@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: MIT OR Apache-2.0
+# Copyright (c) 2026 Thox.ai LLC
+#
+# EXAMPLE ONLY. Not installed, not validated on a board.
+#
+# Binds the brain and decide roles to a model served on the device's own
+# OpenAI-compatible endpoint, for `thox-deskdive run --text-only`. Before
+# using it, three things must be true and none of them is checked for you:
+#
+#   1. The served model reads images. The brain receives a screenshot each
+#      turn; a text-only model cannot use it.
+#   2. The served model returns tool calls with screen fractions (0 to 1).
+#   3. Speed on the board is acceptable. It has not been measured.
+#
+# Fill in the two placeholders. The model id is whatever the device's endpoint
+# reports at /v1/models. Keep the key out of this file: store it with
+#   printf '%s\n' "$KEY" | thox-deskdive credential set device
+version = 1
+
+[providers.device]
+kind = "llama.cpp"
+endpoint = "http://127.0.0.1:<PORT>/v1"
+model = "<MODEL-ID-FROM-/v1/models>"
+credential_name = "device"
+vision_max_edge = 1024
+
+[routing]
+speech = "disabled"
+brain = "device"
+decide = "local"
+motor = "direct"
+verify = "os"
+
+[control]
+execution_mode = "standard"
+pacing = "standard"
+x11_remote_viewer = "external"
+interrupt_on_external_input = true
+unknown_text_focus = "block"
+model_timeout_secs = 120
+
+[ui]
+locale = "en"
+hud_scale = 1.0

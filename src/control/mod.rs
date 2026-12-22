@@ -75,6 +75,33 @@ pub enum UnknownTextFocus {
     Confirm,
 }
 
+/// How X11 input from a remote desktop viewer is attributed.
+///
+/// A viewer's pointer and keyboard reach the X server through devices the
+/// remote desktop server creates (TigerVNC: `TigerVNC pointer` and
+/// `TigerVNC keyboard`). XInput2 reports them like local hardware, so the
+/// backend alone cannot tell a person at the stream from any process that can
+/// open the stream's connection.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum RemoteViewerInput {
+    /// Viewer devices count as a person at the machine: they pause automation
+    /// and may approve local review cards.
+    #[default]
+    Physical,
+    /// Viewer devices count as external injected input: they may pause
+    /// automation when `interrupt_on_external_input` is set and can never
+    /// approve a review card.
+    External,
+}
+
+impl RemoteViewerInput {
+    /// True for the default, so an unchanged config serializes as before.
+    pub fn is_physical(&self) -> bool {
+        matches!(self, Self::Physical)
+    }
+}
+
 /// Stamped at ingress, never deserialized from a tool call or IPC payload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum CommandOrigin {

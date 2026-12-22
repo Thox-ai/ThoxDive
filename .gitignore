@@ -18,3 +18,9 @@ __pycache__/
 # OS metadata
 .DS_Store
 Thumbs.db
+
+# ThoxMini local build and private host pairing
+/thoxmini/app/thoxmini-capture
+**/pair.json
+**/*.pair.json
+.ruff_cache/

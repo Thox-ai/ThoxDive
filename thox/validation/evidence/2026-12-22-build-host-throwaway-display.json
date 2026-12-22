@@ -1,0 +1,341 @@
+{
+ "schema": "thox-deskdive-validation/1",
+ "when_utc": "2026-12-22T16:25:15Z",
+ "label": "Build host, x86_64. Native debug build on a throwaway TigerVNC display, run as an unprivileged user.",
+ "where": {
+  "machine": "x86_64",
+  "system": "Linux 6.18.44-fc-v4990",
+  "display": "display started by this run",
+  "display_server": "vendor string:    The X.Org Foundation; vendor release number:    12101011",
+  "screen": [
+   1280,
+   800
+  ],
+  "on_a_thoxmini": false
+ },
+ "binary": {
+  "version": "deskdive 0.4.2",
+  "sha256": "9f2bfdfd27f3218279c1541c6de6a724591b64f7be7a4561c8c16eb26df7b991",
+  "launched_through": null
+ },
+ "profile_sha256": "c96f4745f5cb7a35692133760090ca62047b5d63a60baac246c2a5b6ac008459",
+ "summary": {
+  "pass": 13,
+  "fail": 0,
+  "skip": 0
+ },
+ "checks": [
+  {
+   "id": "C01",
+   "title": "The stream is a Unix socket with no TCP listener",
+   "evidence": {
+    "socket": "unix",
+    "tcp_listener": false,
+    "stream_name": "thox-validate",
+    "stream_size": [
+     1280,
+     800
+    ]
+   },
+   "result": "pass",
+   "seconds": 0.01
+  },
+  {
+   "id": "C02",
+   "title": "Diagnostic passes with the shipped profile and reports viewers as external",
+   "evidence": {
+    "checks": 19,
+    "failed": [],
+    "viewer_row": "TigerVNC pointer, TigerVNC keyboard: counted as external input. Never approves Confirm; pauses automation only when interrupt_on_external_input = true."
+   },
+   "result": "pass",
+   "seconds": 0.32
+  },
+  {
+   "id": "C03",
+   "title": "The installed command brings the profile and the policy by itself",
+   "evidence": {
+    "checks": 19,
+    "viewer_row": "TigerVNC pointer, TigerVNC keyboard: counted as external input. Never approves Confirm; pauses automation only when interrupt_on_external_input = true."
+   },
+   "result": "pass",
+   "seconds": 0.32
+  },
+  {
+   "id": "C04",
+   "title": "The agent gets six tools and a picture of the whole screen",
+   "evidence": {
+    "server": {
+     "name": "deskdive",
+     "version": "0.4.2"
+    },
+    "tools": [
+     "desktop_observe",
+     "desktop_act",
+     "overlay_annotate",
+     "session_status",
+     "session_resume",
+     "session_stop"
+    ],
+    "jpeg_bytes": 28627,
+    "bounds": {
+     "height": 800,
+     "width": 1280,
+     "x": 0,
+     "y": 0
+    }
+   },
+   "result": "pass",
+   "seconds": 0.58
+  },
+  {
+   "id": "C05",
+   "title": "An agent move lands on the requested pixel",
+   "evidence": {
+    "before": [
+     256,
+     640
+    ],
+    "after": [
+     640,
+     400
+    ],
+    "target": [
+     640,
+     400
+    ],
+    "reply": {
+     "observation_id": 1,
+     "status": "executed",
+     "timings": {
+      "execution_ms": 183,
+      "grounding_ms": 0,
+      "queued_ms": 0
+     }
+    }
+   },
+   "result": "pass",
+   "seconds": 1.0
+  },
+  {
+   "id": "C06",
+   "title": "A person at the stream pauses the agent, and the agent cannot resume",
+   "evidence": {
+    "act_reply": {
+     "error": {
+      "code": -32001,
+      "data": {
+       "state": "paused"
+      },
+      "message": "Action rejected: session is currently paused."
+     }
+    },
+    "state": "paused",
+    "pause_cause": "external_input",
+    "resume_by_agent": {
+     "error": {
+      "code": -32001,
+      "data": {
+       "state": "paused"
+      },
+      "message": "Action rejected: session is currently paused."
+     }
+    }
+   },
+   "result": "pass",
+   "seconds": 2.09
+  },
+  {
+   "id": "C07",
+   "title": "Without the opt-in, stream input does not pause the agent",
+   "evidence": {
+    "act_reply": {
+     "observation_id": 1,
+     "status": "executed",
+     "timings": {
+      "execution_ms": 4001,
+      "grounding_ms": null,
+      "queued_ms": 0
+     }
+    },
+    "state": "ready",
+    "pause_cause": null,
+    "resume_by_agent": {
+     "execution_epoch": 1,
+     "generation_id": 1,
+     "next_seq": 2,
+     "observation_id": 1,
+     "review_id": null,
+     "scene_revision": 0,
+     "session_id": "9657cdf6-84ee-4be3-aea2-4a9e223283d7",
+     "state": "ready"
+    }
+   },
+   "result": "pass",
+   "seconds": 4.79
+  },
+  {
+   "id": "C08",
+   "title": "Control: with upstream's default, a stream click on Confirm approves",
+   "evidence": {
+    "clicked_by": "viewer",
+    "confirm_button": [
+     797,
+     139
+    ],
+    "target": [
+     640,
+     400
+    ],
+    "pointer_after": [
+     640,
+     400
+    ],
+    "action_ran": true,
+    "state_after": "ready",
+    "pause_cause": null,
+    "review_open_after": false,
+    "next_seq": [
+     1,
+     2
+    ]
+   },
+   "result": "pass",
+   "seconds": 3.48
+  },
+  {
+   "id": "C09",
+   "title": "With the external policy, the same stream click does not approve",
+   "evidence": {
+    "clicked_by": "viewer",
+    "confirm_button": [
+     797,
+     139
+    ],
+    "target": [
+     640,
+     400
+    ],
+    "pointer_after": [
+     797,
+     139
+    ],
+    "action_ran": false,
+    "state_after": "paused",
+    "pause_cause": "operator",
+    "review_open_after": false,
+    "next_seq": [
+     1,
+     2
+    ]
+   },
+   "result": "pass",
+   "seconds": 11.91
+  },
+  {
+   "id": "C10",
+   "title": "With the shipped profile, a stream click does not approve",
+   "evidence": {
+    "clicked_by": "viewer",
+    "confirm_button": [
+     797,
+     139
+    ],
+    "target": [
+     640,
+     400
+    ],
+    "pointer_after": [
+     797,
+     139
+    ],
+    "action_ran": false,
+    "state_after": "paused",
+    "pause_cause": "external_input",
+    "review_open_after": false,
+    "next_seq": [
+     1,
+     2
+    ]
+   },
+   "result": "pass",
+   "seconds": 3.06
+  },
+  {
+   "id": "C11",
+   "title": "Automation input never approves its own action",
+   "evidence": {
+    "clicked_by": "automation",
+    "confirm_button": [
+     797,
+     139
+    ],
+    "target": [
+     640,
+     400
+    ],
+    "pointer_after": [
+     797,
+     139
+    ],
+    "action_ran": false,
+    "state_after": "paused",
+    "pause_cause": "operator",
+    "review_open_after": false,
+    "next_seq": [
+     1,
+     2
+    ]
+   },
+   "result": "pass",
+   "seconds": 11.8
+  },
+  {
+   "id": "C12",
+   "title": "Baseline: upstream's default still pauses on stream input",
+   "evidence": {
+    "act_reply": {
+     "error": {
+      "code": -32001,
+      "data": {
+       "state": "paused"
+      },
+      "message": "Action rejected: session is currently paused."
+     }
+    },
+    "state": "paused",
+    "pause_cause": "physical_takeover",
+    "resume_by_agent": {
+     "error": {
+      "code": -32001,
+      "data": {
+       "state": "paused"
+      },
+      "message": "Action rejected: session is currently paused."
+     }
+    }
+   },
+   "result": "pass",
+   "seconds": 2.0
+  },
+  {
+   "id": "C13",
+   "title": "Escape twice from the stream stops the agent",
+   "evidence": {
+    "act_reply": {
+     "error": {
+      "code": -32001,
+      "data": {
+       "state": "paused"
+      },
+      "message": "Action rejected: session is currently paused."
+     }
+    },
+    "state": "terminated",
+    "pause_cause": null
+   },
+   "result": "pass",
+   "seconds": 2.4
+  }
+ ]
+}
