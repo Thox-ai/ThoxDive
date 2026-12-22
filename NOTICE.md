@@ -45,9 +45,24 @@ tag).
 | `src/doctor.rs` | One diagnostic row, shown only on displays that have viewer devices |
 | `docs/configuration.md`, `deskdive.example.toml` | Document the setting |
 | `.github/workflows/*.yml` | Moved, unchanged, to `.github/upstream-workflows/` so they do not run on this fork |
+| `src/desktop/x11.rs` | An opt-in single-display constructor with a pixel budget, checked before capture allocates. The general constructor is unchanged |
+| `Cargo.toml` | The `thoxmini` feature and the `thoxmini-capture` binary; `default-run` names upstream's binary |
+| `.gitignore` | The built Ask THOXY helper and pairing files stay out of the tree |
 
-New files, all by Thox.ai LLC: `thox/`, `tests/thox_remote_viewer_suite.rs`,
+New files, all by Thox.ai LLC: `thox/`, `thoxmini/`, `tests/thox_remote_viewer_suite.rs`,
 `.github/README.md`, `NOTICE.md`, `.agents/HANDOFF.md`, and under `docs/`:
 `USER_GUIDE.md`, `QUICKSTART.md`, `DEVELOPMENT.md`, `previews/`.
+
+## Ask THOXY (`thoxmini/`)
+
+The files under `thoxmini/` carry `SPDX-License-Identifier: MIT` where they
+state a licence, and are offered under MIT OR Apache-2.0 like the rest of what
+Thox.ai LLC added. `thoxmini/IMPORT.md` records where each file came from.
+
+`thoxmini/app/brand/` holds THOX.ai marks. They are trademarks of Thox.ai LLC
+and are not licensed by this repository's licences; see
+`thoxmini/app/brand/PROVENANCE.md`. The same folder holds the Inter typeface,
+Copyright 2020 The Inter Project Authors, under the SIL Open Font License 1.1
+(`thoxmini/app/brand/OFL.txt`).
 
 Every other file is upstream's, unmodified.

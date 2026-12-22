@@ -102,6 +102,30 @@ and mouse.** The diagnostic refuses to pass there, which is how a device finds
 out before an agent does. Not measured: a real display server with physical
 input devices attached, and any board.
 
+## Ask THOXY (`thoxmini/`)
+
+Ask THOXY was built and first checked by a separate THOX runtime; its own
+record is [thoxmini/VALIDATION.md](../thoxmini/VALIDATION.md). This section is
+what was run independently for this repository on 2026-12-22, on the build host
+(x86_64, Python 3.12.3, Tk 8.6.14). Nothing ran on a ThoxMini.
+
+| What | Result |
+|---|---|
+| Source as published: helper unit tests (`--features thoxmini`) | 3 passed |
+| Source as published: Python tests | 44 passed: 27 app, 10 bridge, 7 shortcut installer |
+| Source as published: end-to-end walkthrough (`thoxmini/verify_desktop.py`), default, `--swap`, `--small` | Passes in all three: real capture, crop, consent, TLS on loopback, reply, discard |
+| Source as published: `cargo fmt`, clippy with `-D warnings` for the `thoxmini` feature | Clean |
+| Source as published: the whole upstream test suite (`xvfb-run -a cargo test --locked`) | 1486 passed, 2 failed, 6 ignored. The same counts as before the import, and the same two build-host failures described below |
+| Source as published with the left-out files put back and the branch's original test files | 50 passed, the branch's own count: 33, 10, 7 |
+| Before import, on the branch as written: Python tests | 50 passed |
+| Before import, on the branch as written: the 40-check interface replay | 40 passed; trace identical to the recorded one |
+| Before import, on the branch merged with this fork: the six selected upstream suites | 313 passed |
+| Before import: the shipped ARM64 helper, emulated Cortex-A53, Ubuntu 22.04 arm64 C library | `check` and `capture` work at 1280 x 800 and 1920 x 1080; 2560 x 1440 is refused. Needs glibc 2.34 |
+
+Not re-run here: the trials with a real model, the Desk client against the Desk
+service, the shortcuts on a real desktop session, and `./thoxmini/start`
+(it needs `/usr/bin/python3` with Tk, which the build host lacks).
+
 ## The two upstream test failures
 
 Both were reproduced and traced to the build host.
@@ -135,4 +159,5 @@ is done and recorded here.
 | No model is bound; a brain on the device is untested | The local-engine example run end to end on a board |
 | `hud_anchor` had no visible effect on the pill in MCP sessions | A cause, or a documented behaviour |
 | The pictures in `docs/previews/` are build-host captures | Captures from a board |
+| Ask THOXY has not run on a ThoxMini. Its model is not chosen. This source pairs on loopback only | A run on a ThoxMini v100 with a device build's link, a chosen THOX model, and the five physical checks in `thoxmini/VALIDATION.md` |
 | The review card is a guardrail for a cooperative agent, not a sandbox | Stays true. It is a property of the design, stated in the user guide. |

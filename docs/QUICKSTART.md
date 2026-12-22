@@ -116,6 +116,32 @@ This starts a throwaway virtual display, runs the checks and removes the
 display. The installed-command check is skipped, so it ends with
 `12 passed, 0 failed, 1 skipped`.
 
+## Ask THOXY on one machine
+
+Ask THOXY is the second layer of this repository: a person asks about a picture
+of their own screen. This runs its whole flow on a test display, with the real
+capture program and a fixture in place of the workstation's model. Run on the
+build host on 2026-12-22, with Python 3.12.3 and Tk 8.6.14. Needs Python 3.11 or
+newer with Tk, and Xvfb.
+
+```sh
+cargo build --locked --no-default-features --features thoxmini --bin thoxmini-capture
+xvfb-run -a -s "-screen 0 1280x800x24" env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
+  python3 -B thoxmini/verify_desktop.py --synthetic-display --helper target/debug/thoxmini-capture
+```
+
+It ends with:
+
+```
+Passed preview, crop, consent, TLS and reply rendering.
+Model fixture:vision Image 716 408 Reply 'Fixture reply.'
+Passed simulated launch, disconnect and discard.
+```
+
+The steps on a device, and what a device build adds to this source, are in
+[thoxmini/README.md](../thoxmini/README.md). They have not been run on a
+ThoxMini.
+
 ## Remove it
 
 ```sh

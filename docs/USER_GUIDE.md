@@ -14,6 +14,12 @@ scroll and type. You watch it happen in the stream.
 It is built on [DeskDive](https://github.com/lymvista/DeskDive). This fork adds
 the rules that make sense for a desktop nobody sits in front of.
 
+This repository also holds **Ask THOXY**, which is a different thing for a
+different device: you take one picture of your own screen, crop it, approve one
+send, and read a text suggestion. No agent touches the desktop. Its guide is
+[thoxmini/README.md](../thoxmini/README.md); the rest of this page is about
+agent control.
+
 ## Who it is for
 
 - **People with a ThoxMini** who want an agent to do something on the desktop

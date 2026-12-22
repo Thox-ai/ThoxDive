@@ -36,3 +36,18 @@ unchanged. They are not yet in the THOX design system.
   the same reason. The agent starts a new session instead.
 - Frame 06's wording ("External input paused automation under opt-in.") is
   upstream's developer wording, not end-user copy.
+
+## Ask THOXY
+
+Three frames from the Ask THOXY walkthrough (`thoxmini/verify_desktop.py
+--synthetic-display --screens <folder>`), taken on the same build host on
+2026-12-22 from the source in this repository. The app window is real. The
+desktop behind it is a drawn test dialog, the workstation is a fixture on
+loopback, and the reply is the fixture's: no model is involved, which the
+frames say themselves ("fixture:vision", "Fixture reply."). Not a THOX device.
+
+| Frame | What it shows |
+|---|---|
+| ![](ask-thoxy-01-select.png) | **Crop to the one dialog.** The outlined area is what would be shared. Sending stays off until the crop is applied. |
+| ![](ask-thoxy-02-review.png) | **Review before sharing.** The exact picture, the question, the model and the address. Cancel has focus. |
+| ![](ask-thoxy-03-answer.png) | **A text suggestion.** The person decides what to click. This source has no Desk client, so the two app launch buttons of a device build are absent. |

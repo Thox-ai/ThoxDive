@@ -14,6 +14,9 @@ This repository is public. Nothing private goes in it or in this file.
   wrapper during a session (`THOX_DESKDIVE_HOLD`, seven checks); upstream
   workflows parked in `.github/upstream-workflows`; negative result recorded
   for displays shared by x11vnc (out of scope, decision 13).
+- Done, second layer: Ask THOXY imported as `thoxmini/` (capture program,
+  Tk app, workstation bridge, shortcuts). A scrubbed import of another THOX
+  runtime's private branch; `thoxmini/IMPORT.md` accounts for every file.
 - In progress: the device side of the hold file, in the device image.
 - Next: P0 items in `thox/development_queue.md`. Both need a ThoxMini.
 
@@ -32,6 +35,12 @@ This repository is public. Nothing private goes in it or in this file.
 | `thox/validation/validate.py` | Acceptance checks C01 to C13 |
 | `thox/validation/capture_story.py` | Regenerates `docs/previews/` |
 | `thox/validation/hold_file_check.sh` | Hold file checks H1 to H7 |
+| `thoxmini/capture.rs`, `src/desktop/x11.rs` | Ask THOXY's capture program and its pixel budget (feature `thoxmini`) |
+| `thoxmini/app/desk_guide.py`, `guide_client.py` | The app and the pairing client |
+| `thoxmini/app/guide_link.py`, `thoxmini/host/guide_link.py` | The device link. Loopback only here; never write a device's addresses into this repository |
+| `thoxmini/host/guide_host.py` | The workstation bridge |
+| `thoxmini/verify_desktop.py` | End-to-end walkthrough, part of the gate |
+| `thoxmini/IMPORT.md` | Provenance of every imported file; update it when one changes |
 | `thox/check.sh` | The gate before every push |
 | `thox/VALIDATION.md` | Evidence and the claim-limit ledger |
 | `NOTICE.md` | Must list every upstream file this fork changes |
@@ -47,6 +56,11 @@ This repository is public. Nothing private goes in it or in this file.
 - Sync with upstream: `docs/DEVELOPMENT.md`, "Taking updates from upstream".
 - Evidence wording: always say where a result came from (build host, emulated,
   on a ThoxMini). Never write a board claim from a build-host result.
+- Ask THOXY stays generic here: no device addresses, no Desk service client, no
+  MeshStack routes, no links to private repositories, no picture that shows a
+  third-party model as its engine. Those belong to a device build.
+- Gate needs a Python with Tk: `THOX_PYTHON=<python> sh thox/check.sh` when the
+  default `python3` has none.
 
 ## Blockers and open questions
 - No ThoxMini run. Every device claim is a check to run.
@@ -55,7 +69,10 @@ This repository is public. Nothing private goes in it or in this file.
 - Five owner assumptions are open in `thox/DECISIONS.md` (rows 2, 3, 5, 6 and 10).
 - Review cards cannot be approved on this edition and still say "Click Confirm
   physically". Queue P1.
-- Hosted CI must stay off. The workflow files are upstream's.
+- Hosted CI must stay off. The workflow files are upstream's, parked in
+  `.github/upstream-workflows`.
+- Ask THOXY: not run on a ThoxMini; no model chosen; a device build's three
+  files are held outside this repository.
 
 ## Compliance
 | Section | State (present / partial / missing) |

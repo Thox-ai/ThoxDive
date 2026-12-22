@@ -80,6 +80,36 @@ No upstream file depends on anything in `thox/`. It is additive.
 | `validation/capture_story.py` | Regenerates `docs/previews/` from a live desktop |
 | `check.sh` | Every check, one command |
 
+### Ask THOXY (`thoxmini/`)
+
+A second, separate layer: a capture-and-ask guide for ThoxOS Desk on ThoxMini
+v100. It shares upstream's X11 capture code with the agent and nothing else.
+
+```mermaid
+flowchart LR
+  P["Person at the desktop"] --> A["Tk app<br/>thoxmini/app/desk_guide.py"]
+  A -->|"pipe: one JPEG"| C["thoxmini-capture<br/>thoxmini/capture.rs, feature thoxmini"]
+  C -->|"one passive observation"| X["X11 display<br/>src/desktop/x11.rs, pixel budget"]
+  A -->|"TLS pinned to the pairing file:<br/>one approved picture and question"| B["Workstation bridge<br/>thoxmini/host/guide_host.py"]
+  B -->|"loopback"| M["Local vision model<br/>named by the operator"]
+  M -->|"text"| B -->|"text"| A
+```
+
+| Path | Role |
+|---|---|
+| `thoxmini/capture.rs` | `thoxmini-capture`: `check`, `capture`, `crop`. One picture, no daemon, no input |
+| `src/desktop/x11.rs` | `X11Desktop::single_display` and its pixel budget. The only upstream source file this layer touches |
+| `thoxmini/app/` | The app, the pairing client, the artwork. `guide_link.py` is the device link: loopback only in this source |
+| `thoxmini/host/` | The workstation bridge |
+| `thoxmini/integration/` | Per-user desktop shortcuts |
+| `thoxmini/verify_desktop.py` | End-to-end walkthrough on a test display |
+| `thoxmini/IMPORT.md` | Where every file came from, and what a device build adds |
+
+Three files are a device build's to add, each beside the others: its own
+`guide_link.py`, `desk_api.py` and `mesh_directory.py`. Without them this source
+pairs on loopback only, shows no app launch buttons and refuses the MeshStack
+check. `thoxmini/app/test_public_build.py` holds that line.
+
 ## Setup
 
 - Rust 1.89 or newer (`rustup`), `cargo`.
@@ -87,6 +117,8 @@ No upstream file depends on anything in `thox/`. It is additive.
   `tigervnc-standalone-server`, `xdotool`, `x11-utils`.
 - For the ARM64 build: `rustup target add aarch64-unknown-linux-gnu`,
   `pip install ziglang`, `cargo install --locked cargo-zigbuild`.
+- For Ask THOXY: Python 3.11 or newer with Tk (`python3-tk`). If the default
+  `python3` has no Tk, name one that does: `THOX_PYTHON=/usr/bin/python3.12 sh thox/check.sh`.
 
 ## Build and test
 
@@ -100,7 +132,8 @@ sh thox/build/build-aarch64.sh  # the device binary
 `thox/check.sh` runs upstream's Linux CI commands unchanged (format, clippy
 twice, tests under `xvfb-run`), then the shell and Python checks, then the
 acceptance checks on a throwaway display and the hold file checks on a private
-one.
+one. For Ask THOXY it adds clippy with the `thoxmini` feature, the helper's
+tests, the three Python suites and the end-to-end walkthrough.
 
 There is no hosted CI on this repository. Upstream's workflow files are parked
 in `.github/upstream-workflows/`, where the hosting service does not run them.
@@ -157,6 +190,8 @@ its commit.
 | Date | Change |
 |---|---|
 | 2026-12-22 | Forked from upstream `main` at `c170234` (four commits after `v0.4.2`). Added the remote viewer rule, the ThoxMini Desk Edition profile, wrapper, installer, ARM64 build, acceptance checks, previews and docs. |
+| 2026-12-22 | Parked upstream's workflows. Added the hold file the wrapper keeps during a session. Recorded that agent control is out of scope on a display shared by x11vnc. |
+| 2026-12-22 | Imported Ask THOXY as `thoxmini/`: a capture-and-ask guide built by a separate THOX runtime on a private branch from the same upstream commit. Scrubbed import, recorded file by file in `thoxmini/IMPORT.md`. |
 
 ## Known limits
 
@@ -170,6 +205,8 @@ that shape development:
 - A paused session cannot be resumed from the stream.
 - The overlay is upstream's design, not the THOX design system.
 - No model is bound. Running a brain on the device is untested.
+- Ask THOXY has not run on a ThoxMini either. Its model is not chosen, and this
+  source pairs on loopback only until a device build names its link.
 
 ## Roadmap
 

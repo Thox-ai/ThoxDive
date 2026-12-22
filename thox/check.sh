@@ -9,9 +9,12 @@
 #                               shell and Python checks, the acceptance checks
 #   sh thox/check.sh --quick    everything except the full test suite
 #
+# It covers both layers: agent control (thox/) and Ask THOXY (thoxmini/).
+#
 # The first four steps are upstream's own Linux CI commands, unchanged, so a
 # pass here means what a pass there means. Needs: cargo, xvfb-run, shellcheck,
-# python3, Xvnc, Xvfb, xdotool, x11-utils.
+# python3, Xvnc, Xvfb, xdotool, x11-utils, and for Ask THOXY a Python 3.11 or
+# newer with Tk (THOX_PYTHON names it when the default python3 has none).
 #
 # Exit code: 0 only when every step passed. The first failing step stops it.
 set -eu
@@ -35,6 +38,9 @@ cargo clippy --locked --all-targets -- -D warnings
 step "cargo clippy --locked --all-targets --features wayland -- -D warnings"
 cargo clippy --locked --all-targets --features wayland -- -D warnings
 
+step "cargo clippy --locked --no-default-features --features thoxmini --all-targets -- -D warnings"
+cargo clippy --locked --no-default-features --features thoxmini --all-targets -- -D warnings
+
 if [ "$quick" = no ]; then
   step "xvfb-run -a cargo test --locked"
   xvfb-run -a cargo test --locked
@@ -52,6 +58,9 @@ if [ -d .github/workflows ] && [ -n "$(ls -A .github/workflows)" ]; then
   exit 1
 fi
 echo "none"
+
+step "Ask THOXY: helper tests"
+cargo test --locked --no-default-features --features thoxmini --bin thoxmini-capture
 
 step "shell scripts"
 for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive thox/validation/hold_file_check.sh; do
@@ -80,5 +89,23 @@ rm -rf "$out"
 
 step "hold file checks on a private display"
 sh thox/validation/hold_file_check.sh "$target/debug/deskdive"
+
+# Ask THOXY's app is Python Tk. THOX_PYTHON names an interpreter that has Tk
+# when the default python3 does not.
+py=${THOX_PYTHON:-python3}
+if ! "$py" -c 'import sys, tkinter; sys.exit(0 if sys.version_info >= (3, 11) else 1)' 2>/dev/null; then
+  echo "thox/check.sh: $py is not Python 3.11 or newer with Tk. Set THOX_PYTHON to one that is." >&2
+  exit 1
+fi
+
+step "Ask THOXY: Python tests (app, bridge, shortcut installer)"
+for suite in app host integration; do
+  xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp" "$py" -B -W error -m unittest discover -s "thoxmini/$suite"
+done
+
+step "Ask THOXY: end-to-end walkthrough with the real helper and a fixture workstation"
+cargo build --locked --no-default-features --features thoxmini --bin thoxmini-capture
+xvfb-run -a -s "-screen 0 1280x800x24 -nolisten tcp" env -u WAYLAND_DISPLAY XDG_SESSION_TYPE=x11 \
+  "$py" -B thoxmini/verify_desktop.py --synthetic-display --helper "$target/debug/thoxmini-capture"
 
 printf '\nAll checks passed.\n'
