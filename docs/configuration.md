@@ -114,6 +114,7 @@ These preferences can be changed persistently in `deskdive ui` (`4 System`) or b
 - Per-provider `[providers.<name>]` fields:
   - `timeout_secs`: optional positive integer (`>= 1`).
   - `vision_max_edge`: optional positive pixel limit (`>= 1`); HTTP Brain defaults to `1280` without upscaling.
+  - `vision`: optional boolean (ThoxOSDive addition). `false` marks a text-only model: the Brain gets a text screen state instead of screenshots and only keyboard and semantic tools. Supported for `ollama`, `openai-compat` and `deepseek-chat` brains. See [the user guide](USER_GUIDE.md).
   - `vision_detail`: optional image detail (`auto`, `low`, `high`, or `original`); Gemini Live maps `low`/`high` to `mediaResolution`, which trades image tokens for detail.
   - `http_headers`: optional map of non-secret public HTTP headers sent on HTTP model and transcription requests only (never sent on proxy handshakes or WebSocket upgrades).
   - `transcription_language`: optional BCP 47 tag sent only on Speech transcription requests (including non-streaming retries), independent of `[ui] locale`.

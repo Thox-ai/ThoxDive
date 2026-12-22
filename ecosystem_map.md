@@ -1,0 +1,56 @@
+# Ecosystem map: ThoxOSDive
+
+Where ThoxOSDive sits and what it connects to. "Exists" means present in this repository today. "Queued" points at an item in [DEVELOPMENT_QUEUE.md](DEVELOPMENT_QUEUE.md).
+
+```mermaid
+flowchart TB
+  UP["lymvista/DeskDive (upstream, MIT OR Apache-2.0)"]
+  subgraph TOD["ThoxOSDive (this repository)"]
+    CORE["DeskDive core: daemon, safety gate, desktop backends"]
+    SIGHT["Text-only Brain: vision = false"]
+    PRESET["deskdive.thox.toml"]
+  end
+  MODEL["ThoxQwen3.8-2B-Reason (text, tools, thinking)"]
+  OLLAMA["Ollama on the same machine, 127.0.0.1"]
+  HOST["Linux, macOS or Windows desktop"]
+  KEY["ThoxKey: carries binaries and preset (queued, DQ-05)"]
+  MINI["ThoxMini on-device build (queued, DQ-06)"]
+  MAP["Element map for pointer targeting (queued, DQ-03)"]
+
+  UP -- "merge main" --> CORE
+  PRESET --> SIGHT
+  SIGHT -- "/api/chat: text state + 5 tools" --> OLLAMA
+  OLLAMA --> MODEL
+  CORE -- "keys, typed text, semantic actions" --> HOST
+  HOST -- "active window metadata" --> SIGHT
+  KEY -. "launches on" .-> HOST
+  MINI -. "runs" .-> TOD
+  MAP -. "extends" .-> SIGHT
+```
+
+## Layers
+
+| Layer | In this slice | State |
+|---|---|---|
+| AI | ThoxQwen3.8-2B-Reason as Brain through Ollama; text screen state; five-tool set; blind-click refusal; `think: false` | Exists, tested against a stand-in. Not run with the model. |
+| Backend | DeskDive daemon, control gate, desktop backends, provider routing; new provider option `vision` | Exists. Upstream code unchanged apart from the marked edits. |
+| Frontend | DeskDive HUD, tray, Confirm card and terminal UI, unchanged. Preset defaults to `step_confirm`. | Exists upstream. No THOX styling yet. |
+
+## Connections
+
+| Connection | Direction | Contract | State |
+|---|---|---|---|
+| Upstream DeskDive | in | Git merge of `main` | Fork point `c1702349`, no sync yet (DQ-11) |
+| Ollama | out | `POST /api/chat`, NDJSON stream, native `tool_calls`, `think: false`, `keep_alive` | Exists |
+| OpenAI-compatible local server | out | `POST /v1/chat/completions`, SSE | Exists |
+| Desktop | both | DeskDive desktop driver: observe, apply | Exists upstream |
+| ThoxKey | in | Binaries and preset on the card, launcher in ThoxOS | Queued (DQ-05) |
+| ThoxMini | host | Linux ARM64 build, `:thoxmini` tag | Queued (DQ-06) |
+| MCP hosts | in | DeskDive's MCP server, unchanged | Exists upstream. The text-only Brain applies to standalone `deskdive run`, not to MCP callers, which bring their own model. |
+
+## Data boundaries
+
+- With the shipped preset the only endpoint is `http://127.0.0.1:11434`.
+- A text-only Brain sends: the user's typed request, the active window's title and app name, whether the focused control accepts text, tool results. It sends no image.
+- No credentials are needed for a local endpoint, and none are stored by the preset.
+- No model weights are stored in this repository.
