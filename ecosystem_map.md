@@ -61,3 +61,18 @@ flowchart TB
 - **ThoxDesk** (separate THOX repository) is the first intended client of that mode. It carries the companion and its device integration. This repository carries the engine only.
 - **Sibling forks.** Thox-ai/ThoxOSDeskDive, Thox-ai/ThoxBareDive, Thox-ai/ThoxMindDive and ttracx/DeskDive sit on the same upstream commit. See DEVELOPMENT_QUEUE.md DQ-19.
 
+## ThoxDive (2026-12-22)
+
+This repository is now the shared engine. Parent: THOX desktop control. Upstream: lymvista/DeskDive, and a local model runtime on the host (Ollama) or a ThoxMind daemon. Downstream consumers, one per merged lane: a ThoxKey host through the text-only Brain and the ThoxDesk companion (click review), ThoxMini Desk Edition through the remote-viewer support, ThoxBare through its uplink preset, and ThoxMind through the decision provider. Data boundary: every THOX profile in `presets/` points at 127.0.0.1.
+
+```mermaid
+flowchart LR
+  UP[lymvista/DeskDive] --> TD[ThoxDive engine]
+  TD --> KEY[ThoxKey host: text-only Brain, routines]
+  TD --> DESK[ThoxDesk companion: click review]
+  TD --> MINI[ThoxMini Desk Edition: remote viewer]
+  TD --> BARE[ThoxBare: uplink preset, HUD tokens]
+  TD --> MIND[ThoxMind: decision provider]
+  OLL[Local model runtime on the host] --> TD
+```
+

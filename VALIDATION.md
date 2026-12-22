@@ -6,6 +6,21 @@ Evidence classes: **Run** (executed, result observed), **Live** (executed with t
 
 All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust 1.97.
 
+## ThoxDive: the five lanes together (2026-12-22)
+
+This repository became ThoxDive when four more THOX forks were merged into the ThoxOSDive tree. This section is the evidence for the combined tree. Everything below it is the ThoxOSDive lane's own record, unchanged.
+
+| ID | Check | Class | Result |
+|---|---|---|---|
+| T1 | Merge of ThoxMindDive `18dce07`, ttracx/DeskDive `2f13fb4`, ThoxBareDive `0d1f62d` and ThoxOSDeskDive `d7041db` onto ThoxOSDive `ff39141` | Run | No conflict in `src/`, `tests/` or `Cargo.*`. Conflicts were in THOX documents and one profile file only (D-22, D-23). |
+| T2 | `cargo check --tests --locked` on the combined tree | Run | Pass, no warnings |
+| T3 | `cargo test --locked --no-fail-fast` on the combined tree | Run | 73 test binaries: **1,532 passed, 2 failed, 8 ignored**. The 2 failures are the same two that fail on untouched upstream in this workspace (see Full suite below). |
+| T4 | `cargo clippy --locked --all-targets` and `cargo fmt -- --check` | Run | No warnings, no formatting differences |
+| T5 | Every profile loads: `deskdive.thox.toml`, `presets/thoxkey-text.toml`, `presets/thox-vision.toml`, `presets/thox-quality.toml` through `config show --json` | Run | All four resolve, each with `step_confirm` |
+| T6 | `scripts/thox/xvfb-session-check.sh` with the combined binary | Stand-in | Pass |
+
+Not run on the combined tree: any live model session, any lane's own acceptance check beyond the automated suites (the ThoxBare uplink, the ThoxMind decision wire against a real daemon, the remote viewer on a ThoxOS Desktop Mini session, the wizard presets), macOS, Windows, any THOX device. See DQ-23. Each lane's evidence for its own fork is in that lane's documents under `docs/lanes/` and in its original repository.
+
 ## Headline
 
 1. **The mechanism works end to end with the real model.** ThoxQwen3.8-2B-Reason on Ollama drove real sessions on an X11 display: no screenshot was sent, the model read the active window as text, its tool calls were executed by the control layer, and the browser changed as a result.

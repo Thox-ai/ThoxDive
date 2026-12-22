@@ -51,3 +51,17 @@ THOX, THOX.ai, ThoxOS, ThoxOSDive, ThoxKey, ThoxMini, ThoxClip, ThoxAir and the 
 ## Model
 
 ThoxQwen3.8-2B-Reason is published separately by THOX.ai LLC under Apache-2.0 (https://ollama.com/Thox-ai/thoxqwen3.8-2b-reason). No model weights are stored in this repository.
+
+## ThoxDive: lanes merged on 2026-12-22
+
+This repository was renamed in purpose from ThoxOSDive to ThoxDive when four more THOX forks of the same upstream commit were merged into it. The text above describes the ThoxOSDive lane. The table lists, per lane, the upstream source and test files it modifies and the ones it adds. Each lane's own notice, where it wrote one, is kept under `docs/lanes/<lane>/NOTICE.md`.
+
+| Lane | Upstream files modified | Files added |
+|---|---|---|
+| Thox-ai/ThoxOSDive at `ff39141` | `src/cli/mod.rs`, `src/config/mod.rs`, `src/control/mod.rs`, `src/control/owner/review.rs`, `src/control/owner/session.rs`, `src/daemon/server.rs`, `src/main.rs`, `src/mcp.rs`, `src/models/brain/chat.rs`, `src/models/brain/media.rs`, `src/models/brain/mod.rs`, `src/models/exchange/bounded.rs`, `tests/mcp_suite.rs` | `src/models/brain/routines.rs`, `src/models/brain/sight.rs`, `tests/text_brain_suite.rs` |
+| Thox-ai/ThoxMindDive at `18dce07` | `src/config/mod.rs`, `src/i18n/catalog.rs`, `src/i18n/mod.rs`, `src/models/catalog.rs`, `src/models/decider/composite.rs`, `src/models/decider/mod.rs`, `src/models/routing.rs`, `src/models/wire/mod.rs`, `src/models/wire/systemone.rs`, `src/tui/models.rs`, `tests/decision_wire_suite.rs` | `src/models/wire/thoxmind.rs` |
+| Thox-ai/ThoxBareDive at `0d1f62d` | `src/daemon/acp.rs`, `src/overlay/companion/vector.rs`, `src/overlay/native/clock_tests.rs`, `src/overlay/native/tests.rs`, `src/overlay/panel/render.rs`, `src/overlay/render.rs`, `src/tray/linux.rs`, `src/tui/mod.rs`, `src/tui/setup.rs`, `tests/daemon_suite.rs`, `tests/hud_overlay_suite.rs`, `tests/platform_suite.rs`, `tests/sensory_fluidity_suite.rs`, `tests/skin_suite.rs` | `tests/preview_capture.rs` |
+| Thox-ai/ThoxOSDeskDive at `d7041db` | `Cargo.toml`, `src/config/mod.rs`, `src/control/mod.rs`, `src/desktop/x11.rs`, `src/desktop/x11/events.rs`, `src/doctor.rs`, `src/main.rs` | `tests/thox_remote_viewer_suite.rs` |
+| ttracx/DeskDive at `2f13fb4` | `src/tui/setup.rs` | none |
+
+Copyright (c) 2026 THOX.ai LLC for the THOX changes in every lane. Upstream DeskDive remains the work of its authors under MIT OR Apache-2.0.

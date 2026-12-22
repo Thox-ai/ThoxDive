@@ -1,3 +1,5 @@
+> In ThoxDive this lane's default profile is `presets/thox-vision.toml`. The file `deskdive.thox.toml` at the repository root is the text-only ThoxKey profile.
+
 # THOX preset build
 
 This fork of [lymvista/DeskDive](https://github.com/lymvista/DeskDive) (MIT OR Apache-2.0) carries the THOX patch set: local-first presets for THOX's own Ollama models, so DeskDive runs entirely on your machine with no API keys and no data leaving 127.0.0.1. Your AI. Your Data. Your Rules.™

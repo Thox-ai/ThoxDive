@@ -1,9 +1,17 @@
-# Agent Handoff: ThoxOSDive
+# Agent Handoff: ThoxDive
 
-Last verified: 2026-12-22 by Odette Lark (fresh clone at b21e4e5: build, unit, wire and MCP tests, preset, session check, live smoke run 2 of 2; full suite on the merged tree)
+Last verified: 2026-12-22 by Odette Lark (combined tree: compile, full suite, linter, profiles, session check)
 Policy: THOX-REPO-001 v1.0
 
 This repository is public. Keep credentials, internal host names, private repository contents and device identifiers out of every file here, including this one.
+
+## ThoxDive
+
+- This is the one THOX engine repository (DECISIONS D-20, D-21). It started from ThoxOSDive `ff39141` and merged ThoxMindDive `18dce07`, ttracx/DeskDive `2f13fb4`, ThoxBareDive `0d1f62d` and ThoxOSDeskDive `d7041db`.
+- Combined tree: full suite 1,532 passed, 2 failed (both also fail on untouched upstream here), 8 ignored. VALIDATION.md, section ThoxDive.
+- Each other lane's handoff, as merged, is under `docs/lanes/<lane>/.agents/HANDOFF.md`. Read the one for the lane you are working on. The Status section below is the text-only Brain lane.
+- New engine work lands here. The five old forks have not been marked superseded yet (DQ-21), and other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
+- Open, in order: DQ-21 (point the lanes here), DQ-23 (each lane's acceptance checks on the merged binary), DQ-22 (one set of guides), DQ-17 (ground each call in the request), DQ-01 (a person-run session on a Mac).
 
 ## Status
 
