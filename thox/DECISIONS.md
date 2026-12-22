@@ -1,0 +1,19 @@
+# Decision log
+
+Decisions made while building this fork, with the reason and what would change
+them. Newest last. An entry marked **assumption** was made without the owner's
+word and is the owner's to overrule.
+
+| # | Date | Decision | Why | Status |
+|---|---|---|---|---|
+| 1 | 2026-12-22 | Public fork of `lymvista/DeskDive` at `Thox-ai/ThoxOSDeskDive` | Owner's choice ("Public"), repository created by the owner | Owner decision |
+| 2 | 2026-12-22 | Keep the upstream tree intact and add the THOX layer beside it (`thox/`, `.github/README.md`, new docs) instead of renaming or deleting upstream files | A fork that deletes or rewrites upstream files conflicts on every sync. Seven upstream files are touched, 170 lines added. | **Assumption** |
+| 3 | 2026-12-22 | THOX additions are licensed MIT OR Apache-2.0, the same as upstream | One license for the whole tree, and the viewer rule can be offered upstream. Code already published under these terms stays under them. | **Assumption** |
+| 4 | 2026-12-22 | Copyright lines read "Thox.ai LLC" | The legal entity name is used in copyright lines; brand copy uses THOX.ai | Follows the 2026-12-03 ruling |
+| 5 | 2026-12-22 | On ThoxMini Desk Edition a stream viewer is external input: it can pause the agent, it cannot approve | Every person reaches this desktop through the stream, and software on the device can reach the stream connection too. The device cannot tell them apart, so neither may approve. | **Assumption** |
+| 6 | 2026-12-22 | The profile binds no model | The agent connects over MCP and brings its own reasoning. Which model serves on the board is not settled in the records, and a brain on the device needs a model that reads images. | **Assumption** |
+| 7 | 2026-12-22 | No service, no listener, no autostart | The device image's rule is one front door. An agent that is not on the device must come through that door, which is device image work. | Follows the device image's contract |
+| 8 | 2026-12-22 | Build the device binary against glibc 2.35 with cargo-zigbuild | The device image is Ubuntu 22.04. Upstream's prebuilt ARM64 archive needs 2.39 and cannot start there. | Measured |
+| 9 | 2026-12-22 | No release until the first run on a ThoxMini | A release is for a shipped version. Nothing has run on a board. | Follows the repository standard |
+| 10 | 2026-12-22 | The overlay keeps upstream's look for now | Its accent colour also marks Stop and attention. Swapping it for THOX green would paint a stop control green. A proper skin is design work. | **Assumption** |
+| 11 | 2026-12-22 | Hosted CI stays off; `thox/check.sh` is the gate | THOX repositories do not use hosted CI | Follows the standing rule |
