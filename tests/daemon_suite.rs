@@ -231,6 +231,127 @@ pathlib.Path(__file__).with_name("cancelled").touch()
             );
         }
 
+        /// Drives the real ThoxBare ACP adapter through DeskDive's own ACP client.
+        /// Needs THOXBARE_ACP_SCRIPT (thoxbare_acp.py) and THOXBARE_ACP_TEST_CLIENT
+        /// (a thoxbare or thoxbarers binary); without both it is skipped.
+        #[tokio::test]
+        async fn thoxbare_adapter_asks_to_run_then_to_send() {
+            use std::io::{BufRead, BufReader};
+            let (Ok(script), Ok(client)) = (
+                std::env::var("THOXBARE_ACP_SCRIPT"),
+                std::env::var("THOXBARE_ACP_TEST_CLIENT"),
+            ) else {
+                eprintln!("skipped: THOXBARE_ACP_SCRIPT and THOXBARE_ACP_TEST_CLIENT are not set");
+                return;
+            };
+            let dir = tempfile::tempdir().unwrap();
+            let model = dir.path().join("model.py");
+            std::fs::write(
+                &model,
+                r#"
+import json
+from http.server import BaseHTTPRequestHandler, HTTPServer
+class H(BaseHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def do_POST(self):
+        body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+        last = body["messages"][-1]
+        if last["role"] == "tool":
+            msg, why = {"role": "assistant", "content": "saw " + last["content"].split("\n")[1]}, "stop"
+        else:
+            call = {"id": "a", "type": "function", "function": {"name": "bash", "arguments": json.dumps({"command": "printf verified > marker"})}}
+            msg, why = {"role": "assistant", "content": "", "tool_calls": [call]}, "tool_calls"
+        data = json.dumps({"choices": [{"message": msg, "finish_reason": why}]}).encode()
+        self.send_response(200); self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data))); self.end_headers(); self.wfile.write(data)
+with HTTPServer(("127.0.0.1", 0), H) as http:
+    print(http.server_port, flush=True)
+    http.serve_forever()
+"#,
+            )
+            .unwrap();
+            let mut server = std::process::Command::new("python3")
+                .arg(&model)
+                .stdout(std::process::Stdio::piped())
+                .spawn()
+                .unwrap();
+            let mut port = String::new();
+            BufReader::new(server.stdout.take().unwrap())
+                .read_line(&mut port)
+                .unwrap();
+            let work = dir.path().join("work");
+            std::fs::create_dir(&work).unwrap();
+            let agent = from_config(&UplinkConfig {
+                enabled: true,
+                kind: UplinkKind::Acp,
+                executable: "python3".into(),
+                argv: [
+                    script.as_str(),
+                    "--client",
+                    client.as_str(),
+                    "--local",
+                    "fixture",
+                    "--port",
+                    port.trim(),
+                    "--workspace",
+                    work.to_str().unwrap(),
+                ]
+                .map(String::from)
+                .to_vec(),
+            })
+            .unwrap();
+            let slow = |agent: Arc<dyn UplinkAdaptor>| async move {
+                loop {
+                    let event = tokio::time::timeout(Duration::from_secs(30), agent.next_event())
+                        .await
+                        .unwrap()
+                        .unwrap()
+                        .unwrap();
+                    if !matches!(event, UplinkEvent::Progress { .. }) {
+                        return event;
+                    }
+                }
+            };
+            let job = agent
+                .prompt("write the marker".into())
+                .await
+                .unwrap()
+                .job_ref;
+            let UplinkEvent::Permission(run) = slow(agent.clone()).await else {
+                panic!("expected the run request")
+            };
+            assert_eq!(run.title, "Run: 'printf verified > marker'");
+            assert!(!work.join("marker").exists());
+            let allow = |req: &deskdive::daemon::AgentPermissionRequest| Decision::AllowOnce {
+                option_id: req.allow_once.clone().unwrap(),
+            };
+            agent
+                .decide_permission(job, run.request_id.clone(), allow(&run))
+                .await
+                .unwrap();
+            let UplinkEvent::Permission(send) = slow(agent.clone()).await else {
+                panic!("expected the send request")
+            };
+            assert_eq!(send.title, "Send: 'Exit 0\\n'");
+            assert_eq!(
+                std::fs::read_to_string(work.join("marker")).unwrap(),
+                "verified"
+            );
+            agent
+                .decide_permission(job, send.request_id.clone(), allow(&send))
+                .await
+                .unwrap();
+            assert_eq!(
+                slow(agent.clone()).await,
+                UplinkEvent::Finished {
+                    job_ref: job,
+                    outcome: CommandOutcome::Completed
+                }
+            );
+            server.kill().unwrap();
+            server.wait().unwrap();
+        }
+
         pub(crate) const ACP: &str = r#"
 req=read()
 assert req["method"]=="initialize" and req["params"]["protocolVersion"]==1
@@ -343,12 +464,15 @@ rpc(id=again["id"],result={"stopReason":"end_turn"})
 
     #[test]
     fn presets_are_opt_in_and_commands_are_validated_before_launch() {
+        assert_eq!(AcpPreset::uplink_name("thoxbare-acp"), "ThoxBare");
+        assert_eq!(AcpPreset::uplink_name("codex-acp"), "codex-acp");
         for (preset, executable, argv) in [
             (AcpPreset::Codex, "codex-acp", vec![]),
             (AcpPreset::ClaudeCode, "claude-agent-acp", vec![]),
             (AcpPreset::QwenCode, "qwen", vec!["--acp"]),
             (AcpPreset::GeminiCli, "gemini", vec!["--acp"]),
             (AcpPreset::QoderCli, "qodercli", vec!["--acp"]),
+            (AcpPreset::ThoxBare, "thoxbare-acp", vec![]),
         ] {
             let mut config = preset.config();
             assert_eq!(config.kind, UplinkKind::Acp);

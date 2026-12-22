@@ -768,10 +768,7 @@ async fn trusted_preview_pins_ring_and_box_and_suppresses_model_marks() {
     let canvas = hud.render().unwrap().unwrap().canvas;
     for (x, y) in [(121, 150), (50, 150), (100, 100)] {
         let p = canvas.pixel(x, y).unwrap();
-        assert_eq!(
-            [p.red(), p.green(), p.blue(), p.alpha()],
-            [217, 78, 40, 255]
-        );
+        assert_eq!([p.red(), p.green(), p.blue(), p.alpha()], [5, 164, 81, 255]);
     }
     for (x, y) in [(100, 150), (400, 120)] {
         assert_eq!(canvas.pixel(x, y).unwrap().alpha(), 0);
@@ -833,14 +830,14 @@ async fn dry_run_draws_distinct_numbered_badges_and_a_label_without_confirm() {
     );
     let frame = hud.render().unwrap().unwrap();
     let connector = (130..210)
-        .filter(|&x| frame.canvas.pixel(x, 200).unwrap().red() > 80)
+        .filter(|&x| frame.canvas.pixel(x, 200).unwrap().green() > 80)
         .count();
     assert!((25..65).contains(&connector));
     assert!(frame.layout.confirm.is_none() && frame.layout.cancel.is_none());
     let canvas = frame.canvas;
     let mut digits = std::collections::HashSet::new();
     for x in [100, 240, 380] {
-        assert_eq!(canvas.pixel(x + 21, 200).unwrap().red(), 217);
+        assert_eq!(canvas.pixel(x + 21, 200).unwrap().red(), 5);
         let mut mask = vec![];
         for y in 145..175 {
             for col in x - 14..x + 14 {
@@ -852,7 +849,7 @@ async fn dry_run_draws_distinct_numbered_badges_and_a_label_without_confirm() {
     }
     assert!((246..274).any(|y| (550..590).any(|x| canvas.pixel(x, y).unwrap().green() > 180)));
     for (x, y) in [(480, 300), (536, 308), (571, 300)] {
-        assert_eq!(canvas.pixel(x, y).unwrap().red(), 217);
+        assert_eq!(canvas.pixel(x, y).unwrap().red(), 5);
     }
 }
 
@@ -1086,7 +1083,7 @@ async fn overlay_done_requires_a_verified_completion_and_returns_to_still_idle()
             .iter()
             .any(|p| [p.red(), p.green(), p.blue()] == rgb && p.alpha() == 255)
     };
-    for rgb in [[217, 78, 40], [32, 34, 38], [20, 21, 24], [244, 241, 234]] {
+    for rgb in [[5, 164, 81], [38, 38, 38], [10, 10, 10], [250, 250, 250]] {
         assert!(colors(&idle, rgb));
     }
     for outcome in [
@@ -1100,7 +1097,7 @@ async fn overlay_done_requires_a_verified_completion_and_returns_to_still_idle()
         assert_eq!(frame().data(), idle.data());
     }
     overlay.set_companion_outcome(CommandOutcome::Completed);
-    assert!(colors(&frame(), [125, 211, 252]));
+    assert!(colors(&frame(), [55, 199, 122]));
     tokio::time::advance(Duration::from_secs(2)).await;
     assert_eq!(frame().data(), idle.data());
 }
@@ -1412,12 +1409,12 @@ async fn live_pill_reflows_in_place_and_body_opens_without_editing() {
     let edge = frame.pill.pixel(frame.pill.width() / 2, 0).unwrap();
     assert_eq!(
         [edge.red(), edge.green(), edge.blue(), edge.alpha()],
-        [116, 116, 119, 255]
+        [115, 115, 115, 255]
     );
     let inside = frame.pill.pixel(32, 10).unwrap();
     assert_eq!(
         [inside.red(), inside.green(), inside.blue(), inside.alpha()],
-        [19, 20, 23, 240]
+        [9, 9, 9, 240]
     );
     hud.click(0, 0);
     assert!(!hud.panel_open());
@@ -1475,7 +1472,7 @@ async fn steady_recording_keeps_the_closed_pill_and_stop_fixed_even_at_an_hour()
     hud.set_quick_panel(recording_panel(RecordingState::Recording, 0));
     let start = render();
     assert!(!hud.panel_open());
-    assert_eq!(ink(&start.pill, 21, 31), [217, 78, 40, 255]);
+    assert_eq!(ink(&start.pill, 21, 31), [5, 164, 81, 255]);
     assert!(start.canvas.data() == off.canvas.data());
     tokio::time::advance(Duration::from_millis(600)).await;
     assert!(render().pill.data() == start.pill.data());
@@ -1594,7 +1591,7 @@ async fn tray_only_temporarily_shows_a_recording_pill_and_restores_on_stop() {
     hud.set_quick_panel(panel.clone());
     let showing = render();
     assert_eq!(showing.pill.height(), 44);
-    assert_eq!(ink(&showing.pill, 21, 31), [217, 78, 40, 255]);
+    assert_eq!(ink(&showing.pill, 21, 31), [5, 164, 81, 255]);
     assert!(showing.layout.stop.is_some());
     hud.toggle_quick_panel();
     hud.render().unwrap();
@@ -1660,7 +1657,7 @@ async fn russian_trusted_cards_keep_one_slot_and_fixed_decisions_during_recordin
         assert_eq!(baseline.layout.stop, rec.layout.stop);
         assert_eq!(baseline.layout.confirm, rec.layout.confirm);
         assert_eq!(baseline.layout.cancel, rec.layout.cancel);
-        let red = [217, 78, 40, 255];
+        let red = [5, 164, 81, 255];
         let stop = rec.layout.stop.unwrap();
         let top = stop.y as u32 + stop.height;
         let bottom = rec.layout.cancel.unwrap().y as u32;

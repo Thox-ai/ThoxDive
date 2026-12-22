@@ -284,7 +284,7 @@ async fn acting_tracks_the_target_and_retires_without_showing_done() {
         assert_eq!(h.chrome.motion.state, CompanionState::Acting);
         let p = h.pill.as_ref().unwrap();
         let eye = if x < -48 { 37 } else { 45 };
-        assert_eq!(p.pixel(eye, 50).unwrap().red(), 244);
+        assert_eq!(p.pixel(eye, 50).unwrap().red(), 250);
         assert_eq!(h.windows.canvases, 1);
     }
     advance(Duration::from_secs(2)).await;

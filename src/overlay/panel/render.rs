@@ -16,10 +16,11 @@ use crate::{
     recording::{RecordingErrorCode, RecordingState, RecordingStatus},
 };
 
-const INK: Color = Color::rgb(244, 241, 234);
-const SECONDARY: Color = Color::rgb(194, 191, 184);
-const VERMILION: Color = Color::rgb(217, 78, 40);
-const ACTION_INK: Color = Color::rgb(255, 182, 156);
+// TXF 5.1 tokens, matching the HUD scene.
+const INK: Color = Color::rgb(250, 250, 250);
+const SECONDARY: Color = Color::rgb(163, 163, 163);
+const ACTIVE: Color = Color::rgb(5, 164, 81);
+const ACTION_INK: Color = INK;
 const PAUSE: Color = Color::rgb(255, 211, 148);
 
 impl WatchStatus {
@@ -814,10 +815,10 @@ impl Painter<'_> {
                     self.hits.push((hit, target.clone()));
                     if let Some(path) = rounded(b, 9. * s) {
                         if *selected {
-                            fill(pixels, &path, Color::rgb(53, 53, 57));
+                            fill(pixels, &path, Color::rgb(48, 48, 48));
                         }
                         if self.hovered == Some(target) {
-                            fill(pixels, &path, Color::rgba(244, 241, 234, 16));
+                            fill(pixels, &path, Color::rgba(250, 250, 250, 16));
                         }
                     }
                 }
@@ -827,7 +828,7 @@ impl Painter<'_> {
                 Content::Icon(icon) => icon.draw(pixels, b, s),
                 Content::Divider => {
                     if let Some(path) = rounded(Rect { height: 1, ..b }, 0.) {
-                        fill(pixels, &path, Color::rgba(244, 241, 234, 36));
+                        fill(pixels, &path, Color::rgba(250, 250, 250, 36));
                     }
                 }
             }
@@ -862,11 +863,11 @@ impl Symbol {
                 }
             }
             Self::Status(SessionState::Running) => {
-                fill(dst, &circle(6.), VERMILION);
+                fill(dst, &circle(6.), ACTIVE);
                 line(dst, &[(8., 6.), (8., 10.)], INK, 2.);
             }
             Self::Status(_) => stroke(dst, &circle(5.), INK, 1.6 * s),
-            Self::Pending => fill(dst, &circle(3.), VERMILION),
+            Self::Pending => fill(dst, &circle(3.), ACTIVE),
             Self::Stop => {
                 let inset = (3. * s).round() as i32;
                 let side = (10. * s).round() as u32;
@@ -879,7 +880,7 @@ impl Symbol {
                     },
                     2. * s,
                 ) {
-                    fill(dst, &path, VERMILION);
+                    fill(dst, &path, ACTIVE);
                 }
             }
             Self::Resume => line(dst, &[(4., 2.), (13., 8.), (4., 14.), (4., 2.)], INK, 1.8),
@@ -896,7 +897,7 @@ impl Symbol {
                 );
                 line(dst, &[(8., 12.), (8., 15.)], INK, 1.6);
                 if muted {
-                    line(dst, &[(2., 2.), (14., 14.)], Color::rgb(20, 21, 24), 4.);
+                    line(dst, &[(2., 2.), (14., 14.)], Color::rgb(10, 10, 10), 4.);
                     line(dst, &[(2., 2.), (14., 14.)], INK, 1.6);
                 }
             }

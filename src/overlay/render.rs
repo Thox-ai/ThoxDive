@@ -11,15 +11,17 @@ use tiny_skia::{FillRule, LineCap, LineJoin, Paint, Path, PathBuilder, Pixmap, S
 use super::*;
 use crate::i18n::{I18nCatalog, MsgKey};
 
-const INK: Color = Color::rgb(244, 241, 234);
-const MUTED: Color = Color::rgb(194, 191, 184);
-const ACCENT: Color = Color::rgb(217, 78, 40);
-const GLASS_GLOW: Color = Color::rgb(125, 211, 252);
-const GLASS_LINE: Color = Color::rgb(240, 249, 255);
-const SOFT_SHADOW: Color = Color::rgb(15, 23, 42);
-const DARK: Color = Color::rgba(20, 21, 24, 250);
-const RIM: Color = Color::rgb(116, 116, 119);
-const COAL: Color = Color::rgb(20, 21, 24);
+// TXF 5.1 tokens. Neutral field; colour only where it carries meaning.
+// Green marks the agent acting, amber a pause or timer, nothing else is tinted.
+const INK: Color = Color::rgb(250, 250, 250);
+const MUTED: Color = Color::rgb(163, 163, 163);
+const ACCENT: Color = Color::rgb(5, 164, 81);
+const GLASS_GLOW: Color = Color::rgb(55, 199, 122);
+const GLASS_LINE: Color = Color::rgb(250, 250, 250);
+const SOFT_SHADOW: Color = Color::rgb(10, 10, 10);
+const DARK: Color = Color::rgba(10, 10, 10, 250);
+const RIM: Color = Color::rgb(115, 115, 115);
+const COAL: Color = Color::rgb(10, 10, 10);
 const AMBER: Color = Color::rgb(255, 211, 148);
 
 // Font discovery scans the whole system. Share that immutable inventory
@@ -81,7 +83,7 @@ pub(super) fn face(pixels: &mut Pixmap, radius_px: u32, s: f32, opacity: u8) {
         Transform::identity(),
         None,
     );
-    fill(pixels, &inner, Color::rgba(20, 21, 24, opacity));
+    fill(pixels, &inner, Color::rgba(10, 10, 10, opacity));
 }
 
 pub(super) fn label_size(
@@ -1025,7 +1027,7 @@ impl Renderer {
                 );
             }
             for (r, label, bg, fg) in [
-                (layout.cancel, card.decline, Color::rgb(53, 53, 57), INK),
+                (layout.cancel, card.decline, Color::rgb(48, 48, 48), INK),
                 (layout.confirm, card.accept, INK, COAL),
             ] {
                 if let Some(r) = r
@@ -1201,7 +1203,8 @@ impl Renderer {
                 height: px(10.),
             };
             if let Some(path) = rounded(square, 2. * s) {
-                fill(&mut p, &path, ACCENT);
+                // Stop is a control, not a state: it stays neutral.
+                fill(&mut p, &path, INK);
             }
             let label = Rect {
                 x: b.x + px(26.) as i32,
@@ -1212,7 +1215,7 @@ impl Renderer {
                 &mut p,
                 label,
                 c.text(BtnStop),
-                Color::rgb(255, 182, 156),
+                INK,
                 (14. * s, Weight::SEMIBOLD, Align::Left),
                 false,
             );
@@ -1601,7 +1604,7 @@ mod tests {
                     |text: &str| renderer.pill(&scene.pill, &layout, text, None).unwrap();
                 let short = paint("last");
                 let mic = short.pixel(21, 22).unwrap();
-                assert_eq!([mic.red(), mic.green(), mic.blue()], [217, 78, 40]);
+                assert_eq!([mic.red(), mic.green(), mic.blue()], [5, 164, 81]);
                 let text = layout.status;
                 let right = (text.x as u32) + text.width;
                 let has_ink = |x| (3..41).any(|y| short.pixel(x, y).unwrap().red() > 140);
@@ -1658,7 +1661,7 @@ mod tests {
             let color = |x, y| frame.pill.pixel(x, y).unwrap();
             let vermilion = |x, y| {
                 let c = color(x, y);
-                (c.red(), c.green(), c.blue()) == (217, 78, 40)
+                (c.red(), c.green(), c.blue()) == (5, 164, 81)
             };
             assert!((0..12).any(|x| vermilion(x, 38)));
             let (w, h) = (frame.pill.width(), frame.pill.height());

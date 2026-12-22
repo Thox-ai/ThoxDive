@@ -144,3 +144,10 @@ THIRD_PARTY_LICENSES/wlr-protocols-MIT.txt
 THIRD_PARTY_LICENSES/zbus-MIT.txt
 THIRD_PARTY_LICENSES/zocket-MIT.txt
 THIRD_PARTY_LICENSES/hyper-util-MIT.txt
+
+ThoxBareDive
+------------
+ThoxBareDive is a fork of DeskDive maintained by THOX.ai LLC. Changes from
+upstream DeskDive v0.4.2: a ThoxBare ACP uplink preset (src/daemon/acp.rs,
+src/tui/setup.rs), its test (tests/daemon_suite.rs) and docs/thoxbare.md.
+All upstream notices above and both license files are retained.

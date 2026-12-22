@@ -222,7 +222,7 @@ async fn refresh(bus: &Connection, current: Snapshot, registered: bool) -> zbus:
 // Small, static version of the companion. SNI uses network-order ARGB32,
 // while tiny-skia stores premultiplied RGBA.
 fn helmet() -> Vec<u8> {
-    const COAL: u32 = 0x202226;
+    const COAL: u32 = 0x262626;
     const MILK: u32 = 0xf4f1ea;
     let mut image = Pixmap::new(32, 32).unwrap();
     let mut paint = Paint::default();
@@ -260,11 +260,11 @@ fn helmet() -> Vec<u8> {
         mark(16. + side * 5., 26., side * 5., 2.5, 4., COAL);
     }
     mark(16., 15., 0., 0., 26., COAL);
-    mark(16., 15., 0., 0., 24., 0xd94e28);
+    mark(16., 15., 0., 0., 24., 0x05a451);
     mark(13., 2.5, 6., 0., 2.5, COAL);
-    mark(9., 7.5, 3., -1.5, 1.3, 0xff9871);
+    mark(9., 7.5, 3., -1.5, 1.3, 0x37c77a);
     mark(13., 17., 6., 0., 18., COAL);
-    mark(13., 17., 6., 0., 14., 0x141518);
+    mark(13., 17., 6., 0., 14., 0x0a0a0a);
     for x in [12., 20.] {
         mark(x, 15.5, 0., 3., 2.5, MILK);
     }
@@ -644,7 +644,7 @@ mod tests {
         let (w, h, bytes) = &pixmaps[0];
         assert_eq!((*w, *h, bytes.len()), (32, 32, 32 * 32 * 4));
         let (pixels, _) = bytes.as_chunks::<4>();
-        assert!(pixels.contains(&[255, 0xd9, 0x4e, 0x28]));
+        assert!(pixels.contains(&[255, 0x05, 0xa4, 0x51]));
         assert_eq!(pixels[0], [0; 4]);
     }
 

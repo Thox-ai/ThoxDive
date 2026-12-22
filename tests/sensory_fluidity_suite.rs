@@ -2079,7 +2079,7 @@ async fn native_trail_and_canvas_replay_without_raw_input() -> Result<(), Box<dy
         a > 0 && pixel(200, 250)[3] > a,
         "both tapered legs must survive coalescing"
     );
-    for (channel, expected) in [(r, 125), (g, 211), (b, 252)] {
+    for (channel, expected) in [(r, 55), (g, 199), (b, 122)] {
         assert!((i32::from(channel) * 255 / i32::from(a) - expected).abs() <= 4);
     }
     assert!(

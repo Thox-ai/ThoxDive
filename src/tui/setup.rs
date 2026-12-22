@@ -48,6 +48,7 @@ impl Preset {
             "qwen",
             "gemini",
             "qodercli",
+            "thoxbare-acp",
         ] {
             let bin = format!("{name}{}", std::env::consts::EXE_SUFFIX);
             if let Some(file) = std::env::split_paths(&path)
@@ -275,7 +276,7 @@ impl Wizard {
                 .and_then(|s| s.to_str())
                 .ok_or_else(|| io::Error::from(io::ErrorKind::InvalidInput))?;
             cfg.uplinks.insert(
-                name.into(),
+                crate::daemon::acp::AcpPreset::uplink_name(name).into(),
                 UplinkConfig {
                     enabled: true,
                     kind: UplinkKind::Acp,

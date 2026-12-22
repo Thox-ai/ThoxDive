@@ -2701,7 +2701,7 @@ fn trusted_drag_tracks_dpi_without_scaling_screen_coordinates() {
             (200 - 14 * scale, 220 + 8 * scale),
             (200 + 21 * scale, 220),
         ] {
-            assert_eq!(canvas.pixel(x, y).unwrap().red(), 217);
+            assert_eq!(canvas.pixel(x, y).unwrap().red(), 5);
         }
         assert_eq!(canvas.pixel(100, 80).unwrap().alpha(), 0);
     }

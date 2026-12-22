@@ -16,6 +16,8 @@ pub enum AcpPreset {
     QwenCode,
     GeminiCli,
     QoderCli,
+    /// THOX ThoxBare through its ACP adapter. Run and send stay separate approvals.
+    ThoxBare,
 }
 
 impl AcpPreset {
@@ -26,7 +28,17 @@ impl AcpPreset {
             "qwen" => Some(Self::QwenCode),
             "gemini" => Some(Self::GeminiCli),
             "qodercli" => Some(Self::QoderCli),
+            "thoxbare-acp" => Some(Self::ThoxBare),
             _ => None,
+        }
+    }
+
+    /// The name an uplink is saved under and shown with on its approval card.
+    /// ThoxBare uses its product name; other presets keep their binary name.
+    pub fn uplink_name(binary: &str) -> &str {
+        match Self::from_binary_name(binary) {
+            Some(Self::ThoxBare) => "ThoxBare",
+            _ => binary,
         }
     }
 
@@ -43,6 +55,7 @@ impl AcpPreset {
             Self::QwenCode => ("qwen", vec!["--acp".into()]),
             Self::GeminiCli => ("gemini", vec!["--acp".into()]),
             Self::QoderCli => ("qodercli", vec!["--acp".into()]),
+            Self::ThoxBare => ("thoxbare-acp", vec![]),
         };
         UplinkConfig {
             enabled: false,

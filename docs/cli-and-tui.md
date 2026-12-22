@@ -60,12 +60,13 @@ deskdive config migrate
 
 **ACP (Agent Client Protocol)** lets DeskDive talk to local command-line agents over stdin/stdout JSON-RPC without asking you to configure a separate API key.
 
-During first-run setup, DeskDive checks `PATH` for five supported local CLIs:
+During first-run setup, DeskDive checks `PATH` for six supported local CLIs:
 - `codex-acp`
 - `claude-agent-acp`
 - `qwen` (invoked with `--acp`)
 - `gemini` (invoked with `--acp`)
 - `qodercli` (invoked with `--acp`)
+- `thoxbare-acp` (THOX ThoxBare adapter; see [thoxbare.md](thoxbare.md))
 
 If any are found, DeskDive lists them dynamically under setup step 2 (machines without them do not see those entries). Choosing one adds an `[uplinks.<name>]` entry so you can dispatch jobs via `deskdive uplink prompt` while permission requests route through DeskDive's native desktop approval card.
 

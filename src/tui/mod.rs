@@ -227,14 +227,14 @@ impl Ui {
         if !self.plain() {
             let colors = match self.display.palette {
                 Palette::Light => [
-                    Color::Rgb(20, 21, 24),
-                    Color::Rgb(83, 86, 92),
-                    Color::Rgb(164, 59, 30),
+                    Color::Rgb(10, 10, 10),
+                    Color::Rgb(82, 82, 82),
+                    Color::Rgb(180, 83, 9),
                 ],
                 Palette::Dark => [
-                    Color::Rgb(244, 241, 234),
-                    Color::Rgb(194, 191, 184),
-                    Color::Rgb(255, 182, 156),
+                    Color::Rgb(250, 250, 250),
+                    Color::Rgb(163, 163, 163),
+                    Color::Rgb(255, 211, 148),
                 ],
                 Palette::Inherit => return style,
             };

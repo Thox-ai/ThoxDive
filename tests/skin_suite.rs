@@ -350,7 +350,7 @@ async fn paused_mark_covers_a_static_first_png_frame_at_each_inward_edge() {
         };
         assert_eq!(rgb(48, 48), [255, 0, 255]);
         assert_eq!(rgb(48, 13), [255, 211, 148]);
-        assert_eq!(rgb(x, 72), [20, 21, 24]);
+        assert_eq!(rgb(x, 72), [10, 10, 10]);
         assert_eq!(rgb(x - 3, 72), [255, 211, 148]);
         assert_eq!(rgb(x + 3, 72), [255, 211, 148]);
         tokio::time::advance(std::time::Duration::from_secs(60)).await;

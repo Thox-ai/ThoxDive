@@ -417,12 +417,12 @@ async fn overlay_rasterizes_four_shapes_and_hides_nested_captures() {
     let orb = frame.pill.pixel(21, frame.pill.height() / 2 - 3).unwrap();
     assert_eq!(
         [orb.red(), orb.green(), orb.blue(), orb.alpha()],
-        [217, 78, 40, 255]
+        [5, 164, 81, 255]
     );
     let outline = frame.canvas.pixel(300, 350).unwrap();
     assert_eq!(
         [outline.red(), outline.green(), outline.blue()],
-        [244, 241, 234]
+        [250, 250, 250]
     );
     assert!(frame.layout.confirm.is_none());
     let (x, y) = center(frame.layout.editor.unwrap());

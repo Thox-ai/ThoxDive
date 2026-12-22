@@ -5,11 +5,11 @@ use tiny_skia::{
     FillRule, LineCap, Paint, Path, PathBuilder, Pixmap, PixmapPaint, Stroke, Transform,
 };
 
-const RED: u32 = 0xd94e28;
-const COAL: u32 = 0x202226;
-const GLASS: u32 = 0x141518;
-const MILK: u32 = 0xf4f1ea;
-const ICE: u32 = 0x7dd3fc;
+const ACTIVE: u32 = 0x05a451;
+const COAL: u32 = 0x262626;
+const GLASS: u32 = 0x0a0a0a;
+const MILK: u32 = 0xfafafa;
+const ICE: u32 = 0x37c77a;
 const AMBER: u32 = 0xffd394;
 
 struct Brush<'a>(&'a mut Pixmap, Transform);
@@ -51,9 +51,9 @@ impl Brush<'_> {
             self.line(&[(48. + d * 10., 66.), (48. + d * 19., 71.)], 7., COAL);
         }
         self.dot(48., 46., 24., COAL);
-        self.dot(48., 46., 22.5, RED);
+        self.dot(48., 46., 22.5, ACTIVE);
         self.line(&[(43., 22.), (53., 22.)], 4., COAL);
-        self.line(&[(35., 32.), (38., 30.), (41., 29.)], 2., 0xff9871);
+        self.line(&[(35., 32.), (38., 30.), (41., 29.)], 2., 0x37c77a);
         self.line(&[(43., 50.), (53., 50.)], 34., COAL);
         self.line(&[(43., 50.), (53., 50.)], 27., GLASS);
         for x in [29., 67.] {
@@ -125,7 +125,7 @@ impl Brush<'_> {
                 }
                 Confirm => self.path(
                     PathBuilder::from_circle(48., 48., 35. + d * 2.).unwrap(),
-                    RED,
+                    ACTIVE,
                     2.,
                     255,
                 ),
