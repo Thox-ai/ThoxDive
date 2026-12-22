@@ -1,0 +1,383 @@
+{
+ "date": "2026-12-22",
+ "environment": {
+  "os": "Linux x86_64",
+  "display": "X11 virtual display (Xvfb 1280x800), test browser with one window",
+  "cpu_cores": 2,
+  "gpu": "none",
+  "runtime": "Ollama 0.40.25",
+  "model": "Thox-ai/thoxqwen3.8-2b-reason:thoxkey (Q8_0, num_ctx 32768, think false)",
+  "execution_mode": "standard",
+  "note": "xdg-open provided by scripts/thox/live/bin/xdg-open for the final-build runs"
+ },
+ "scoring": "Each run is scored from the browser's own state (open tabs and the note field), not from what the agent reported.",
+ "final_build": {
+  "passed": "3 of 10",
+  "runs": [
+   {
+    "run": "v4-K1-1",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": false,
+    "scored_from": "1 tabs",
+    "model_turns": 4,
+    "wall_seconds": 41.5,
+    "model_seconds": 28.1,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Enter\"]}"
+    ]
+   },
+   {
+    "run": "v4-K1-2",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": false,
+    "scored_from": "1 tabs",
+    "model_turns": 1,
+    "wall_seconds": 12.0,
+    "model_seconds": 9.2,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "key{\"chord\":[\"Ctrl\",\"Tab\"]}"
+    ]
+   },
+   {
+    "run": "v4-K2-1",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": true,
+    "scored_from": "urls ['http://127.0.0.1:8080/notes.html', 'http://127.0.0.1:8080/notes.html', 'http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "model_turns": 4,
+    "wall_seconds": 54.4,
+    "model_seconds": 50.5,
+    "first_prompt_tokens": 937,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}"
+    ]
+   },
+   {
+    "run": "v4-K2-2",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": true,
+    "scored_from": "urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "model_turns": 4,
+    "wall_seconds": 42.7,
+    "model_seconds": 39.5,
+    "first_prompt_tokens": 937,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "key{\"chord\":[\"Ctrl\",\"S\"]}",
+     "key{\"chord\":[\"F12\"]}",
+     "SAY:The active window is **Chromium-browser** with the title **\"Field note"
+    ]
+   },
+   {
+    "run": "v4-K3-1",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "scored_from": "note 'Pressure test at 3 pmPressure test at 3 pm'",
+    "model_turns": 3,
+    "wall_seconds": 33.4,
+    "model_seconds": 30.4,
+    "first_prompt_tokens": 922,
+    "calls": [
+     "text{\"text\":\"Pressure test at 3 pm\"}",
+     "text{\"text\":\"Pressure test at 3 pm\"}",
+     "SAY:[Understand what is being asked. Identify constraints and requirements"
+    ]
+   },
+   {
+    "run": "v4-K3-2",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": true,
+    "scored_from": "note 'Pressure test at 3 pm'",
+    "model_turns": 1,
+    "wall_seconds": 9.5,
+    "model_seconds": 6.7,
+    "first_prompt_tokens": 922,
+    "calls": [
+     "text{\"text\":\"Pressure test at 3 pm\"}"
+    ]
+   },
+   {
+    "run": "v4-K4-1",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": false,
+    "scored_from": "urls ['https://history.chrome.com/', 'https://history.chrome.com/', 'about:blank']",
+    "model_turns": 4,
+    "wall_seconds": 52.0,
+    "model_seconds": 48.7,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"https://history.chrome.com/\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"https://history.chrome.com/\"}",
+     "semantic_action{\"intent\":\"navigate_to_url\",\"target\":\"https://history.chrome.com/\"}",
+     "key{\"chord\":[\"Alt\",\"Tab\"]}"
+    ]
+   },
+   {
+    "run": "v4-K4-2",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": false,
+    "scored_from": "urls ['about:blank']",
+    "model_turns": 3,
+    "wall_seconds": 60.7,
+    "model_seconds": 58.4,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"chrome://history\"}",
+     "SAY:# Opening a New Tab in Google Chrome  The active window is a blank pag"
+    ]
+   },
+   {
+    "run": "v4-K5-1",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "scored_from": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "model_turns": 2,
+    "wall_seconds": 32.7,
+    "model_seconds": 29.8,
+    "first_prompt_tokens": 942,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}"
+    ]
+   },
+   {
+    "run": "v4-K5-2",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "scored_from": "note '' urls ['chrome://newtab/', 'http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "model_turns": 2,
+    "wall_seconds": 21.6,
+    "model_seconds": 18.5,
+    "first_prompt_tokens": 942,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "key{\"chord\":[\"Ctrl\",\"N\"]}"
+    ]
+   }
+  ]
+ },
+ "earlier_build_before_address_repair": {
+  "passed": "1 of 10",
+  "runs": [
+   {
+    "run": "v3-K1-1",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": false,
+    "scored_from": "1 tabs",
+    "model_turns": 2,
+    "wall_seconds": 28.5,
+    "model_seconds": 25.8,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}"
+    ]
+   },
+   {
+    "run": "v3-K1-2",
+    "task": "K1",
+    "prompt": "Open a new browser tab.",
+    "pass": false,
+    "scored_from": "1 tabs",
+    "model_turns": 8,
+    "wall_seconds": 99.3,
+    "model_seconds": 96.7,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "key{\"chord\":[\"Escape\"]}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"google.com\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "SAY:# Screen State Analysis  ## Current State  | Component | Value | |----"
+    ]
+   },
+   {
+    "run": "v3-K2-1",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": false,
+    "scored_from": "urls ['about:blank']",
+    "model_turns": 4,
+    "wall_seconds": 41.6,
+    "model_seconds": 38.5,
+    "first_prompt_tokens": 937,
+    "calls": [
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank - Google Chrome for Testing\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}"
+    ]
+   },
+   {
+    "run": "v3-K2-2",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+    "pass": false,
+    "scored_from": "urls ['about:blank']",
+    "model_turns": 2,
+    "wall_seconds": 20.3,
+    "model_seconds": 17.6,
+    "first_prompt_tokens": 937,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}"
+    ]
+   },
+   {
+    "run": "v3-K3-1",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": false,
+    "scored_from": "note ''",
+    "model_turns": 1,
+    "wall_seconds": 26.4,
+    "model_seconds": 13.7,
+    "first_prompt_tokens": 922,
+    "calls": [
+     "key{\"chord\":[\"Enter\"]}"
+    ]
+   },
+   {
+    "run": "v3-K3-2",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": true,
+    "scored_from": "note 'Pressure test at 3 pm'",
+    "model_turns": 1,
+    "wall_seconds": 8.8,
+    "model_seconds": 6.1,
+    "first_prompt_tokens": 922,
+    "calls": [
+     "text{\"text\":\"Pressure test at 3 pm\"}"
+    ]
+   },
+   {
+    "run": "v3-K4-1",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": false,
+    "scored_from": "urls ['about:blank']",
+    "model_turns": 5,
+    "wall_seconds": 182.5,
+    "model_seconds": 41.4,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"chrome://history\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"chrome://history\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"chrome://history\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"chrome://history\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"https://www.google.com\"}"
+    ]
+   },
+   {
+    "run": "v3-K4-2",
+    "task": "K4",
+    "prompt": "Open the browser history page.",
+    "pass": false,
+    "scored_from": "urls ['about:blank']",
+    "model_turns": 2,
+    "wall_seconds": 18.2,
+    "model_seconds": 15.6,
+    "first_prompt_tokens": 919,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"about:blank\"}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}"
+    ]
+   },
+   {
+    "run": "v3-K5-1",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "scored_from": "note None urls ['about:blank']",
+    "model_turns": 7,
+    "wall_seconds": 87.0,
+    "model_seconds": 84.7,
+    "first_prompt_tokens": 942,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8080/notes.html\"}",
+     "SAY:# Screen State Analysis  ## Current State  | Component | Value | |----"
+    ]
+   },
+   {
+    "run": "v3-K5-2",
+    "task": "K5",
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "scored_from": "note None urls ['about:blank']",
+    "model_turns": 4,
+    "wall_seconds": 46.7,
+    "model_seconds": 43.5,
+    "first_prompt_tokens": 942,
+    "calls": [
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "key{\"chord\":[\"Ctrl\",\"L\"]}",
+     "SAY:# Screen State  **Active Window:** - **App:** Chromium-browser - **Tit"
+    ]
+   }
+  ]
+ },
+ "harness_smoke_run_final_build": {
+  "passed": "2 of 2",
+  "runs": [
+   {
+    "run": "smoke-K3-1",
+    "task": "K3",
+    "prompt": "Type this note: Pressure test at 3 pm",
+    "pass": true,
+    "scored_from": "note 'Pressure test at 3 pm'",
+    "model_turns": 1,
+    "wall_seconds": 16.4,
+    "model_seconds": 13.7,
+    "first_prompt_tokens": 922,
+    "calls": [
+     "text{\"text\":\"Pressure test at 3 pm\"}"
+    ]
+   },
+   {
+    "run": "smoke-K2-1",
+    "task": "K2",
+    "prompt": "Go to 127.0.0.1:8081/notes.html in this browser.",
+    "pass": true,
+    "scored_from": "urls ['http://127.0.0.1:8081/notes.html', 'http://127.0.0.1:8081/notes.html', 'http://127.0.0.1:8081/notes.html', 'about:blank']",
+    "model_turns": 3,
+    "wall_seconds": 44.1,
+    "model_seconds": 40.8,
+    "first_prompt_tokens": 937,
+    "calls": [
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8081/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8081/notes.html\"}",
+     "semantic_action{\"intent\":\"open_url\",\"target\":\"127.0.0.1:8081/notes.html\"}"
+    ]
+   }
+  ]
+ }
+}

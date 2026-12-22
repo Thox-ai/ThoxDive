@@ -14,7 +14,7 @@ Developers building on THOX devices and models who want a local agent that can o
 
 ## Status
 
-Engineering preview. The text-only path passes its tests against a scripted stand-in for the model and one session on a virtual X11 display. It has **not** been run with ThoxQwen3.8-2B-Reason, on macOS, on Windows or on a THOX device. [VALIDATION.md](../VALIDATION.md) lists exactly what was run.
+Engineering preview. The text-only path passes its tests, and it has run live sessions with ThoxQwen3.8-2B-Reason on Linux X11 (a virtual display with a real browser). In those sessions the mechanism worked and the model completed few tasks. It has **not** been run on macOS, on Windows or on a THOX device, and nobody has yet clicked through a `step_confirm` session. [VALIDATION.md](../VALIDATION.md) lists exactly what was run.
 
 ## How the text-only Brain works
 
@@ -28,12 +28,17 @@ Set `vision = false` on a provider. From then on, for that Brain:
    ```
 
    `title` and `app` come from the active window. `accepts_text` says whether the focused control takes typing, when the platform can tell. If no window is active the value is `null`. Titles are cut to 160 characters and quoted as JSON, so a window title cannot inject instructions as free text.
-3. **The model is told it cannot see** and, in the acting modes, is given five tools: `key` (press a shortcut), `text` (type into the focused field), `wait`, `semantic_action` (launch an app, focus a window, open a URL, paste) and `stop`.
-4. **Pointer tools are withheld.** `click`, `move`, `drag`, `scroll` and the drawing tools are not offered. If the model names one anyway, the call is refused with `POINTER_UNAVAILABLE` and the model gets the usual chance to correct itself. Nothing is clicked blind.
+3. **The model is told it cannot see** and, in the acting modes, is given four tools: `key` (press a shortcut), `text` (type into the focused field), `wait` and `semantic_action` (launch an app, focus a window, open a URL, paste). The instructions spell out which tool fits which job, because a small model needs that.
+4. **Pointer tools are withheld.** `click`, `move`, `drag`, `scroll` and the drawing tools are not offered. If the model names one anyway, the call is refused with `POINTER_UNAVAILABLE` and the model gets the usual chance to correct itself. Nothing is clicked blind. `stop` is withheld too: you end a session, the model does not.
+5. **Two common slips are repaired.** If the model leaves out the `expected_effect` of a `semantic_action`, a neutral one is filled in. If it passes a web address the way a person types it (`example.org/page`, `127.0.0.1:8080`), the scheme is added (`https` for names, `http` for localhost and IPv4 addresses).
 
 In `guide` mode a text-only Brain gets no tools at all and answers in words only.
 
-What this means in practice: tasks that can be done from the keyboard work in principle (open an app, switch windows, open a URL, type, use menu shortcuts). Tasks that need a click on something with no keyboard route do not, and the model is instructed to say so and stop.
+What this means in practice: tasks that can be done from the keyboard are possible in principle (open an app, switch windows, open a URL, type, use menu shortcuts). Tasks that need a click on something with no keyboard route are not, and the model is instructed to say so.
+
+## What to expect from the model today
+
+The mechanism works end to end with ThoxQwen3.8-2B-Reason. The model's results on real tasks are weak, and the numbers are in [VALIDATION.md](../VALIDATION.md). In live sessions it typed a note correctly in one step. It failed most tasks that need two or more steps in order, such as focusing the address bar, typing an address and pressing Enter. Treat it as a way to exercise the mechanism, not as a dependable operator, until a model has been trained for this job.
 
 ## Configuration
 
@@ -60,7 +65,7 @@ execution_mode = "step_confirm"
 | `vision = false` | Selects the text-only Brain. Leave it out, or set `true`, for the upstream screenshot behaviour. |
 | `model` | The Ollama tag. The model page publishes one tag per THOX device: `:thoxkey` for the host computer a ThoxKey is plugged into, `:thoxmini`, `:thoxclip`, `:thoxair`. |
 | `thinking = false` | Sends `think: false` to Ollama for shorter turns. |
-| `execution_mode = "step_confirm"` | Every desktop action waits for you to click Confirm locally. Recommended until the model has been measured on your tasks. `standard` confirms only risky actions. |
+| `execution_mode = "step_confirm"` | Every desktop action waits for you to click Confirm locally. A card names the action (for example "Type (21 chars)" with the text) and cancels itself after a short countdown if you do nothing. The click must be a physical one; injected input cannot approve it. `standard` confirms only risky actions. |
 | `endpoint` | A local address. With the preset as shipped, the screen state goes only to `127.0.0.1`. |
 
 `vision = false` is accepted for `ollama`, `openai-compat` (which covers llama.cpp and other OpenAI-compatible servers) and `deepseek-chat` brains. Other brains refuse it when the session starts, with the message `vision = false needs an ollama, openai-compat or deepseek-chat brain`.
@@ -98,6 +103,8 @@ Two additions specific to this fork: the preset asks for confirmation on every s
 
 **Is the command still `deskdive`?** Yes. The product is ThoxOSDive; the binary and crate keep the upstream name for now.
 
-**Can it click yet?** Not in text-only mode. Pointer targeting from text needs an element map, which is the next planned piece of work.
+**Can it click yet?** Not in text-only mode. Pointer targeting from text needs an element map, which is planned work.
+
+**Why did my task fail?** Most likely the model, not the mechanism. See "What to expect from the model today".
 
 **Does any screenshot leave my machine?** Not from a text-only Brain: no image is sent to the model at all. Other roles and other brains behave as upstream documents.

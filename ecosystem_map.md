@@ -19,7 +19,7 @@ flowchart TB
 
   UP -- "merge main" --> CORE
   PRESET --> SIGHT
-  SIGHT -- "/api/chat: text state + 5 tools" --> OLLAMA
+  SIGHT -- "/api/chat: text state + 4 tools" --> OLLAMA
   OLLAMA --> MODEL
   CORE -- "keys, typed text, semantic actions" --> HOST
   HOST -- "active window metadata" --> SIGHT
@@ -32,7 +32,7 @@ flowchart TB
 
 | Layer | In this slice | State |
 |---|---|---|
-| AI | ThoxQwen3.8-2B-Reason as Brain through Ollama; text screen state; five-tool set; blind-click refusal; `think: false` | Exists, tested against a stand-in. Not run with the model. |
+| AI | ThoxQwen3.8-2B-Reason as Brain through Ollama; text screen state; four-tool set; blind-click refusal; repair of two model slips; `think: false` | Exists. Run live with the model on Linux X11: the mechanism works, the model completes few tasks (VALIDATION.md). |
 | Backend | DeskDive daemon, control gate, desktop backends, provider routing; new provider option `vision` | Exists. Upstream code unchanged apart from the marked edits. |
 | Frontend | DeskDive HUD, tray, Confirm card and terminal UI, unchanged. Preset defaults to `step_confirm`. | Exists upstream. No THOX styling yet. |
 

@@ -33,13 +33,13 @@ flowchart LR
   SW -- yes --> IMG --> REQ
   SW -- no --> TXT --> SYS --> REQ
   REQ --> GATE
-  GATE -- "key, text, wait, semantic_action, stop" --> CTRL["Control gate and desktop input (unchanged)"]
+  GATE -- "key, text, wait, semantic_action" --> CTRL["Control gate and desktop input (unchanged)"]
   GATE -- "anything else" --> REQ
 ```
 
 | File | Role |
 |---|---|
-| `src/models/brain/sight.rs` | New. The text screen state, the text-only instructions, the allowed tool set and the refusal for anything else. Unit tests inside. |
+| `src/models/brain/sight.rs` | New. The text screen state, the text-only instructions, the allowed tool set, the refusal for anything else, and the repair of two small-model slips (`normalize`). Unit tests inside. |
 | `src/config/mod.rs` | `ProviderConfig.vision: Option<bool>`. |
 | `src/models/brain/media.rs` | `Vision.enabled`, set from the provider. |
 | `src/models/brain/mod.rs` | Registers `sight`; realtime brains reject `vision = false`. |
@@ -85,15 +85,17 @@ There is no hosted CI for this repository. Checks run locally and their results 
 | Date | Change |
 |---|---|
 | 2026-12-22 | Fork created at upstream `c1702349`. Text-only Brain (`vision = false`), THOX preset, tests, session check, THOX documentation set. |
+| 2026-12-22 | First live sessions with ThoxQwen3.8-2B-Reason. Changes they forced: instructions rewritten as explicit routes, `stop` withheld, missing `expected_effect` filled, scheme-less addresses repaired, empty tool list omitted. Scored results recorded in VALIDATION.md. |
 
 ## Known limits
 
-- No run with a real model yet. Nothing measures task success.
+- The model is the limit. ThoxQwen3.8-2B-Reason completes few multi-step tasks in live sessions (VALIDATION.md). It was trained for short reasoning answers and single tool calls, not for desktop sequences.
+- After an action the next screen state can lag: a title that changes a moment later is seen one turn late.
 - Keyboard and semantic actions only. No pointer targeting in text-only mode.
 - The screen state names the active window only. It does not list other windows, controls or on-screen text.
-- Verified on Linux X11 only, on an empty virtual display. macOS, Windows and Wayland are not run.
+- Run on Linux X11 only, on a virtual display with a test browser. macOS, Windows and Wayland are not run.
 - The binary and crate are still named `deskdive`.
-- No release build, no release, no screenshots yet.
+- No release build and no release yet. The screenshots in `docs/previews/` come from the virtual display.
 
 The exact evidence and its limits are in [VALIDATION.md](../VALIDATION.md).
 
@@ -101,8 +103,9 @@ The exact evidence and its limits are in [VALIDATION.md](../VALIDATION.md).
 
 In order, with IDs from [DEVELOPMENT_QUEUE.md](../DEVELOPMENT_QUEUE.md):
 
-1. Live sessions with ThoxQwen3.8-2B-Reason on macOS, then Windows and Linux (DQ-01, DQ-02).
-2. Element map so a text-only Brain can click on named controls (DQ-03).
-3. Automatic text-only detection from Ollama model capabilities (DQ-04).
-4. ThoxKey delivery and an on-device ThoxMini build (DQ-05, DQ-06).
-5. First formal release with real screenshots (DQ-08, DQ-09).
+1. Make the model able to do the job: named keyboard routines as tools, and a model trained on desktop sequences (DQ-12, DQ-13).
+2. Live sessions on macOS, then Windows and a Linux desktop (DQ-01, DQ-02).
+3. Element map so a text-only Brain can click on named controls (DQ-03).
+4. Automatic text-only detection from Ollama model capabilities (DQ-04).
+5. ThoxKey delivery and an on-device ThoxMini build (DQ-05, DQ-06).
+6. First formal release (DQ-08).

@@ -1,6 +1,6 @@
 # ThoxOSDive quick start
 
-Two parts. Part 1 lists commands that were run and passed (Linux x86_64, Rust 1.97, 2026-12-22). Part 2 lists the steps for a live session with the THOX model, which **have not been run yet**; treat them as the intended path, not as tested instructions.
+Three parts. Part 1 is build and check. Part 2 is a live session with the THOX model on a virtual display, through the harness. Both were run and the commands are the ones used (Linux x86_64, Rust 1.97, 2026-12-22). Part 3 is a session on your own desktop, which **has not been run yet**; treat it as the intended path, not as tested instructions.
 
 ## Part 1: build and check (run)
 
@@ -32,20 +32,28 @@ bash scripts/thox/xvfb-session-check.sh
 Expected last line:
 
 ```text
-PASS  2 requests, no pixels, 5 tools, key executed, request bytes: 2733, 3109
+PASS  2 requests, no pixels, 4 tools, key executed, request bytes: 3070, 3446
 ```
 
 That check proves plumbing only. It does not run a model.
 
-## Part 2: a live session with ThoxQwen3.8-2B-Reason (not yet run)
+## Part 2: live sessions with ThoxQwen3.8-2B-Reason on a virtual display (run)
 
-1. Install Ollama 0.17.1 or newer and start it.
-2. Pull the tag for the machine that will run the model. For a computer with a ThoxKey plugged in:
+Needs Ollama running, Xvfb, ImageMagick, a Chromium-family browser and Python 3. Details in [scripts/thox/live/README.md](../scripts/thox/live/README.md).
 
-   ```bash
-   ollama pull Thox-ai/thoxqwen3.8-2b-reason:thoxkey
-   ```
+```bash
+ollama pull Thox-ai/thoxqwen3.8-2b-reason:thoxkey
+pip install websocket-client
+bash scripts/thox/live/setup.sh
+python3 scripts/thox/live/suite.py smoke 1 K3 K2
+```
 
+Each task prints PASS or FAIL, scored from the browser's own state. Expect failures: the model completes few tasks today, and [VALIDATION.md](../VALIDATION.md) has the recorded results. Screenshots and the session transcript for each run are under `/tmp/thoxosdive-live/runs/`.
+
+## Part 3: a session on your own desktop (not yet run)
+
+1. Install Ollama 0.17.1 or newer, start it, and pull the tag for the machine that will run the model as in Part 2.
+2. Build as in Part 1.
 3. Check the setup:
 
    ```bash
@@ -58,8 +66,8 @@ That check proves plumbing only. It does not run a model.
    target/debug/deskdive --config deskdive.thox.toml run --text-only
    ```
 
-5. Give it a keyboard task, for example "Open a text editor and type hello". Each action waits for your Confirm click.
+5. Give it a one-step keyboard task first, for example with a text field focused: "Type this note: hello". A card names each action and waits for your physical Confirm click; it cancels itself after a short countdown.
 
 On macOS, grant Screen Recording and Accessibility permission when prompted; see the upstream [macOS guide](macos.md).
 
-When these steps have been run, their results go in [VALIDATION.md](../VALIDATION.md) and this section moves into Part 1.
+When these steps have been run on a real desktop, their results go in [VALIDATION.md](../VALIDATION.md).

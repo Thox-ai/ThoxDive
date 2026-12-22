@@ -24,6 +24,8 @@ New files:
 - `deskdive.thox.toml`
 - `scripts/thox/xvfb-session-check.sh`
 - `scripts/thox/stand_in_model.py`
+- `scripts/thox/live/` (live-session harness)
+- `docs/previews/`, `docs/evidence/`
 - `NOTICE.md`, `DECISIONS.md`, `DEVELOPMENT_QUEUE.md`, `VALIDATION.md`, `ecosystem_map.md`
 - `docs/USER_GUIDE.md`, `docs/QUICKSTART.md`, `docs/DEVELOPMENT.md`
 - `.agents/HANDOFF.md`

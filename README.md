@@ -8,9 +8,11 @@
 
 ThoxOSDive is THOX.ai's fork of [DeskDive](https://github.com/lymvista/DeskDive), the Rust desktop-control agent for Linux, macOS and Windows. It adds a text-only Brain, so a small local text model can operate a desktop by keyboard without ever being sent a screenshot, and it ships a preset for [ThoxQwen3.8-2B-Reason](https://ollama.com/Thox-ai/thoxqwen3.8-2b-reason) on Ollama. It is for developers building on THOX devices and models.
 
-> **Engineering preview.** The text-only path is tested against a scripted stand-in for the model and in one session on a virtual X11 display. It has not been run with the THOX model, on macOS, on Windows or on a THOX device. [VALIDATION.md](VALIDATION.md) lists what was run and what was not.
+> **Engineering preview.** The mechanism works end to end with ThoxQwen3.8-2B-Reason on Linux X11. The model itself completes few real tasks today: see the scored live sessions in [VALIDATION.md](VALIDATION.md). Not yet run on macOS, on Windows or on a THOX device.
 
-No preview screenshot yet: one will be added from the first real session.
+![The Confirm card over a notes page: Type (21 chars) Pressure test at 3 pm, Cancel and Confirm buttons](docs/previews/confirm-card.png)
+
+*A live session with the shipped preset: the model proposed typing a note and ThoxOSDive is waiting for a physical Confirm click. Linux X11 virtual display, test browser.* More in [docs/previews/](docs/previews/).
 
 ## Quick start
 
@@ -22,13 +24,13 @@ cargo test --locked --test text_brain_suite
 target/debug/deskdive --config deskdive.thox.toml config show --json
 ```
 
-The steps for a live session with the model are in [docs/QUICKSTART.md](docs/QUICKSTART.md), marked as not yet run.
+Live sessions with the model, through the harness, are in [docs/QUICKSTART.md](docs/QUICKSTART.md) Part 2.
 
 ## What the fork adds
 
 | Addition | Where |
 |---|---|
-| Provider option `vision = false`: text screen state instead of screenshots, five keyboard and semantic tools, pointer calls refused | `src/models/brain/sight.rs` and five marked edits |
+| Provider option `vision = false`: text screen state instead of screenshots, four keyboard and semantic tools, pointer calls refused, two small-model slips repaired | `src/models/brain/sight.rs` and five marked edits |
 | Preset for `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` on local Ollama, confirming every step | `deskdive.thox.toml` |
 | Wire tests and a virtual-display session check | `tests/text_brain_suite.rs`, `scripts/thox/` |
 
@@ -41,6 +43,9 @@ deskdive.thox.toml            preset: ThoxQwen3.8-2B-Reason as a text-only Brain
 src/models/brain/sight.rs     text screen state, instructions, tool set, refusal
 tests/text_brain_suite.rs     wire contract tests
 scripts/thox/                 virtual-display session check and stand-in model server
+scripts/thox/live/            live harness: real model, audit tap, screenshots, scoring
+docs/previews/                real screenshots from live sessions
+docs/evidence/                scored live results
 docs/USER_GUIDE.md            what it does and how to configure it
 docs/QUICKSTART.md            build and check; live-session steps
 docs/DEVELOPMENT.md           design, build, test, branching, limits, roadmap

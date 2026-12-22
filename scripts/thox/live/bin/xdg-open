@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Copyright (c) 2026 THOX.ai LLC. Licensed under MIT OR Apache-2.0. See NOTICE.md.
+# Stand-in for the desktop's default-browser handler on the harness display:
+# hand the URL to the already running test browser, as xdg-open would.
+exec "${BROWSER_BIN:-google-chrome}" --no-sandbox --test-type --user-data-dir="$BROWSER_PROFILE" "$1" >/dev/null 2>&1
