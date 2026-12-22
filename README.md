@@ -1,3 +1,5 @@
+> **ThoxMindDive** is the [THOX.ai](https://www.thox.ai) fork of [DeskDive](https://github.com/lymvista/DeskDive). It adds a `thoxmind` provider kind so a ThoxMind daemon on the same device can answer DeskDive's text decisions, with requests kept on the device. Status: engineering preview. Setup, behaviour and limits: [docs/thoxmind.md](docs/thoxmind.md). Everything below is the upstream README. This fork is independent and is not affiliated with or endorsed by the DeskDive maintainers; install commands below fetch upstream DeskDive, not this fork.
+
 <div align="center">
 
 <picture>

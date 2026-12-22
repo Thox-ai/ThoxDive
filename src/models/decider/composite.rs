@@ -3,15 +3,31 @@ use super::*;
 use crate::control::{Action, ExecutionMode};
 use std::time::Duration;
 
+/// Standard mode waits this long for a second opinion before it falls back
+/// to review.
+pub const DEFAULT_RISK_BUDGET: Duration = Duration::from_millis(250);
+
 #[derive(Clone)]
 pub struct CompositeDecider {
     local: LocalDecider,
     remote: Option<Arc<dyn Decider>>,
+    risk_budget: Duration,
 }
 
 impl CompositeDecider {
     pub fn new(local: LocalDecider, remote: Option<Arc<dyn Decider>>) -> Self {
-        Self { local, remote }
+        Self {
+            local,
+            remote,
+            risk_budget: DEFAULT_RISK_BUDGET,
+        }
+    }
+
+    /// A slower on-device engine needs more than the default budget. A
+    /// check that still misses it keeps the action under review.
+    pub fn with_risk_budget(mut self, budget: Duration) -> Self {
+        self.risk_budget = budget;
+        self
     }
 }
 
@@ -93,6 +109,7 @@ impl Decider for CompositeDecider {
     ) -> Decision<RiskEscalation> {
         let local = self.local.risk_escalation(ctx.clone(), input.clone());
         let remote = self.remote.clone();
+        let budget = self.risk_budget;
         Box::pin(async move {
             let verdict = local.await?;
             let Some(remote) = remote else {
@@ -114,9 +131,7 @@ impl Decider for CompositeDecider {
                 if routine {
                     return Ok(RiskEscalation::Allow);
                 }
-                ctx.deadline = ctx
-                    .deadline
-                    .min(tokio::time::Instant::now() + Duration::from_millis(250));
+                ctx.deadline = ctx.deadline.min(tokio::time::Instant::now() + budget);
             }
             let decision = remote.risk_escalation(ctx.clone(), input);
             match cancellable(&ctx, decision).await {

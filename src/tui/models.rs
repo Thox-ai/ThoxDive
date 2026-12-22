@@ -124,6 +124,7 @@ pub(super) fn protocol(kind: &str, ui: Ui) -> String {
         K::ProtocolOllama,
         K::ProtocolSglangOmni,
         K::ProtocolSystemOne,
+        K::ProtocolThoxMind,
         K::ProtocolOpenAiDecisions,
         K::ProtocolOpenAiTranscribe,
         K::ProtocolOpenAiGrounding,

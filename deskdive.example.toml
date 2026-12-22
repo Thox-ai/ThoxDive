@@ -124,6 +124,18 @@ share_annotations = false
 # endpoint = "ws://127.0.0.1:8765/ws"
 # model = "SteelmanLabs/Dexter-1-0.8B"
 
+# ThoxMind on-device decisions (THOX.ai fork addition, see docs/thoxmind.md):
+# Text-only second opinion for the decide role. Requests stay on the device.
+# Set decide = "mind" and keep verify = "os" or a visual engine.
+# [providers.mind]
+# kind = "thoxmind"
+# endpoint = "http://127.0.0.1:7488/v1"
+#
+# An on-device CPU engine needs longer than the 250 ms default for the
+# standard-mode risk check. A late answer still means review.
+# [control]
+# decide_risk_budget_ms = 4000
+
 # Local VLX / SystemOne decider & verifier:
 # [providers.vlx]
 # kind = "systemone"

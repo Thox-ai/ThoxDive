@@ -27,6 +27,7 @@ pub enum EnginePresetId {
     Strata,
     LlamaCpp,
     OpenCodeSystemOne,
+    ThoxMind,
     LegacyVlx,
     Dexter,
     Aggregate,
@@ -58,6 +59,7 @@ impl EnginePresetId {
             "strata" => Self::Strata,
             "llama.cpp" | "llama-cpp" | "llamacpp" => Self::LlamaCpp,
             "opencode" | "opencode-systemone" => Self::OpenCodeSystemOne,
+            "thoxmind" => Self::ThoxMind,
             "vlx" | "os_then_vlx" | "systemone" => Self::LegacyVlx,
             "dexter" | "vla-msgpack" => Self::Dexter,
             "aggregate" => Self::Aggregate,
@@ -83,6 +85,7 @@ impl EnginePresetId {
             Self::Strata => "strata",
             Self::LlamaCpp => "llama.cpp",
             Self::OpenCodeSystemOne => "opencode-systemone",
+            Self::ThoxMind => "thoxmind",
             Self::LegacyVlx => "vlx",
             Self::Dexter => "dexter",
             Self::Aggregate => "aggregate",
@@ -101,6 +104,7 @@ impl EnginePresetId {
                 | Self::Seppia
                 | Self::Strata
                 | Self::LlamaCpp
+                | Self::ThoxMind
                 | Self::LegacyVlx
                 | Self::Dexter
         )
@@ -120,6 +124,9 @@ pub enum WireProtocol {
     DashScopeRealtime,
     OllamaChat,
     SystemOne,
+    /// THOX ThoxMind `POST /v1/thoxmind`: the Jev question contract plus a
+    /// calibrated gate per answer. Text-only and device-local.
+    ThoxMind,
     LegacyVlx,
     VlaMsgpack,
     Aggregate,
@@ -148,6 +155,7 @@ impl WireProtocol {
             "dashscope-realtime" | "qwen-omni-realtime" => Some(Self::DashScopeRealtime),
             "ollama" | "ollama-chat" => Some(Self::OllamaChat),
             "systemone" => Some(Self::SystemOne),
+            "thoxmind" => Some(Self::ThoxMind),
             "legacy-vlx" | "vlx" | "os_then_vlx" => Some(Self::LegacyVlx),
             "vla-msgpack" | "dexter" => Some(Self::VlaMsgpack),
             "aggregate" => Some(Self::Aggregate),
@@ -168,6 +176,7 @@ impl WireProtocol {
             Self::DashScopeRealtime => "dashscope-realtime",
             Self::OllamaChat => "ollama-chat",
             Self::SystemOne => "systemone",
+            Self::ThoxMind => "thoxmind",
             Self::LegacyVlx => "legacy-vlx",
             Self::VlaMsgpack => "vla-msgpack",
             Self::Aggregate => "aggregate",
@@ -187,6 +196,7 @@ impl WireProtocol {
             Self::DashScopeRealtime => "qwen-omni-realtime",
             Self::OllamaChat => "ollama",
             Self::SystemOne => "systemone",
+            Self::ThoxMind => "thoxmind",
             Self::LegacyVlx => "vlx",
             Self::VlaMsgpack => "vla-msgpack",
             Self::Aggregate => "aggregate",
@@ -464,6 +474,7 @@ impl Catalog {
             "qwen" | "qwen-omni-realtime" => WireProtocol::DashScopeRealtime,
             "ollama" => WireProtocol::OllamaChat,
             "opencode" | "opencode-systemone" => WireProtocol::SystemOne,
+            "thoxmind" => WireProtocol::ThoxMind,
             // Legacy compatibility lock: kind="vlx"|"os_then_vlx"|"systemone" without
             // an explicit protocol resolves to LegacyVlx.
             "vlx" | "os_then_vlx" | "systemone" => WireProtocol::LegacyVlx,
@@ -546,6 +557,8 @@ impl Catalog {
                 | WireProtocol::LegacyVlx => {
                     matches!(role, CapabilityRole::Decide | CapabilityRole::Verify)
                 }
+                // Text-only decisions. Frame verification needs a visual route.
+                WireProtocol::ThoxMind => role == CapabilityRole::Decide,
                 WireProtocol::OpenAiTranscribe => role == CapabilityRole::Speech,
                 WireProtocol::GeminiLive => {
                     matches!(role, CapabilityRole::Speech | CapabilityRole::Brain)
@@ -623,6 +636,7 @@ impl Catalog {
                         | "os_then_vlx"
                         | "opencode"
                         | "opencode-systemone"
+                        | "thoxmind"
                         | "openai-decisions"
                         | "ollama"
                         | "openai"
@@ -822,6 +836,9 @@ pub(crate) fn resolve_endpoint(
         (EnginePresetId::OpenCodeSystemOne, WireProtocol::SystemOne) => {
             Some("https://opencode.ai/inference/systemone/v1/systemone")
         }
+        (EnginePresetId::ThoxMind, _) | (_, WireProtocol::ThoxMind) => {
+            Some("http://127.0.0.1:7488/v1")
+        }
         (_, WireProtocol::LegacyVlx | WireProtocol::SystemOne) => {
             Some("http://127.0.0.1:8000/v1/systemone")
         }
@@ -994,6 +1011,10 @@ fn capabilities_for(engine: EnginePresetId, protocol: WireProtocol) -> Capabilit
         WireProtocol::SystemOne => Capabilities {
             decision_text: true,
             decision_vision: engine != EnginePresetId::OpenCodeSystemOne,
+            ..Capabilities::default()
+        },
+        WireProtocol::ThoxMind => Capabilities {
+            decision_text: true,
             ..Capabilities::default()
         },
         WireProtocol::OpenAiDecisions => Capabilities {

@@ -221,6 +221,7 @@ impl ProfileConfig {
                 "ollama" => Some("http://127.0.0.1:11434"),
                 "vla-msgpack" => Some("ws://127.0.0.1:8765/ws"),
                 "vlx" | "systemone" | "os_then_vlx" => Some("http://127.0.0.1:8000/v1/systemone"),
+                "thoxmind" => Some("http://127.0.0.1:7488/v1"),
                 _ => None,
             })
             .ok_or_else(|| ModelError::Config("A model endpoint is required".into()))
@@ -666,7 +667,14 @@ impl super::RoutePlan {
                     decider::bind(&adapter.profile, adapter.key(), adapter.billing.clone())?;
                 remote = Some((route, client.clone()));
                 if *local_first {
-                    Arc::new(decider::CompositeDecider::new(local, Some(client)))
+                    let budget = app.control.decide_risk_budget_ms.map_or(
+                        decider::composite::DEFAULT_RISK_BUDGET,
+                        Duration::from_millis,
+                    );
+                    Arc::new(
+                        decider::CompositeDecider::new(local, Some(client))
+                            .with_risk_budget(budget),
+                    )
                 } else {
                     client
                 }

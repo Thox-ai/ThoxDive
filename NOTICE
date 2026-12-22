@@ -1,5 +1,21 @@
 DeskDive
 
+ThoxMindDive (this fork)
+------------------------
+Copyright 2026 THOX.ai LLC
+https://github.com/Thox-ai/ThoxMindDive
+A fork of DeskDive (https://github.com/lymvista/DeskDive, Copyright (c) 2026
+DeskDive contributors). THOX.ai changes are offered under the same terms,
+MIT OR Apache-2.0. Changed files: src/models/wire/thoxmind.rs (new),
+src/models/wire/systemone.rs, src/models/wire/mod.rs, src/models/catalog.rs,
+src/models/decider/mod.rs, src/models/decider/composite.rs,
+src/models/routing.rs, src/config/mod.rs, src/tui/models.rs, src/i18n/mod.rs,
+src/i18n/catalog.rs, tests/decision_wire_suite.rs, deskdive.example.toml,
+README.md, NOTICE, docs/thoxmind.md and docs/thoxmind/.
+THOX, THOX.ai, ThoxMind and ThoxOS are trademarks of THOX.ai LLC. The licenses
+grant no rights in them. This fork is not affiliated with or endorsed by the
+DeskDive maintainers.
+
 Design and protocol credits
 ---------------------------
 The following projects informed DeskDive's interfaces. No upstream application

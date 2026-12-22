@@ -10,7 +10,7 @@ use super::{
     brain::{gemini_http, transport},
     exchange::usage::Billing,
     motor::{cancellable, telemetry, vision},
-    wire::{decisions, systemone},
+    wire::{decisions, systemone, thoxmind},
 };
 use crate::control::Update;
 use crate::desktop::Observation;
@@ -238,6 +238,8 @@ pub(in crate::models) fn bind(
             model()?;
             vision::Http::new(profile, key, endpoint)?
         }
+        // The daemon's own engine answers. A model name is optional.
+        WireProtocol::ThoxMind => vision::Http::new(profile, key, endpoint)?,
         _ => {
             return Err(ModelError::Config(format!(
                 "{} does not support decisions",
@@ -299,8 +301,19 @@ impl Remote {
     fn typed(&self) -> bool {
         matches!(
             self.wire,
-            WireProtocol::SystemOne | WireProtocol::OpenAiDecisions
+            WireProtocol::SystemOne | WireProtocol::OpenAiDecisions | WireProtocol::ThoxMind
         )
+    }
+
+    /// Whether this route may be shown frames. ThoxMind never is, with or
+    /// without a resolved route plan.
+    fn sees(&self) -> bool {
+        self.wire != WireProtocol::ThoxMind && self.http.accepts_decision_images()
+    }
+
+    /// ThoxMind gates every answer. Other typed routes have no gate to fail.
+    fn cleared(&self, reply: &Value, name: &str) -> bool {
+        self.wire != WireProtocol::ThoxMind || thoxmind::cleared(reply, name)
     }
 
     async fn request(
@@ -336,6 +349,7 @@ impl Remote {
                 }
                 WireProtocol::LegacyVlx => vlx::send(http, data, images).await,
                 WireProtocol::SystemOne => systemone::send(http, data, images).await,
+                WireProtocol::ThoxMind => thoxmind::send(http, data, images).await,
                 WireProtocol::OpenAiDecisions => decisions::send(http, data, images).await,
                 WireProtocol::OllamaChat => ollama::send(http, prompt(data), images).await,
                 wire => openai::send(http, wire, prompt(data), images).await,
@@ -410,6 +424,9 @@ impl Decider for Remote {
             let reply = backend.request(&ctx, data, vec![]).await?;
             if backend.typed() {
                 let command = backend.probability(&reply, "command")?;
+                if !backend.cleared(&reply, "command") {
+                    return Ok(AddressabilityVerdict::Uncertain);
+                }
                 return Ok(if command >= HIGH {
                     AddressabilityVerdict::Command
                 } else if command <= LOW {
@@ -439,7 +456,7 @@ impl Decider for Remote {
             }
             let data =
                 json!({"mode":"verify_frames","expected_effect":effect,"stop_condition":stop});
-            if !backend.http.accepts_decision_images() {
+            if !backend.sees() {
                 return Err(ModelError::Config(
                     "Text-only decision route cannot verify frames".into(),
                 ));
@@ -454,7 +471,7 @@ impl Decider for Remote {
     fn assess_condition(&self, ctx: Ctx, input: ConditionInput) -> Decision<ConditionVerdict> {
         let backend = self.clone();
         Box::pin(async move {
-            if !backend.http.accepts_decision_images() {
+            if !backend.sees() {
                 return Ok(ConditionVerdict::Uncertain {
                     reason: "Text-only decision route".into(),
                 });
@@ -496,6 +513,12 @@ impl Decider for Remote {
     fn risk_escalation(&self, ctx: Ctx, input: RiskInput) -> Decision<RiskEscalation> {
         let backend = self.clone();
         Box::pin(async move {
+            // Coordinates give a text engine nothing to judge, and it is never
+            // shown the frame. Without words there is no second opinion, so
+            // the deterministic verdict that got the action here stands.
+            if backend.wire == WireProtocol::ThoxMind && !worded(&input.update) {
+                return Ok(RiskEscalation::Allow);
+            }
             let summary = serde_json::to_string(&input.update)
                 .map_err(|_| ModelError::Config("Invalid action".into()))?;
             if !valid(&summary, 4000) {
@@ -504,14 +527,13 @@ impl Decider for Remote {
             let data = json!({"mode":"risk_escalation","summary":summary});
             // The local rule already considered the optional screenshot. A text-only
             // secondary check evaluates the action summary alone.
-            let frame = input
-                .frame
-                .filter(|_| backend.http.accepts_decision_images());
+            let frame = input.frame.filter(|_| backend.sees());
             let reply = backend
                 .request(&ctx, data, frame.into_iter().collect())
                 .await?;
             let allow = if backend.typed() {
-                backend.probability(&reply, "review")? <= LOW
+                // A gate that did not pass keeps the action under review.
+                backend.probability(&reply, "review")? <= LOW && backend.cleared(&reply, "review")
             } else {
                 reply["verdict"] == "allow"
             };
@@ -534,13 +556,16 @@ impl Decider for Remote {
                 return Ok(RerankVerdict::Uncertain);
             }
             let data = json!({"mode":"rerank","query":input.query,"candidates":input.candidates});
-            if input.frame.is_some() && !backend.http.accepts_decision_images() {
+            if input.frame.is_some() && !backend.sees() {
                 return Ok(RerankVerdict::Uncertain);
             }
             let reply = backend
                 .request(&ctx, data, input.frame.into_iter().collect())
                 .await?;
             if backend.typed() {
+                if !backend.cleared(&reply, "candidate") {
+                    return Ok(RerankVerdict::Uncertain);
+                }
                 return Ok(selection(&reply["answers"]["candidate"], count));
             }
             Ok(match (reply["verdict"].as_str(), reply["index"].as_u64()) {
@@ -552,6 +577,26 @@ impl Decider for Remote {
                 _ => RerankVerdict::Uncertain,
             })
         })
+    }
+}
+
+/// Whether an action carries text a text-only engine can read: typed text,
+/// key chords, labelled targets, semantic actions and action blocks.
+fn worded(update: &Update) -> bool {
+    use crate::control::Action;
+    let labelled = |target: &super::Target| matches!(target, super::Target::Query(_));
+    match update {
+        Update::Ready(action) => match action {
+            Action::Text(_) | Action::Key { .. } | Action::Label { .. } => true,
+            Action::Move { target }
+            | Action::Click { target, .. }
+            | Action::Scroll { target, .. } => labelled(target),
+            Action::Drag { from, to } => labelled(from) || labelled(to),
+            Action::Inspect { target } => target.as_ref().is_some_and(labelled),
+            _ => false,
+        },
+        Update::SemanticAction { .. } | Update::Block(_) => true,
+        _ => false,
     }
 }
 
