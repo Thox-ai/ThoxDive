@@ -41,4 +41,4 @@ The default THOX profile sets `execution_mode = "step_confirm"`: every action wa
 
 ## Honest status
 
-Verified: the preset compiles (`cargo check`) and both THOX configs parse against the upstream v1 config schema. Not yet verified: a live screenshot-to-click DeskDive task completed by a THOX model. Model fit above rests on Ollama capability tags and THOX eval cards, not on a DeskDive task-completion benchmark.
+Verified 2026-12-22: `cargo check` clean; full test suite passes except one `host_suite` test that needs a live GUI display and fails identically on pristine upstream in a headless SSH session; both THOX configs parse and resolve through the built binary (`config show`); release binary `deskdive 0.4.2` (macOS Apple Silicon) ships in fork release v0.4.2-thox.1. Not yet verified: a live screenshot-to-click DeskDive task completed by a THOX model. Model fit above rests on Ollama capability tags and THOX eval cards, not on a DeskDive task-completion benchmark.
