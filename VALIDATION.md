@@ -24,7 +24,7 @@ All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust
 | V6 | `deskdive --config deskdive.thox.toml config show --json` with the built binary | Run | Preset resolves: `vision: false`, brain `thox`, `step_confirm` |
 | V7 | `bash scripts/thox/xvfb-session-check.sh`: one real `deskdive run` on an empty virtual X11 display against the scripted stand-in | Stand-in | Pass: 2 model requests, no pixels, 4 tools offered, `key` reported `executed`, request bodies 3070 and 3446 bytes |
 | V8 | Full suite, `cargo test --locked --no-fail-fast`, final source tree | Run | 1,500 passed, 2 failed, 6 ignored across 71 test binaries. Both failures also fail on untouched upstream here. See "Full suite" below. |
-| V9 | Fresh clone of the pushed repository, quick start Part 1 run as written | Run | Recorded after the push: see the work log in docs/DEVELOPMENT.md |
+| V9 | Fresh clone of the pushed repository at `fa1b8f0`, quick start Parts 1 and 2 run as written (harness ports changed to avoid services already running) | Run | Pass: build, 9 and 10 tests, preset resolves, session check passes, harness smoke run 2 of 2 |
 
 ## Live sessions with ThoxQwen3.8-2B-Reason
 
@@ -41,7 +41,7 @@ Setup: Ollama 0.40.25, `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` (Q8_0, context 32
 | L5 | `step_confirm` card | Live | With the shipped preset the model proposed typing a note and the Confirm card appeared: "Type (21 chars)", the text, Cancel, Confirm, and a countdown that cancelled it. Nobody clicked it. Screenshot in `docs/previews/confirm-card.png`. |
 | L6 | Scored task set, final build, 2 runs per task | Live | **3 of 10 passed.** Table below. |
 | L7 | Same task set on the build before the address repair | Live | 1 of 10 passed. 49 `open_url` calls failed only because the address had no scheme. |
-| L8 | Harness smoke run from the repository copy, final build | Live | 2 of 2 passed (type a note, go to an address). Not part of the scored set. |
+| L8 | Harness smoke runs from the repository copy, final build, two separate times | Live | 2 of 2 passed each time (type a note, go to an address). Not part of the scored set. |
 
 Scored set, final build. Each run is scored from the browser's own state, not from what the agent said.
 
