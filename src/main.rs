@@ -909,6 +909,8 @@ async fn execute(mut cli: Cli) -> Result<(), Error> {
     }
     if let Some(Command::Doctor { auth, all_routes }) = cli.command {
         let app = cli_app_config(&cli)?;
+        #[cfg(target_os = "linux")]
+        deskdive::desktop::X11Desktop::set_remote_viewer_input(app.control.x11_remote_viewer);
         let hud = cli.hud_options(&app);
         return doctor::run(&app, all_routes, auth, cli.json, hud).await;
     }
@@ -1030,6 +1032,9 @@ async fn execute(mut cli: Cli) -> Result<(), Error> {
         }
     }
     let app = cli_app_config(&cli)?;
+    // Before any X11 device query: the event stream and the HUD read it.
+    #[cfg(target_os = "linux")]
+    deskdive::desktop::X11Desktop::set_remote_viewer_input(app.control.x11_remote_viewer);
     let command = cli.command.take().ok_or("Missing command")?;
     let observe_only = matches!(command, Command::Bench { gui: false, .. });
     let attached = if observe_only {
