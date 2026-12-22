@@ -434,7 +434,7 @@ impl<C: Codec> Client<C> {
         let prior_len = prior.len();
         let mut recovery = Recovery::default();
         let (calls, updates, finish_rule, text) = loop {
-            let reply = match self
+            let mut reply = match self
                 .complete(
                     ctx,
                     &history.epoch,
@@ -465,6 +465,9 @@ impl<C: Codec> Client<C> {
                 return Err(invalid_response());
             }
             turn.extend(reply.items);
+            if config.text_only() {
+                reply.calls.iter_mut().for_each(sight::normalize);
+            }
             // A model can name a tool it was never offered. Without pixels a
             // pointer action would land blind, so refuse the batch and let the
             // model correct itself within the usual retry budget.

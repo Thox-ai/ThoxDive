@@ -43,7 +43,7 @@ import json, sys
 
 requests = [json.loads(line) for line in open(sys.argv[1])]
 transcript = open(sys.argv[2]).read()
-tools = ["key", "semantic_action", "stop", "text", "wait"]
+tools = ["key", "semantic_action", "text", "wait"]
 
 assert len(requests) == 2, f"expected 2 model requests, saw {len(requests)}"
 for index, request in enumerate(requests, 1):
@@ -64,5 +64,5 @@ assert second[-1]["role"] == "user" and "Screen state" in second[-1]["content"]
 assert "event=finished" in transcript, "session did not finish"
 
 sizes = ", ".join(str(len(json.dumps(r["body"]))) for r in requests)
-print(f"PASS  2 requests, no pixels, 5 tools, key executed, request bytes: {sizes}")
+print(f"PASS  2 requests, no pixels, 4 tools, key executed, request bytes: {sizes}")
 PY
