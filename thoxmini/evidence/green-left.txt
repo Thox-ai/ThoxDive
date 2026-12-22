@@ -1,0 +1,5 @@
+Expected green Save on the left
+Inspect the text for accuracy. A transport pass only proves delivery.
+Passed preview, crop, consent, TLS and reply rendering.
+Model qwen3-vl:2b Image 716 408 Reply 'The button that keeps the note is the "Save" button, which is green and positioned on the left side of the screen.'
+Passed simulated launch, disconnect and discard.

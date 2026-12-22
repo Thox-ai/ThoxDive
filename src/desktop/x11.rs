@@ -279,12 +279,31 @@ pub struct X11Desktop {
     screen: usize,
     capture: Arc<Mutex<capture::Capture>>,
     capabilities: Capabilities,
+    // THOX.ai: bound native allocations independently of the resized viewport.
+    single_display_limit: Option<u64>,
 }
 
 impl X11Desktop {
     pub fn new() -> Result<Self, DesktopError> {
+        Self::connect(None)
+    }
+
+    /// THOX.ai: admit a single X11 display within the device's frame budget.
+    pub fn single_display(max_pixels: u64) -> Result<Self, DesktopError> {
+        Self::connect(Some(max_pixels))
+    }
+
+    fn connect(single_display_limit: Option<u64>) -> Result<Self, DesktopError> {
         let (conn, screen) =
             x11rb::connect(None).map_err(|e| DesktopError::Unavailable(e.to_string()))?;
+        let root = &conn.setup().roots[screen];
+        if single_display_limit.is_some_and(|limit| {
+            u64::from(root.width_in_pixels) * u64::from(root.height_in_pixels) > limit
+        }) {
+            return Err(DesktopError::Unavailable(
+                "X11 root exceeds frame budget".into(),
+            ));
+        }
         let conn = Arc::new(conn);
         let root = conn.setup().roots[screen].root;
         let capture = capture::Capture::new(&conn, screen).map_err(backend)?;
@@ -309,7 +328,28 @@ impl X11Desktop {
             screen,
             capture: Arc::new(Mutex::new(capture)),
             capabilities,
+            single_display_limit,
         })
+    }
+
+    /// THOX.ai: inspect geometry without reading any pixels.
+    pub fn single_display_bounds(&self) -> Result<Rect, DesktopError> {
+        let displays = self.displays().map_err(backend)?;
+        let [monitor] = displays.as_slice() else {
+            return Err(DesktopError::Unavailable(
+                "Select a single X11 display".into(),
+            ));
+        };
+        let bounds = monitor.bounds;
+        if self
+            .single_display_limit
+            .is_some_and(|limit| u64::from(bounds.width) * u64::from(bounds.height) > limit)
+        {
+            return Err(DesktopError::Unavailable(
+                "X11 display exceeds frame budget".into(),
+            ));
+        }
+        Ok(bounds)
     }
 
     /// Reports the effective transport, including fallback after an SHM failure.
@@ -647,6 +687,10 @@ impl Driver for X11Desktop {
         self.displays().map_err(backend)
     }
     fn capture(&self, bounds: Rect) -> Result<RgbaImage, DesktopError> {
+        // THOX.ai: recheck the actual request before allocating on a resized desktop.
+        if self.single_display_limit.is_some() && bounds != self.single_display_bounds()? {
+            return Err(DesktopError::Unavailable("X11 display changed".into()));
+        }
         self.capture
             .lock()
             .unwrap()

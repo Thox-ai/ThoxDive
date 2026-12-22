@@ -1,0 +1,3 @@
+Passed preview, crop, consent, TLS and reply rendering.
+Model qwen3-vl:2b Image 716 408 Reply 'The button that keeps the note is the "Save" button, which is blue and positioned on the right side of the screen.'
+Passed simulated launch, disconnect and discard.

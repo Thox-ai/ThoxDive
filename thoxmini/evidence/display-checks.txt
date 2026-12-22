@@ -1,0 +1,9 @@
+1280x800
+{"automation":false,"backend":"x11","capture":false,"height":800,"inference":false,"width":1280}
+1024 640 jpeg_bytes 18548 qemu_maxrss_kib 36012
+1920x1080
+{"automation":false,"backend":"x11","capture":false,"height":1080,"inference":false,"width":1920}
+1024 576 jpeg_bytes 16756 qemu_maxrss_kib 44332
+2560x1440
+Use one local X11 display at 1920 × 1080 or below.
+oversize refused
