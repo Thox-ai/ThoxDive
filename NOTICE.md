@@ -44,6 +44,7 @@ tag).
 | `src/main.rs` | Applies the setting before any X11 device query |
 | `src/doctor.rs` | One diagnostic row, shown only on displays that have viewer devices |
 | `docs/configuration.md`, `deskdive.example.toml` | Document the setting |
+| `.github/workflows/*.yml` | Moved, unchanged, to `.github/upstream-workflows/` so they do not run on this fork |
 
 New files, all by Thox.ai LLC: `thox/`, `tests/thox_remote_viewer_suite.rs`,
 `.github/README.md`, `NOTICE.md`, `.agents/HANDOFF.md`, and under `docs/`:
