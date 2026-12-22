@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: text-only Brain support. See NOTICE.md.
 //! Versioned provider settings. Runtime v0.3 routing remains in `models`.
 
 use crate::{
@@ -277,6 +278,11 @@ pub struct ProviderConfig {
     pub reasoning_effort: Option<String>,
     pub vision_max_edge: Option<u32>,
     pub vision_detail: Option<String>,
+    /// `false` marks a text-only model. The Brain then receives a text screen
+    /// state instead of screenshots and is limited to keyboard and semantic
+    /// tools. Unset or `true` keeps the default screenshot flow.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub vision: Option<bool>,
     pub cache: Option<ProviderCacheConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,

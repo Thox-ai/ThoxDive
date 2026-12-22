@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: text-only Brain support. See NOTICE.md.
 //! Provider clients speak the same streaming event contract to control.
 pub(crate) mod anthropic;
 pub(crate) mod chat;
@@ -11,6 +12,7 @@ pub(crate) mod ollama;
 pub(crate) mod openai_compat;
 pub(crate) mod qwen_omni_realtime;
 pub(crate) mod responses;
+pub(super) mod sight;
 pub(super) mod tools;
 pub(super) mod trace;
 pub(super) mod transport;
@@ -107,6 +109,13 @@ pub(crate) fn no_brain_selected() -> ModelError {
     ModelError::Unavailable("No brain selected. Choose a profile with --config.".into())
 }
 
+/// `vision = false` only works where the adapter can carry a text screen state.
+pub(in crate::models) fn text_only_unsupported() -> ModelError {
+    ModelError::Config(
+        "vision = false needs an ollama, openai-compat or deepseek-chat brain".into(),
+    )
+}
+
 pub(crate) fn is_disabled(brain: &Arc<dyn Brain>) -> bool {
     Arc::ptr_eq(brain, &DISABLED)
 }
@@ -145,6 +154,12 @@ pub fn build_with_vision(
 ) -> Result<Arc<dyn Brain>, ModelError> {
     if profile.adapter == "disabled" {
         return Ok(Arc::clone(&DISABLED));
+    }
+    // Realtime brains stream frames on their own socket and have no text
+    // screen channel. HTTP adapters are checked when the client is created.
+    if !vision.enabled && matches!(profile.adapter.as_str(), "qwen-omni-realtime" | "gemini-live")
+    {
+        return Err(text_only_unsupported());
     }
     if profile.adapter == "qwen-omni-realtime" {
         return qwen_omni_realtime::build(profile, api_key, motor);

@@ -1,8 +1,9 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: text-only Brain support. See NOTICE.md.
 //! Message, tool and image formats for Chat, Messages and Ollama.
 use super::{
     ModelError, ProfileConfig, anthropic, deepseek,
     history::HttpEpoch,
-    media, ollama, openai_compat, trace,
+    media, ollama, openai_compat, sight, trace,
     transport::{AttemptError, Transport, disable_thinking, invalid_response},
 };
 use crate::models::exchange::bounded::{Assistant, Client, Codec, Settings};
@@ -184,6 +185,29 @@ impl Codec for Protocol {
         Ok(())
     }
 
+    // Anthropic keeps its system text outside the message list and is a
+    // hosted vision model, so the text-only path covers the other chat wires.
+    fn text_scene(&self) -> bool {
+        !matches!(self, Self::Anthropic { .. })
+    }
+
+    fn attach_scene(&self, turn: &mut Vec<Value>, text: String) -> Result<(), ModelError> {
+        if !self.text_scene() {
+            return Err(super::text_only_unsupported());
+        }
+        let last = turn.last_mut().ok_or_else(invalid_response)?;
+        // A user message can carry the state inline. A tool result cannot:
+        // the chat formats permit only the tool's own output there.
+        if last["role"] == "user"
+            && let Some(content) = last["content"].as_str()
+        {
+            last["content"] = json!(format!("{content}\n\n{text}"));
+        } else {
+            turn.push(json!({"role":"user","content":text}));
+        }
+        Ok(())
+    }
+
     fn prune_images(&self, messages: &mut [Value]) {
         const OMITTED: &str = "[prior screenshot omitted]";
         for message in messages {
@@ -241,6 +265,14 @@ impl Codec for Protocol {
                 .unwrap()
                 .insert(0, json!({"role":"user","content":epoch.prefix}));
         }
+        // The screenshot flow needs no system text: its tool descriptions
+        // carry the guidance. A text-only Brain must be told it is blind.
+        if cfg.text_only() && self.text_scene() {
+            payload["messages"].as_array_mut().unwrap().insert(
+                0,
+                json!({"role":"system","content":sight::instructions(epoch.mode())}),
+            );
+        }
         let path = match self {
             Self::Anthropic { thinking_budget } => {
                 return anthropic::request(
@@ -279,10 +311,14 @@ impl Codec for Protocol {
                 "/chat/completions"
             }
         };
-        payload["tools"] = declarations
-            .into_iter()
-            .map(|f| json!({"type":"function","function":f}))
-            .collect();
+        // A text-only Brain in Guide mode has no tools left to offer. Strict
+        // OpenAI-compatible servers reject an empty list, so omit the field.
+        if !declarations.is_empty() {
+            payload["tools"] = declarations
+                .into_iter()
+                .map(|f| json!({"type":"function","function":f}))
+                .collect();
+        }
         cfg.transport.post(path).json(&payload)
     }
 

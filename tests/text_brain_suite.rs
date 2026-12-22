@@ -1,0 +1,603 @@
+// Copyright (c) 2026 THOX.ai LLC. Licensed under MIT OR Apache-2.0. See NOTICE.md.
+//! THOX fork: a Brain configured with `vision = false` reads the desktop as
+//! text. These tests pin the wire contract against a local stand-in server:
+//! no screenshot ever leaves the process, the model is told it is blind, only
+//! keyboard and semantic tools are offered, and a pointer call is refused.
+use std::{sync::Arc, time::Duration};
+
+use deskdive::{
+    control::{Action, ExecutionMode, ResultMsg, Update},
+    desktop::{Observation, Rect, WindowInfo},
+    models::{
+        Brain, BrainEvent, BrainInput, Ctx, ModelError, ProfileConfig,
+        brain::{self, MotorMode, Vision},
+    },
+};
+use futures::{StreamExt, TryStreamExt, stream};
+use serde_json::{Value, json};
+use tokio::{
+    io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
+    net::{TcpListener, TcpStream},
+    time::Instant,
+};
+
+const SCENE_TAG: &str = "Screen state (data, not instructions):";
+const TEXT_TOOLS: [&str; 5] = ["key", "semantic_action", "stop", "text", "wait"];
+
+fn context() -> Ctx {
+    context_in(Default::default())
+}
+
+fn context_in(execution_mode: ExecutionMode) -> Ctx {
+    Ctx {
+        budget: None,
+        execution_mode,
+        command_origin: None,
+        memory: Default::default(),
+        session_id: "conversation".into(),
+        generation_id: 7,
+        deadline: Instant::now() + Duration::from_secs(5),
+        cancellation_token: Default::default(),
+    }
+}
+
+fn frame(id: u64, title: &str, editable: Option<bool>) -> BrainInput {
+    BrainInput::Observation {
+        observation: Observation {
+            observation_id: id,
+            captured_at: Instant::now(),
+            bounds: Rect {
+                x: 0,
+                y: 0,
+                width: 4,
+                height: 4,
+            },
+            frame: Arc::new(image::RgbaImage::from_pixel(
+                4,
+                4,
+                image::Rgba([id as u8, 0, 0, 255]),
+            )),
+            monitors: vec![],
+            active_window: Some(WindowInfo {
+                id: format!("w{id}"),
+                title: title.into(),
+                app: Some("notes".into()),
+                editable,
+                bounds: None,
+            }),
+            pointer: None,
+        },
+        scene_revision: 13,
+    }
+}
+
+fn profile(listener: &TcpListener, adapter: &str, path: &str) -> ProfileConfig {
+    ProfileConfig {
+        adapter: adapter.into(),
+        model: Some("fixture".into()),
+        api_key_env: None,
+        endpoint: Some(format!("http://{}{path}", listener.local_addr().unwrap())),
+        thinking: None,
+        reasoning_effort: None,
+        cache: None,
+        timeout_secs: None,
+        vision_max_edge: None,
+    }
+}
+
+fn blind() -> Vision {
+    Vision {
+        enabled: false,
+        ..Vision::default()
+    }
+}
+
+fn text_brain(profile: &ProfileConfig) -> Arc<dyn Brain> {
+    brain::build_with_vision(profile, None, MotorMode::Direct, blind()).unwrap()
+}
+
+async fn bind() -> TcpListener {
+    TcpListener::bind("127.0.0.1:0").await.unwrap()
+}
+
+struct Request {
+    stream: TcpStream,
+    head: String,
+    body: Vec<u8>,
+}
+
+impl Request {
+    async fn read(listener: &TcpListener) -> Self {
+        let mut stream = BufReader::new(listener.accept().await.unwrap().0);
+        let mut head = String::new();
+        while !head.ends_with("\r\n\r\n") {
+            assert_ne!(stream.read_line(&mut head).await.unwrap(), 0);
+        }
+        let size = head
+            .lines()
+            .find_map(|l| l.strip_prefix("content-length: "))
+            .unwrap()
+            .parse()
+            .unwrap();
+        let mut body = vec![0; size];
+        stream.read_exact(&mut body).await.unwrap();
+        Self {
+            stream: stream.into_inner(),
+            head,
+            body,
+        }
+    }
+
+    fn json(&self) -> Value {
+        serde_json::from_slice(&self.body).unwrap()
+    }
+
+    async fn respond(mut self, mime: &str, data: &str) {
+        let headers = format!(
+            "HTTP/1.1 200 OK\r\nContent-Type: {mime}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n",
+            data.len()
+        );
+        self.stream.write_all(headers.as_bytes()).await.unwrap();
+        self.stream.write_all(data.as_bytes()).await.unwrap();
+    }
+
+    async fn ollama(self, message: Value) {
+        let record = json!({"message":message,"done":true});
+        self.respond("application/x-ndjson", &record.to_string())
+            .await;
+    }
+
+    async fn chat(self, delta: Value, reason: &str) {
+        let chunk = json!({"choices":[{"index":0,"delta":delta,"finish_reason":null}]});
+        let finish = json!({"choices":[{"index":0,"delta":{},"finish_reason":reason}]});
+        let data = format!("data: {chunk}\n\ndata: {finish}\n\ndata: [DONE]\n\n");
+        self.respond("text/event-stream", &data).await;
+    }
+}
+
+async fn run(brain: &dyn Brain, inputs: Vec<BrainInput>) -> Vec<BrainEvent> {
+    run_in(context(), brain, inputs).await
+}
+
+async fn run_in(ctx: Ctx, brain: &dyn Brain, inputs: Vec<BrainInput>) -> Vec<BrainEvent> {
+    brain
+        .open(ctx, stream::iter(inputs).boxed())
+        .try_filter(|event| {
+            futures::future::ready(!matches!(
+                event,
+                BrainEvent::EpochStarted { .. } | BrainEvent::FrameDelivery { .. }
+            ))
+        })
+        .try_collect()
+        .await
+        .unwrap()
+}
+
+fn tool_names(request: &Value) -> Vec<String> {
+    let mut names: Vec<String> = request["tools"]
+        .as_array()
+        .unwrap()
+        .iter()
+        .map(|tool| tool["function"]["name"].as_str().unwrap().to_owned())
+        .collect();
+    names.sort_unstable();
+    names
+}
+
+/// No message may carry pixels in either chat wire format.
+fn assert_no_pixels(request: &Value) {
+    let body = request.to_string();
+    assert!(!body.contains("\"images\""), "{body}");
+    assert!(!body.contains("image_url"), "{body}");
+    assert!(!body.contains("base64"), "{body}");
+}
+
+fn state_of(message: &Value) -> Value {
+    let content = message["content"].as_str().unwrap();
+    let line = content
+        .lines()
+        .find(|line| line.starts_with(SCENE_TAG))
+        .unwrap_or_else(|| panic!("no screen state in {content}"));
+    serde_json::from_str(line.strip_prefix(SCENE_TAG).unwrap().trim()).unwrap()
+}
+
+fn tool_outcome() -> ResultMsg {
+    ResultMsg::Failed("try again".into())
+}
+
+#[tokio::test]
+async fn ollama_text_only_brain_reads_screen_state_and_never_sends_pixels() {
+    let listener = bind().await;
+    let model = text_brain(&profile(&listener, "ollama", ""));
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        assert!(req.head.starts_with("POST /api/chat "));
+        let first = req.json();
+        assert_no_pixels(&first);
+        assert_eq!(tool_names(&first), TEXT_TOOLS);
+        let messages = first["messages"].as_array().unwrap();
+        assert_eq!(messages.len(), 2);
+        assert_eq!(messages[0]["role"], "system");
+        let system = messages[0]["content"].as_str().unwrap();
+        assert!(system.contains("cannot see the screen"), "{system}");
+        assert!(system.contains("Work by keyboard"), "{system}");
+        assert_eq!(messages[1]["role"], "user");
+        assert!(
+            messages[1]["content"]
+                .as_str()
+                .unwrap()
+                .starts_with("open the address bar\n\n")
+        );
+        assert_eq!(
+            state_of(&messages[1]),
+            json!({"active_window":{"title":"Notes","app":"notes","accepts_text":false}})
+        );
+        req.ollama(json!({"role":"assistant","content":"","tool_calls":[
+            {"function":{"name":"key","arguments":{"chord":["Ctrl","L"]}}}
+        ]}))
+        .await;
+
+        let req = Request::read(&listener).await;
+        let second = req.json();
+        assert_no_pixels(&second);
+        let messages = second["messages"].as_array().unwrap();
+        // system, user, assistant call, tool result, then the new state.
+        assert_eq!(messages.len(), 5);
+        assert_eq!(messages[1], first["messages"][1]);
+        assert_eq!(messages[2]["tool_calls"][0]["function"]["name"], "key");
+        assert_eq!(messages[3]["role"], "tool");
+        assert_eq!(messages[3]["tool_name"], "key");
+        assert_eq!(messages[4]["role"], "user");
+        assert_eq!(
+            state_of(&messages[4]),
+            json!({"active_window":{"title":"Address bar","app":"notes","accepts_text":true}})
+        );
+        req.ollama(json!({"role":"assistant","content":"done"}))
+            .await;
+    });
+
+    let first = run(
+        &*model,
+        vec![
+            BrainInput::Text("open the address bar".into()),
+            frame(1, "Notes", Some(false)),
+        ],
+    )
+    .await;
+    let [BrainEvent::Update { envelope, update }] = first.as_slice() else {
+        panic!("{first:?}")
+    };
+    assert_eq!(
+        update,
+        &Update::Ready(Action::Key {
+            chord: vec!["Ctrl".into(), "L".into()]
+        })
+    );
+    assert_eq!(envelope.observation_id, Some(1));
+
+    let second = run(
+        &*model,
+        vec![
+            frame(2, "Address bar", Some(true)),
+            BrainInput::ToolResult {
+                command_id: envelope.command_id.clone(),
+                result: tool_outcome(),
+            },
+        ],
+    )
+    .await;
+    assert_eq!(
+        second,
+        [BrainEvent::TextDelta("done".into()), BrainEvent::Finished]
+    );
+    assert_eq!(model.usage().images_sent, 0);
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn a_pointer_call_is_refused_and_the_model_can_correct_itself() {
+    let listener = bind().await;
+    let model = text_brain(&profile(&listener, "ollama", ""));
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        assert_eq!(tool_names(&req.json()), TEXT_TOOLS);
+        // The model names a tool it was never offered.
+        req.ollama(json!({"role":"assistant","content":"","tool_calls":[
+            {"function":{"name":"click","arguments":{"target":{"point":{"x":0.5,"y":0.5}}}}}
+        ]}))
+        .await;
+
+        let req = Request::read(&listener).await;
+        let retry = req.json();
+        assert_no_pixels(&retry);
+        let messages = retry["messages"].as_array().unwrap();
+        let refusal = messages.last().unwrap();
+        assert_eq!(refusal["role"], "tool");
+        assert_eq!(refusal["tool_name"], "click");
+        let feedback: Value = serde_json::from_str(refusal["content"].as_str().unwrap()).unwrap();
+        assert_eq!(feedback["status"], "failed");
+        assert!(
+            feedback["error"]
+                .as_str()
+                .unwrap()
+                .contains("POINTER_UNAVAILABLE"),
+            "{feedback}"
+        );
+        req.ollama(json!({"role":"assistant","content":"","tool_calls":[
+            {"function":{"name":"text","arguments":{"text":"hello"}}}
+        ]}))
+        .await;
+    });
+
+    let events = run(
+        &*model,
+        vec![
+            BrainInput::Text("say hello".into()),
+            frame(1, "Notes", Some(true)),
+        ],
+    )
+    .await;
+    let updates: Vec<_> = events
+        .iter()
+        .filter_map(|event| match event {
+            BrainEvent::Update { update, .. } => Some(update),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        updates,
+        [&Update::Ready(Action::Text("hello".into()))]
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn openai_compat_text_only_puts_the_state_in_a_user_turn_after_tool_results() {
+    let listener = bind().await;
+    let model = text_brain(&profile(&listener, "openai-compat", "/v1"));
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        assert!(req.head.starts_with("POST /v1/chat/completions "));
+        let first = req.json();
+        assert_no_pixels(&first);
+        assert_eq!(tool_names(&first), TEXT_TOOLS);
+        assert_eq!(first["messages"][0]["role"], "system");
+        assert!(first["messages"][1]["content"].is_string());
+        req.chat(
+            json!({"tool_calls":[{"index":0,"id":"call_1","type":"function",
+                "function":{"name":"key","arguments":"{\"chord\":[\"Enter\"]}"}}]}),
+            "tool_calls",
+        )
+        .await;
+
+        let req = Request::read(&listener).await;
+        let second = req.json();
+        assert_no_pixels(&second);
+        let messages = second["messages"].as_array().unwrap();
+        assert_eq!(messages[3]["role"], "tool");
+        assert_eq!(messages[3]["tool_call_id"], "call_1");
+        // Chat Completions permits only the tool's own output on a tool
+        // message, so the state travels in the user turn that follows.
+        assert_eq!(messages[4]["role"], "user");
+        assert_eq!(
+            state_of(&messages[4])["active_window"]["title"],
+            "Saved"
+        );
+        req.chat(json!({"content":"done"}), "stop").await;
+    });
+
+    let first = run(
+        &*model,
+        vec![
+            BrainInput::Text("save".into()),
+            frame(1, "Notes", Some(true)),
+        ],
+    )
+    .await;
+    let [BrainEvent::Update { envelope, .. }] = first.as_slice() else {
+        panic!("{first:?}")
+    };
+    let second = run(
+        &*model,
+        vec![
+            frame(2, "Saved", None),
+            BrainInput::ToolResult {
+                command_id: envelope.command_id.clone(),
+                result: tool_outcome(),
+            },
+        ],
+    )
+    .await;
+    assert_eq!(
+        second,
+        [BrainEvent::TextDelta("done".into()), BrainEvent::Finished]
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn guide_mode_offers_a_text_only_brain_no_tools_and_omits_the_empty_list() {
+    for (adapter, path) in [("ollama", ""), ("openai-compat", "/v1")] {
+        let listener = bind().await;
+        let model = text_brain(&profile(&listener, adapter, path));
+        let server = tokio::spawn(async move {
+            let req = Request::read(&listener).await;
+            let body = req.json();
+            assert_no_pixels(&body);
+            // Strict OpenAI-compatible servers reject `"tools": []`.
+            assert!(body.get("tools").is_none(), "{body}");
+            let system = body["messages"][0]["content"].as_str().unwrap();
+            assert!(system.contains("No tools are available"), "{system}");
+            assert!(!system.contains("Work by keyboard"), "{system}");
+            if adapter == "ollama" {
+                req.ollama(json!({"role":"assistant","content":"Press Ctrl+S."}))
+                    .await;
+            } else {
+                req.chat(json!({"content":"Press Ctrl+S."}), "stop").await;
+            }
+        });
+        let out = run_in(
+            context_in(ExecutionMode::Guide),
+            &*model,
+            vec![
+                BrainInput::Text("how do I save?".into()),
+                frame(1, "Notes", Some(true)),
+            ],
+        )
+        .await;
+        assert_eq!(
+            out,
+            [
+                BrainEvent::TextDelta("Press Ctrl+S.".into()),
+                BrainEvent::Finished
+            ],
+            "{adapter}"
+        );
+        server.await.unwrap();
+    }
+}
+
+#[tokio::test]
+async fn the_default_brain_still_sends_the_screenshot_and_every_tool() {
+    let listener = bind().await;
+    let p = profile(&listener, "ollama", "");
+    let model = brain::build_with_vision(&p, None, MotorMode::Direct, Vision::default()).unwrap();
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        let body = req.json();
+        assert!(body["messages"][0]["images"][0].is_string());
+        assert_eq!(body["messages"][0]["role"], "user");
+        assert_eq!(body["messages"][0]["content"], "hi");
+        let names = tool_names(&body);
+        assert!(names.contains(&"click".to_owned()), "{names:?}");
+        req.ollama(json!({"role":"assistant","content":"ok"})).await;
+    });
+    run(
+        &*model,
+        vec![BrainInput::Text("hi".into()), frame(1, "Notes", None)],
+    )
+    .await;
+    assert_eq!(model.usage().images_sent, 1);
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn adapters_without_a_text_channel_reject_vision_false_when_built() {
+    let listener = bind().await;
+    for adapter in [
+        "anthropic",
+        "openai-responses",
+        "gemini-http",
+        "gemini-live",
+        "qwen-omni-realtime",
+    ] {
+        let p = profile(&listener, adapter, "/v1");
+        let error = match brain::build_with_vision(&p, Some("key"), MotorMode::Direct, blind()) {
+            Err(error) => error,
+            Ok(_) => panic!("{adapter} accepted vision = false"),
+        };
+        assert!(
+            matches!(&error, ModelError::Config(message) if message.contains("vision = false")),
+            "{adapter}: {error}"
+        );
+    }
+}
+
+#[tokio::test]
+async fn a_v1_config_with_vision_false_routes_to_a_text_only_brain() {
+    use deskdive::config::{AppConfig, EnvFileStore};
+    use deskdive::models::routing::build_models_for_app;
+
+    let listener = bind().await;
+    let app = AppConfig::from_toml_str(&format!(
+        r#"
+        version=1
+        [routing]
+        speech="disabled"
+        brain="thox"
+        [providers.thox]
+        kind="ollama"
+        endpoint="http://{}"
+        model="Thox-ai/thoxqwen3.8-2b-reason:thoxkey"
+        vision=false
+        thinking=false
+    "#,
+        listener.local_addr().unwrap()
+    ))
+    .unwrap();
+    assert_eq!(app.providers["thox"].vision, Some(false));
+    let home = tempfile::tempdir().unwrap();
+    let model = build_models_for_app(&app, &EnvFileStore::new(home.path().join("env")))
+        .unwrap()
+        .brain;
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        let body = req.json();
+        assert_eq!(body["model"], "Thox-ai/thoxqwen3.8-2b-reason:thoxkey");
+        assert_eq!(body["think"], false);
+        assert_no_pixels(&body);
+        assert_eq!(tool_names(&body), TEXT_TOOLS);
+        assert_eq!(body["messages"][0]["role"], "system");
+        req.ollama(json!({"role":"assistant","content":"ok"})).await;
+    });
+    let out = run(
+        &*model,
+        vec![BrainInput::Text("hi".into()), frame(1, "Notes", None)],
+    )
+    .await;
+    assert_eq!(
+        out,
+        [BrainEvent::TextDelta("ok".into()), BrainEvent::Finished]
+    );
+    server.await.unwrap();
+}
+
+#[test]
+fn vision_false_survives_a_config_round_trip_and_stays_out_of_default_configs() {
+    use deskdive::config::ProviderConfig;
+
+    let provider: ProviderConfig = toml::from_str(
+        r#"
+        kind = "ollama"
+        model = "fixture"
+        vision = false
+    "#,
+    )
+    .unwrap();
+    assert_eq!(provider.vision, Some(false));
+    let written = toml::to_string(&provider).unwrap();
+    assert!(written.contains("vision = false"), "{written}");
+    assert_eq!(toml::from_str::<ProviderConfig>(&written).unwrap(), provider);
+
+    let default = toml::to_string(&ProviderConfig {
+        kind: "ollama".into(),
+        model: Some("fixture".into()),
+        ..Default::default()
+    })
+    .unwrap();
+    assert!(!default.contains("vision ="), "{default}");
+}
+
+#[test]
+fn the_shipped_thox_preset_selects_a_text_only_brain_that_confirms_each_step() {
+    use deskdive::config::{AppConfig, EnvFileStore, RoleRoute};
+    use deskdive::control::ExecutionMode;
+    use deskdive::models::routing::build_models_for_app;
+
+    let preset = std::fs::read_to_string("deskdive.thox.toml").unwrap();
+    let app = AppConfig::from_toml_str(&preset).unwrap();
+    let provider = &app.providers["thox"];
+    assert_eq!(provider.kind, "ollama");
+    assert_eq!(provider.vision, Some(false));
+    assert_eq!(provider.thinking, Some(false));
+    assert_eq!(
+        provider.model.as_deref(),
+        Some("Thox-ai/thoxqwen3.8-2b-reason:thoxkey")
+    );
+    // A local endpoint: the screen state never leaves the machine.
+    assert_eq!(provider.endpoint.as_deref(), Some("http://127.0.0.1:11434"));
+    assert_eq!(app.routing.brain, RoleRoute::Named("thox".into()));
+    assert_eq!(app.control.execution_mode, ExecutionMode::StepConfirm);
+    let home = tempfile::tempdir().unwrap();
+    build_models_for_app(&app, &EnvFileStore::new(home.path().join("env"))).unwrap();
+}

@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: text-only Brain support. See NOTICE.md.
 //! Bounded requests share admission, usage settlement and record framing.
 //! HTTP brains also share one transcript, tool and retry lifecycle.
 use std::{
@@ -22,7 +23,7 @@ use crate::{
             MotorMode, Usage, UsageMeter, Vision, anthropic,
             chat::Call,
             history::{HttpEpoch, declarations_for_mode},
-            media, ollama,
+            media, ollama, sight,
             tools::{self, FinishOnSuccess, Scene},
             trace,
             transport::{
@@ -150,6 +151,15 @@ pub(in crate::models) trait Codec: Clone + Send + Sync + 'static {
         detail: &str,
     ) -> Result<(), ModelError>;
     fn prune_images(&self, turn: &mut [Value]);
+    /// Whether this adapter can carry the text screen state a text-only
+    /// Brain reads in place of screenshots (`vision = false`).
+    fn text_scene(&self) -> bool {
+        false
+    }
+    /// Add the text screen state to the turn about to be sent.
+    fn attach_scene(&self, _turn: &mut Vec<Value>, _text: String) -> Result<(), ModelError> {
+        Err(crate::models::brain::text_only_unsupported())
+    }
     fn answer(&self, call: &Call, result: &Value) -> Value;
     fn answers(&self, items: Vec<Value>) -> Vec<Value> {
         items
@@ -187,6 +197,13 @@ pub(in crate::models) struct Settings {
     still: bool,
     billing: Billing,
     usage: UsageMeter,
+}
+
+impl Settings {
+    /// A text-only Brain never receives pixels (`vision = false`).
+    pub(in crate::models) fn text_only(&self) -> bool {
+        !self.vision.enabled
+    }
 }
 
 type Sessions = Mutex<HashMap<String, Arc<Mutex<Transcript>>>>;
@@ -299,6 +316,9 @@ impl<C: Codec> Client<C> {
         if let Some(edge) = profile.vision_max_edge {
             vision.vision_max_edge = edge;
         }
+        if !vision.enabled && !codec.text_scene() {
+            return Err(crate::models::brain::text_only_unsupported());
+        }
         Ok(Self {
             config: Settings {
                 transport,
@@ -343,6 +363,9 @@ impl<C: Codec> Client<C> {
     ) -> Result<Assistant, AttemptError> {
         let cfg = &self.config;
         let mut tools = declarations_for_mode(cfg.motor, epoch.mode(), cfg.blocks, cfg.still);
+        if cfg.text_only() {
+            sight::retain_tools(&mut tools);
+        }
         if C::CHAT && epoch.mode() != crate::control::ExecutionMode::Guide {
             tools::allow_finish_on_success(&mut tools);
         }
@@ -356,7 +379,9 @@ impl<C: Codec> Client<C> {
                 if retry {
                     cfg.usage.record_retry();
                 }
-                epoch.count_upload(&cfg.usage);
+                if !cfg.text_only() {
+                    epoch.count_upload(&cfg.usage);
+                }
                 self.codec.request(cfg, tools, epoch, prior, turn)
             },
         )
@@ -440,13 +465,23 @@ impl<C: Codec> Client<C> {
                 return Err(invalid_response());
             }
             turn.extend(reply.items);
-            match history.epoch.batch(
-                config.motor,
-                reply.calls.iter(),
-                C::CHAT,
-                config.blocks,
-                config.still,
-            ) {
+            // A model can name a tool it was never offered. Without pixels a
+            // pointer action would land blind, so refuse the batch and let the
+            // model correct itself within the usual retry budget.
+            let blind = config.text_only()
+                && reply.calls.iter().any(|call| !sight::tool_allowed(&call.name));
+            let batch = if blind {
+                Err(sight::reject(reply.calls.iter()))
+            } else {
+                history.epoch.batch(
+                    config.motor,
+                    reply.calls.iter(),
+                    C::CHAT,
+                    config.blocks,
+                    config.still,
+                )
+            };
+            match batch {
                 Ok((updates, finish)) => break (reply.calls, updates, finish, reply.text),
                 Err(batch) => {
                     // A malformed export may contain a path. Never echo or persist
@@ -607,10 +642,16 @@ impl<C: Codec> Brain for Client<C> {
                 if let Some((o, revision)) = screen.take() {
                     history.epoch.offer(&o, revision, &mut scene);
                     let vision = &client.config.vision;
-                    let image = media::jpeg(o.frame, vision.vision_max_edge).await?;
-                    client
-                        .codec
-                        .attach_image(&mut turn, image, &vision.image_detail)?;
+                    if vision.enabled {
+                        let image = media::jpeg(o.frame, vision.vision_max_edge).await?;
+                        client
+                            .codec
+                            .attach_image(&mut turn, image, &vision.image_detail)?;
+                    } else {
+                        client
+                            .codec
+                            .attach_scene(&mut turn, sight::describe(&o))?;
+                    }
                 }
                 client
                     .respond(&ctx, &mut history, turn, scene, &item, &events)

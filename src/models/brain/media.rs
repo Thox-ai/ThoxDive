@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxOSDive: text-only Brain support. See NOTICE.md.
 use std::sync::Arc;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
@@ -11,6 +12,9 @@ use crate::{control::ResultMsg, models::ModelError};
 pub struct Vision {
     pub vision_max_edge: u32,
     pub image_detail: String,
+    /// `false` selects a text-only Brain: no screenshot is encoded or sent,
+    /// and the Brain reads a text screen state instead (see `brain::sight`).
+    pub enabled: bool,
 }
 
 impl Default for Vision {
@@ -18,6 +22,7 @@ impl Default for Vision {
         Self {
             vision_max_edge: 1280,
             image_detail: "auto".into(),
+            enabled: true,
         }
     }
 }
@@ -31,6 +36,7 @@ impl From<&crate::config::ProviderConfig> for Vision {
                 .vision_detail
                 .clone()
                 .unwrap_or(defaults.image_detail),
+            enabled: provider.vision != Some(false),
         }
     }
 }

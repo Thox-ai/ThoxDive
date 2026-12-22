@@ -1,0 +1,41 @@
+# ThoxOSDive preset: ThoxQwen3.8-2B-Reason as a text-only Brain on local Ollama.
+# Run with: deskdive run --config deskdive.thox.toml
+#
+# The model is text only, so `vision = false` selects the text screen path:
+# no screenshot is captured for the model, it reads the active window as text
+# and works by keyboard, typed text and native actions (launch an app, focus a
+# window, open a URL). Pointer tools are not offered in this mode.
+#
+# Pick the Ollama tag for the machine that runs the model:
+#   :thoxkey   host computer a ThoxKey is plugged into (Q8_0)
+#   :thoxmini  ThoxMini      :thoxclip  ThoxClip      :thoxair  ThoxAir
+version = 1
+
+[providers.thox]
+kind = "ollama"
+endpoint = "http://127.0.0.1:11434"
+model = "Thox-ai/thoxqwen3.8-2b-reason:thoxkey"
+vision = false
+# Sends `think: false`: shorter turns and faster tool calls on a CPU.
+thinking = false
+timeout_secs = 180
+
+# Keep the model loaded between steps so each turn skips the load.
+[providers.thox.cache]
+keep_alive = "30m"
+
+[routing]
+speech = "disabled"
+brain = "thox"
+decide = "local"
+motor = "direct"
+verify = "os"
+
+[control]
+# Every desktop action waits for a local Confirm click. Keep this on until
+# the model has been measured on your own tasks.
+execution_mode = "step_confirm"
+model_timeout_secs = 180
+
+[ui]
+locale = "en"
