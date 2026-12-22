@@ -1,0 +1,34 @@
+# ThoxDive quality profile: 12B agent Brain for desktop / ThoxUltra-class hosts.
+# Pull first:
+#   ollama pull Thox-ai/thoxnova-12b-agent
+#   ollama pull Thox-ai/thoxqwen3.8-2b-reason
+version = 1
+
+[providers.thox_brain]
+kind = "ollama"
+endpoint = "http://127.0.0.1:11434"
+model = "Thox-ai/thoxnova-12b-agent"
+thinking = false
+
+[providers.thox_decide]
+kind = "ollama"
+endpoint = "http://127.0.0.1:11434"
+model = "Thox-ai/thoxqwen3.8-2b-reason"
+thinking = false
+
+[routing]
+speech = "disabled"
+brain = { provider = "thox_brain", model = "Thox-ai/thoxnova-12b-agent" }
+decide = { provider = "thox_decide", model = "Thox-ai/thoxqwen3.8-2b-reason" }
+motor = "direct"
+verify = { provider = "thox_decide", model = "Thox-ai/thoxqwen3.8-2b-reason" }
+
+[control]
+execution_mode = "step_confirm"
+model_timeout_secs = 90
+interrupt_on_external_input = true
+
+[ui]
+locale = "en"
+hud_style = "pill"
+hud_anchor = "top-right"

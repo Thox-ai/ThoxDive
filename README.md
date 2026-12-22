@@ -8,6 +8,8 @@
 
 # DeskDive
 
+> **THOX fork.** This is THOX.ai's fork of [lymvista/DeskDive](https://github.com/lymvista/DeskDive), carrying a local-first preset for THOX's own Ollama models: a THOX preset in the first-run wizard plus ready-made configs (`deskdive.thox.toml`, `deskdive.thox-quality.toml`). Everything runs on your machine, no API keys. See [docs/THOX.md](docs/THOX.md). Upstream attribution and licenses (MIT OR Apache-2.0) are unchanged.
+
 **Native Rust open-source desktop control for Linux, macOS, and Windows.**
 **Any model. One ~10–14 MB binary. Instant physical takeover and local confirmation.**
 

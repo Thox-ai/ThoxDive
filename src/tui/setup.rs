@@ -15,6 +15,7 @@ pub fn detect_config(path: &Path) -> io::Result<Option<AppConfig>> {
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub enum Preset {
+    Thox,
     SglangOmni,
     Ollama,
     OpenAI,
@@ -30,6 +31,7 @@ pub enum Preset {
 impl Preset {
     pub fn choices() -> Vec<Self> {
         let mut list = vec![
+            Self::Thox,
             Self::SglangOmni,
             Self::Ollama,
             Self::OpenAI,
@@ -60,6 +62,7 @@ impl Preset {
     }
     fn kind(&self) -> &'static str {
         match self {
+            Self::Thox => "ollama",
             Self::SglangOmni => "sglang-omni",
             Self::Ollama => "ollama",
             Self::OpenAI => "openai-responses",
@@ -77,6 +80,7 @@ impl Preset {
                 "{name}",
                 &ui.safe(&bin.file_name().unwrap_or_default().to_string_lossy()),
             ),
+            Self::Thox => "THOX (local Ollama: Thox-ai/thoxopen-vision-heretic)".into(),
             Self::Custom => ui.text(K::SetupCustom).into(),
             Self::Skip => ui.text(K::SetupStep2Skip).into(),
             _ => models::protocol(self.kind(), ui),
@@ -139,6 +143,12 @@ impl Wizard {
         let mut form = ProviderForm::new(kind, true);
         if let Preset::DashScope(r) = self.presets[self.selected] {
             form.provider.region = Some(r)
+        }
+        if self.presets[self.selected] == Preset::Thox {
+            // THOX preset: local Ollama Brain with the THOX vision + tools model.
+            // Pull it first: ollama pull Thox-ai/thoxopen-vision-heretic
+            form.provider.model = Some("Thox-ai/thoxopen-vision-heretic".into());
+            form.provider.thinking = Some(false);
         }
         form.refresh_source(&self.store, &AppConfig::default());
         self.form = Some(form)
