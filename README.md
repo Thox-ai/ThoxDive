@@ -17,7 +17,7 @@ ThoxDive is THOX.ai's one engine for desktop control by a local model. It is a f
 | Came from | Adds | Read |
 |---|---|---|
 | Thox-ai/ThoxOSDive at `ff39141` | A text-only Brain (`vision = false`) so a small local text model works the desktop by keyboard without screenshots, 23 named routines, a stop-on-repeat guard, and `thoxdive mcp --thox-review`, a mode where a companion proposes one click and a person confirms it. | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
-| Thox-ai/ThoxMindDive at `18dce07` | A `thoxmind` provider kind, so a ThoxMind daemon on the same device answers the engine's text decisions. | [docs/thoxmind.md](docs/thoxmind.md) |
+| Thox-ai/ThoxMindDive at `18dce07`, then `c4aa5ec` | A `thoxmind` provider kind, so a ThoxMind daemon on the same device answers the engine's text decisions, with a `typed_text` setting for what it may read. | [docs/thoxmind.md](docs/thoxmind.md) |
 | Thox-ai/ThoxBareDive at `0d1f62d` | A local uplink preset for ThoxBare, the THOX coding agent, and the THOX design tokens on the HUD. | [docs/thoxbare.md](docs/thoxbare.md) |
 | Thox-ai/ThoxOSDeskDive at `d7041db` | Support for ThoxMini Desk Edition, where the desktop is shown in a browser: remote-viewer handling in the X11 backend, the control layer and `doctor`. | [docs/lanes/thoxosdeskdive/docs/USER_GUIDE.md](docs/lanes/thoxosdeskdive/docs/USER_GUIDE.md) |
 | ttracx/DeskDive at `2f13fb4` | A first-run wizard preset and ready-made profiles for THOX's own Ollama models. | [docs/THOX.md](docs/THOX.md) |
