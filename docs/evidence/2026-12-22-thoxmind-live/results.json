@@ -1,0 +1,118 @@
+{
+ "date": "2026-12-22",
+ "engine": "thoxdive 0.4.2 built from merge 0981e58 (debug build)",
+ "engine_sha256": "a96955d0b6c8b1d2277c3be9560bbc07fc7aff4a3c3bec8a4926940f58638d7a",
+ "daemon": "ThoxMind v0.1.3 x86-64 release binary, run 2 model, native engine, always-on loop running",
+ "host": "Linux x86-64 cloud workspace, 2 cores, Xvfb display, another job was using the cores during some runs",
+ "method": "A counting pass-through sat between the engine and the daemon and logged path, size, status and seconds per request, not bodies. Each run: one click to focus a text box, then one typed entry of 18 characters through `thoxdive mcp` in standard mode.",
+ "runs": [
+  {
+   "run": "A",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 4.43,
+   "typed_entry_status": "reviewing",
+   "session_state_after": "reviewing",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 8.58,
+   "answer_reached_engine": false,
+   "note": "first request after the daemon started; includes loading the model"
+  },
+  {
+   "run": "A2",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 3.82,
+   "typed_entry_status": "executed",
+   "session_state_after": "ready",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 3.421,
+   "answer_reached_engine": true,
+   "note": ""
+  },
+  {
+   "run": "A3",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 4.42,
+   "typed_entry_status": "reviewing",
+   "session_state_after": "reviewing",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 6.605,
+   "answer_reached_engine": false,
+   "note": ""
+  },
+  {
+   "run": "A4",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 2.64,
+   "typed_entry_status": "executed",
+   "session_state_after": "ready",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 2.261,
+   "answer_reached_engine": true,
+   "note": ""
+  },
+  {
+   "run": "A5",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 3.4,
+   "typed_entry_status": "executed",
+   "session_state_after": "ready",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 3.023,
+   "answer_reached_engine": true,
+   "note": ""
+  },
+  {
+   "run": "A6",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 2.81,
+   "typed_entry_status": "executed",
+   "session_state_after": "ready",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 2.514,
+   "answer_reached_engine": true,
+   "note": ""
+  },
+  {
+   "run": "A7",
+   "typed_text": "read",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 2.79,
+   "typed_entry_status": "executed",
+   "session_state_after": "ready",
+   "daemon_requests": 1,
+   "daemon_answer_secs": 2.483,
+   "answer_reached_engine": true,
+   "note": ""
+  },
+  {
+   "run": "B1",
+   "typed_text": "withhold",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 0.31,
+   "typed_entry_status": "reviewing",
+   "session_state_after": "reviewing",
+   "daemon_requests": 0,
+   "daemon_answer_secs": null,
+   "answer_reached_engine": null,
+   "note": ""
+  },
+  {
+   "run": "B2",
+   "typed_text": "withhold",
+   "decide_risk_budget_ms": 4000,
+   "typed_entry_wall_secs": 0.44,
+   "typed_entry_status": "reviewing",
+   "session_state_after": "reviewing",
+   "daemon_requests": 0,
+   "daemon_answer_secs": null,
+   "answer_reached_engine": null,
+   "note": ""
+  }
+ ]
+}

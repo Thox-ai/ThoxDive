@@ -9,7 +9,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 - This is the one THOX engine repository (DECISIONS D-20, D-21). It started from ThoxOSDive `ff39141` and merged ThoxMindDive `18dce07` (and again at `c4aa5ec`, D-26), ttracx/DeskDive `2f13fb4`, ThoxBareDive `0d1f62d` and ThoxOSDeskDive `847461b`.
 - Combined tree: full suite 1,537 passed, 2 failed (both also fail on untouched upstream here), 8 ignored, after the second ThoxMindDive merge (VALIDATION T12; 1,532 before it). VALIDATION.md, section ThoxDive.
-- ThoxMind lane, merged at `c4aa5ec`: `decide_risk_budget_ms` above 2500 now takes effect (`ControlConfig::risk_advice_wait`), and the `thoxmind` provider has `typed_text = "read" | "withhold"`, default `read`. Not run against a live daemon on this binary (DQ-27).
+- ThoxMind lane, merged at `c4aa5ec`: `decide_risk_budget_ms` above 2500 now takes effect (`ControlConfig::risk_advice_wait`), and the `thoxmind` provider has `typed_text = "read" | "withhold"`, default `read`. Checked against a live ThoxMind daemon on this binary (VALIDATION T15).
 - Each other lane's handoff, as merged, is under `docs/lanes/<lane>/.agents/HANDOFF.md`. Read the one for the lane you are working on. The Status section below is the text-only Brain lane.
 - New engine work lands here. All five old forks carry a note that ThoxDive supersedes them (D-25). Other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
 - Open, in order: DQ-21 (point the lanes here), DQ-23 (each lane's acceptance checks on the merged binary), DQ-22 (one set of guides), DQ-17 (ground each call in the request), DQ-01 (a person-run session on a Mac).
