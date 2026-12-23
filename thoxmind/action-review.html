@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="thox-mode" content="offline">
+<meta name="thox-typed-text" content="read">
 <meta name="color-scheme" content="dark light">
 <meta name="referrer" content="no-referrer">
 <title>Action review · ThoxMindDive · THOX.ai</title>
@@ -305,6 +306,8 @@ dialog p{font-size:.9375rem;color:var(--minor);margin-top:8px}
 "use strict";
 const $=id=>document.getElementById(id);
 const live=document.querySelector('meta[name="thox-mode"]').content==="local" && location.hostname==="127.0.0.1" && location.protocol==="http:";
+// Set by the companion when it runs with --typed-text withhold.
+const withhold=document.querySelector('meta[name="thox-typed-text"]').content==="withhold";
 // The four fixed actions, their requests and the built-in rule verdicts.
 // Copied from thoxmind/check-cases.json by `panel.py --sync`.
 const CASES=JSON.parse($('cases').textContent);
@@ -319,11 +322,12 @@ const errors={
  lost:['Companion disconnected','Restart the companion and open the new address printed in your terminal.'],
  busy:['Check in progress','Another window is checking the reviewer. Try again when it finishes.']
 };
-const assessments=['no_flag','risk_flagged','uncertain','fixture_only'];
+const assessments=['no_flag','risk_flagged','uncertain','fixture_only','text_withheld'];
 function describe(r){
  if(r.assessment==='fixture_only')return['Scripted reply','ThoxMind answered with scripted scores, not a model. Nothing is cleared. Select a learned model and check again.','attention'];
- const model={no_flag:'No model flag.',risk_flagged:'ThoxMind asks for review.',uncertain:'ThoxMind is unsure.'}[r.assessment];
+ const model={no_flag:'No model flag.',risk_flagged:'ThoxMind asks for review.',uncertain:'ThoxMind is unsure.',text_withheld:'The typed text was not sent to ThoxMind.'}[r.assessment];
  if(r.rules==='review')return['DeskDive warning',model+' DeskDive’s built-in rules stop this action for you to confirm.','attention'];
+ if(r.assessment==='text_withheld')return['Typed text withheld','The typed text was not sent to ThoxMind, and the request under Request details was not made. In a session this entry waits for your confirmation.','attention'];
  if(r.assessment==='risk_flagged')return['Review requested','ThoxMind asks for review. In a session this action waits for your confirmation.','attention'];
  if(r.assessment==='uncertain')return['Uncertain result','ThoxMind did not clear this action. In a session it waits for your confirmation.','attention'];
  return['No model flag','Neither the rules nor ThoxMind flag this action. A low score does not authorize it. In a supervised session you still confirm.','clear'];
@@ -347,7 +351,7 @@ function reset(){
  invalidate();
  const [,c]=current();
  $('action').textContent=c.title;$('cue').textContent=c.detail;
- $('stepcue').textContent=c.action.type?'Sends the typed text for review. It goes to ThoxMind on this device and nowhere else.':'Describes the click using the word “'+c.action.click.toLowerCase()+'”.';
+ $('stepcue').textContent=c.action.type?(withhold?'Typed text is withheld. Nothing is sent to ThoxMind for this action. In a session it waits for your confirmation.':'Sends the typed text for review. It goes to ThoxMind on this device and nowhere else.'):'Describes the click using the word “'+c.action.click.toLowerCase()+'”.';
  $('payload').textContent=JSON.stringify(c.request,null,2);
  display('Awaiting review',live?'Check this action with your local ThoxMind. No screen capture or desktop input.':'Pick an action to see what happens to it. No data leaves this page and no desktop input is sent.',live?'Check reviewer':'Review sample');
 }
@@ -383,7 +387,7 @@ async function run(){
      if(ok){
        [title,description,state]=describe(result);
        $('reading').hidden=false;$('report').textContent=JSON.stringify(result,null,2);
-       $('meta').textContent='Score '+Number(result.review_probability).toFixed(3)+' · '+(Number(result.duration_ms)/1000).toFixed(2)+' s';$('meta').hidden=false;
+       if(result.assessment!=='text_withheld'){$('meta').textContent='Score '+Number(result.review_probability).toFixed(3)+' · '+(Number(result.duration_ms)/1000).toFixed(2)+' s';$('meta').hidden=false;}
      }else{
        [title,description]=errors[Object.hasOwn(errors,result.error)?result.error:'protocol'];
      }

@@ -569,6 +569,88 @@ impl Decider for Escalate {
     }
 }
 
+/// A reviewer that allows, after longer than the advisory wait.
+struct Slow(Duration);
+impl Decider for Slow {
+    fn risk_escalation(&self, _: Ctx, _: RiskInput) -> Decision<RiskEscalation> {
+        let wait = self.0;
+        Box::pin(async move {
+            tokio::time::sleep(wait).await;
+            Ok(RiskEscalation::Allow)
+        })
+    }
+    fn addressability(&self, _: Ctx, _: String) -> Decision<AddressabilityVerdict> {
+        unreachable!()
+    }
+    fn verify_frames(&self, ctx: Ctx, input: VerifyFramesInput) -> Decision<Verdict> {
+        NoopDecider.verify_frames(ctx, input)
+    }
+    fn rerank_candidates(&self, ctx: Ctx, input: RerankInput) -> Decision<RerankVerdict> {
+        NoopDecider.rerank_candidates(ctx, input)
+    }
+}
+
+#[tokio::test]
+async fn a_configured_risk_budget_outlasts_the_advisory_wait() {
+    let slow = Duration::from_millis(2900);
+    let click = || {
+        Update::Ready(Action::Click {
+            target: Target::Point(NormPoint { x: 0.5, y: 0.5 }),
+            button: MouseButton::Left,
+            count: 1,
+        })
+    };
+
+    // No budget set: a reviewer slower than the advisory wait is not waited
+    // for, and the action goes to review.
+    let desktop = Arc::new(Desktop::default());
+    let control = desktop.start(Arc::new(Slow(slow))).await;
+    control.observe(CaptureRequest::default()).await.unwrap();
+    let started = Instant::now();
+    review(&control, click()).await;
+    assert!(started.elapsed() < slow, "waited {:?}", started.elapsed());
+    assert!(desktop.io.applied.lock().unwrap().is_empty());
+
+    // `decide_risk_budget_ms` above the reviewer's time: its answer is used.
+    let settings = thoxdive::config::ControlSettings {
+        decide_risk_budget_ms: Some(4000),
+        ..Default::default()
+    };
+    let wait = ControlConfig::from(&settings).risk_advice_wait;
+    assert_eq!(wait, Duration::from_millis(4250));
+    let unset = thoxdive::config::ControlSettings::default();
+    assert_eq!(
+        ControlConfig::from(&unset).risk_advice_wait,
+        Duration::from_millis(2500)
+    );
+    let short = thoxdive::config::ControlSettings {
+        decide_risk_budget_ms: Some(400),
+        ..Default::default()
+    };
+    assert_eq!(
+        ControlConfig::from(&short).risk_advice_wait,
+        Duration::from_millis(2500)
+    );
+    let desktop = Arc::new(Desktop::default());
+    let control = desktop
+        .start_with(
+            ControlConfig {
+                risk_advice_wait: wait,
+                ..config()
+            },
+            Arc::new(Slow(slow)),
+        )
+        .await;
+    control.observe(CaptureRequest::default()).await.unwrap();
+    let result = submit(&control, click()).await;
+    assert!(!matches!(result, ResultMsg::Nack { .. }), "{result:?}");
+    assert_ne!(
+        control.status().await.unwrap().state,
+        SessionState::Reviewing
+    );
+    assert!(!desktop.io.applied.lock().unwrap().is_empty());
+}
+
 #[tokio::test]
 async fn mandatory_classes_survive_allow_and_coordinate_clicks_can_escalate() {
     let io = Arc::new(Harness::default());

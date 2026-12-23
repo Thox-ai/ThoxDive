@@ -673,7 +673,8 @@ impl super::RoutePlan {
                     );
                     Arc::new(
                         decider::CompositeDecider::new(local, Some(client))
-                            .with_risk_budget(budget),
+                            .with_risk_budget(budget)
+                            .with_typed_text(route.typed_text),
                     )
                 } else {
                     client

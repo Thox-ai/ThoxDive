@@ -131,6 +131,10 @@ share_annotations = false
 # [providers.mind]
 # kind = "thoxmind"
 # endpoint = "http://127.0.0.1:7488/v1"
+# What ThoxMind may read of typed text: "read" (default) or "withhold".
+# With "withhold" typed text is never sent to ThoxMind and every typed entry
+# waits for confirmation. Only thoxmind providers accept this setting.
+# typed_text = "read"
 #
 # An on-device CPU engine needs longer than the 250 ms default for the
 # standard-mode risk check. A late answer still means review.

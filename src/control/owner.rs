@@ -1117,6 +1117,7 @@ impl Owner {
             verify: self.models.verify.clone(),
             motor: self.models.motor.clone(),
             decider: self.models.decider.clone(),
+            risk_wait: self.config.risk_advice_wait,
             decider_calls_saved: 0,
             continuous: self.models.capabilities.continuous_motor,
             marker: None,

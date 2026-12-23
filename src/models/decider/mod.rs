@@ -247,9 +247,11 @@ pub(in crate::models) fn bind(
             )));
         }
     };
+    let typed_text = billing.route().map(|r| r.typed_text);
     Ok(Arc::new(Remote {
         http: http.with_billing(billing),
         wire,
+        typed_text: typed_text.unwrap_or_default(),
     }))
 }
 
@@ -288,6 +290,7 @@ async fn encode(frames: Vec<Arc<RgbaImage>>, edge: Option<u32>) -> Result<Vec<St
 pub(super) struct Remote {
     http: vision::Http,
     wire: WireProtocol,
+    typed_text: thoxmind::TypedText,
 }
 
 impl Remote {
@@ -295,6 +298,7 @@ impl Remote {
         Arc::new(Self {
             http: self.http.clone().with_billing(billing),
             wire: self.wire,
+            typed_text: self.typed_text,
         })
     }
 
@@ -513,6 +517,10 @@ impl Decider for Remote {
     fn risk_escalation(&self, ctx: Ctx, input: RiskInput) -> Decision<RiskEscalation> {
         let backend = self.clone();
         Box::pin(async move {
+            // Text this route may not read is never sent to it.
+            if backend.typed_text.withholds(&input.update) {
+                return Ok(withheld());
+            }
             // Coordinates give a text engine nothing to judge, and it is never
             // shown the frame. Without words there is no second opinion, so
             // the deterministic verdict that got the action here stands.
@@ -578,6 +586,16 @@ impl Decider for Remote {
             })
         })
     }
+}
+
+/// The verdict for an entry whose text the reviewer may not read: a person
+/// confirms it. The reason is logged without the text.
+fn withheld() -> RiskEscalation {
+    tracing::info!(
+        reason = thoxmind::TYPED_TEXT_WITHHELD,
+        "Typed text withheld, requesting review"
+    );
+    RiskEscalation::Review
 }
 
 /// Whether an action carries text a text-only engine can read: typed text,

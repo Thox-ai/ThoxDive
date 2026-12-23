@@ -32,6 +32,7 @@ pub use decider::{
     AddressabilityVerdict, ConditionInput, ConditionVerdict, Decider, LocalDecider, NoopDecider,
     RerankInput, RerankVerdict, RiskEscalation, RiskInput, VerifyFramesInput,
 };
+pub use wire::thoxmind::{TYPED_TEXT_WITHHELD, TypedText};
 
 pub type Input<T> = BoxStream<'static, T>;
 pub type Output<T> = BoxStream<'static, Result<T, ModelError>>;

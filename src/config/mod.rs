@@ -289,6 +289,10 @@ pub struct ProviderConfig {
     pub cache: Option<ProviderCacheConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,
+    /// What a `thoxmind` provider may read of typed text: `"read"` or
+    /// `"withhold"`. Unset means read.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub typed_text: Option<String>,
 }
 
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
@@ -783,6 +787,19 @@ impl ProviderConfig {
                 || crate::models::WireProtocol::from_name(protocol).is_none())
         {
             return Err(invalid("Unsupported wire protocol"));
+        }
+        if let Some(typed_text) = self.typed_text.as_deref() {
+            if crate::models::TypedText::from_name(typed_text).is_none() {
+                return Err(invalid("typed_text must be \"read\" or \"withhold\""));
+            }
+            // The setting belongs to the ThoxMind route. Refuse it elsewhere
+            // instead of ignoring it.
+            if !matches!(
+                crate::models::Catalog::builtin().resolve_protocol(self),
+                Ok(crate::models::WireProtocol::ThoxMind)
+            ) {
+                return Err(invalid("typed_text applies to thoxmind providers only"));
+            }
         }
         if let Some(endpoint) = &self.endpoint {
             let url = url::Url::parse(endpoint).map_err(|_| invalid("Invalid endpoint"))?;
