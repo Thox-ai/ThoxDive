@@ -20,7 +20,9 @@ This repository is public. Nothing private goes in it or in this file.
 - Done, model: Ask THOXY's model is ThoxDecide-3B (`thox-ai/thoxdecide-3b`,
   decision 20). Twelve real runs on four test dialogs on the build host are in
   `thox/VALIDATION.md`; `docs/previews/ask-thoxy-*.png` come from that run.
-- In progress: the device side of the hold file, in the device image.
+- Done in source, not on a device: the device image's source now honours the
+  hold file, off by default and with a ceiling, and carries a read-only board
+  preflight for this fork. Neither has run on a ThoxMini.
 - Next: P0 items in `thox/development_queue.md`. Both need a ThoxMini.
 
 ## Key files
@@ -80,8 +82,8 @@ This repository is public. Nothing private goes in it or in this file.
 ## Compliance
 | Section | State (present / partial / missing) |
 |---|---|
-| GitHub description | present (set by the owner) |
-| Topics | see the last push report; setting them needs repository admin rights |
+| GitHub description | present (rewritten 2026-12-22 for the two layers) |
+| Topics | present: deskdive, mcp, rust, thox, thoxos |
 | README with badges, preview, quick start, layout, docs map | present (`.github/README.md`, shown on the repository page; upstream's `README.md` is kept unchanged) |
 | LICENSE | present (upstream's `LICENSE-MIT` and `LICENSE-APACHE`) |
 | NOTICE.md with Thox.ai LLC notice and attributions | present |

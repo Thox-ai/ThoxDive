@@ -192,7 +192,7 @@ is done and recorded here.
 | No speed, memory or frame figures exist | Measurements on the board, with the board and image named |
 | A review card cannot be approved on this edition, and it still says "Click Confirm physically" | A clear refusal, or an approval step outside the stream |
 | A paused session cannot be resumed from the stream. The resume control is visible and does nothing. | A way for the person to hand control back that device software cannot forge |
-| The device stops an unwatched desktop after its idle time, agent or no agent. The wrapper now keeps a hold file fresh during a session (seven checks pass on the build host); no device reads it yet. | The device image honouring the hold file, with a ceiling, checked on a board |
+| The device stops an unwatched desktop after its idle time, agent or no agent. The wrapper now keeps a hold file fresh during a session (seven checks pass on the build host). The device image's source now reads it, off by default and with a ceiling, and its own tests pass on a build host. No built image and no device has run it. | The device image honouring the hold file, with a ceiling, checked on a board |
 | On one X display shared by x11vnc, a person at the stream cannot pause or stop the agent | A stop path that does not depend on input devices, or a plain statement that agent control is not offered on such sessions |
 | An agent must run on the device | MCP carried through the device's authenticated front door |
 | The overlay is upstream's design and wording | THOX design system and end-user wording |
