@@ -1190,6 +1190,253 @@ async fn standard_risk_budget_is_configurable_and_a_late_answer_still_means_revi
     );
 }
 
+/// The fixed actions of the companion in `thoxmind/`, with the request the
+/// decider sent for each before `typed_text` existed.
+fn companion_cases() -> serde_json::Value {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("thoxmind/check-cases.json");
+    serde_json::from_str(&std::fs::read_to_string(path).unwrap()).unwrap()
+}
+
+/// A reply that clears a risk check on the device.
+fn cleared_review() -> serde_json::Value {
+    thoxmind_reply(
+        "review",
+        json!({"type":"noul","noul":0.05,"entropy":0.3}),
+        "pass",
+        "local",
+    )
+}
+
+fn typing(text: &str) -> RiskInput {
+    RiskInput {
+        update: Update::Ready(Action::Text(text.into())),
+        frame: None,
+    }
+}
+
+/// Every form in which an action enters text of its own: a type action, a
+/// type step in an action block, and a paste that carries its text.
+fn typed_entries(text: &str) -> [Update; 3] {
+    use deskdive::control::{ActionBlock, ActionBlockStep};
+    let step = ActionBlockStep::TypeText {
+        text: text.to_owned(),
+    };
+    [
+        Update::Ready(Action::Text(text.into())),
+        Update::Block(ActionBlock::new(vec![step]).unwrap()),
+        Update::SemanticAction {
+            intent: "clipboard_paste".into(),
+            target: text.into(),
+            expected_effect: "The text is in the field".into(),
+        },
+    ]
+}
+
+/// A ThoxMind decide route with a patient risk budget. `rules_first` off
+/// binds the model-backed route alone, with no built-in rules in front.
+fn thoxmind_decider(
+    endpoint: &str,
+    provider: &str,
+    rules_first: bool,
+) -> Arc<dyn deskdive::models::Decider> {
+    use deskdive::models::DecisionPlan;
+    let app = AppConfig::from_toml_str(&format!(
+        "version=1\n[providers.check]\nendpoint='{endpoint}'\napi_key_env='CARGO_PKG_NAME'\n{provider}\n[routing]\ndecide='check'\n[control]\ndecide_risk_budget_ms=3000\n"
+    ))
+    .unwrap();
+    let dir = tempfile::tempdir().unwrap();
+    let store = EnvFileStore::new(dir.path().join("keys"));
+    let mut plan = RoutePlan::resolve(&app, &Catalog::builtin()).unwrap();
+    if let DecisionPlan::Composite { local_first, .. } = &mut plan.decide {
+        *local_first = rules_first;
+    }
+    plan.bind(&app, &store, None).unwrap().decider
+}
+
+#[tokio::test]
+async fn thoxmind_reads_typed_text_unless_the_provider_withholds_it() {
+    let cases = companion_cases();
+    let text = cases["text"]["action"]["type"].as_str().unwrap();
+    // Unset and "read" are the same route: the request is the one recorded
+    // in the companion cases, typed text included.
+    for provider in ["kind='thoxmind'", "kind='thoxmind'\ntyped_text='read'"] {
+        for rules_first in [true, false] {
+            let (url, requests) = fixture::http(vec![cleared_review()]).await;
+            let d = thoxmind_decider(&url, provider, rules_first);
+            assert_eq!(
+                d.risk_escalation(ctx(), typing(text)).await.unwrap(),
+                RiskEscalation::Allow,
+                "{provider}"
+            );
+            let captured = requests.await.unwrap();
+            assert_eq!(captured.len(), 1);
+            assert!(captured[0].headers.starts_with("POST /v1/thoxmind HTTP"));
+            assert_eq!(captured[0].body, cases["text"]["request"], "{provider}");
+            assert!(
+                captured[0].body["state"]["summary"]
+                    .as_str()
+                    .unwrap()
+                    .contains(text)
+            );
+        }
+    }
+}
+
+#[derive(Clone, Default)]
+struct Log(Arc<std::sync::Mutex<Vec<u8>>>);
+
+impl std::io::Write for Log {
+    fn write(&mut self, bytes: &[u8]) -> std::io::Result<usize> {
+        self.0.lock().unwrap().extend_from_slice(bytes);
+        Ok(bytes.len())
+    }
+    fn flush(&mut self) -> std::io::Result<()> {
+        Ok(())
+    }
+}
+
+#[tokio::test]
+async fn thoxmind_withheld_typed_text_is_never_sent_and_always_goes_to_review() {
+    let cases = companion_cases();
+    let text = cases["text"]["action"]["type"].as_str().unwrap();
+    let provider = "kind='thoxmind'\ntyped_text='withhold'";
+    let log = Log::default();
+    let writer = log.clone();
+    let subscriber = tracing_subscriber::fmt()
+        .without_time()
+        .with_ansi(false)
+        .with_max_level(tracing::Level::INFO)
+        .with_writer(move || writer.clone())
+        .finish();
+    let _capture = tracing::subscriber::set_default(subscriber);
+    let mut reviews = 0;
+    for rules_first in [true, false] {
+        // Replies that would clear an action wait on the server. A typed
+        // entry that reached ThoxMind would be allowed by one of them.
+        let (url, requests) = fixture::http(vec![cleared_review(), cleared_review()]).await;
+        let d = thoxmind_decider(&url, provider, rules_first);
+        for entry in typed_entries(text) {
+            let input = RiskInput {
+                update: entry,
+                frame: None,
+            };
+            assert_eq!(
+                d.risk_escalation(ctx(), input.clone()).await.unwrap(),
+                RiskEscalation::Review,
+                "{:?}",
+                input.update
+            );
+            // Nor does plain typing into a focused editable field skip review.
+            assert_eq!(
+                d.risk_escalation_with_focus(ctx(), input, Some(true))
+                    .await
+                    .unwrap(),
+                RiskEscalation::Review
+            );
+            reviews += 2;
+        }
+        // A click is not typed text, and neither is a key press. Both are
+        // still sent, in the request the companion cases record.
+        assert_eq!(
+            d.risk_escalation(ctx(), click("Open")).await.unwrap(),
+            RiskEscalation::Allow
+        );
+        let chord = vec!["ctrl".into(), "s".into()];
+        let key = RiskInput {
+            update: Update::Ready(Action::Key { chord }),
+            frame: None,
+        };
+        let summary = serde_json::to_string(&key.update).unwrap();
+        let mut pressed = cases["open"]["request"].clone();
+        pressed["state"]["summary"] = json!(summary);
+        assert_eq!(
+            d.risk_escalation(ctx(), key).await.unwrap(),
+            RiskEscalation::Allow
+        );
+        let captured = requests.await.unwrap();
+        assert_eq!(captured.len(), 2, "a typed entry reached ThoxMind");
+        for request in &captured {
+            assert!(request.headers.starts_with("POST /v1/thoxmind HTTP"));
+            assert!(!request.body.to_string().contains(text));
+        }
+        assert_eq!(captured[0].body, cases["open"]["request"]);
+        assert_eq!(captured[1].body, pressed);
+    }
+    // Each review logged its reason, and the reason never quotes the text.
+    let reason = deskdive::models::TYPED_TEXT_WITHHELD;
+    let seen = String::from_utf8(log.0.lock().unwrap().clone()).unwrap();
+    assert!(reason.contains("withheld"));
+    assert_eq!(seen.matches(reason).count(), reviews, "{seen}");
+    assert!(!seen.contains(text));
+}
+
+#[tokio::test]
+async fn thoxmind_plain_typing_keeps_the_upstream_shortcut_while_text_is_read() {
+    let cases = companion_cases();
+    let text = cases["text"]["action"]["type"].as_str().unwrap();
+    // No reply is queued, so only the built-in shortcut can allow this.
+    let (url, _requests) = fixture::http(Vec::new()).await;
+    let d = thoxmind_decider(&url, "kind='thoxmind'", true);
+    assert_eq!(
+        d.risk_escalation_with_focus(ctx(), typing(text), Some(true))
+            .await
+            .unwrap(),
+        RiskEscalation::Allow
+    );
+}
+
+#[test]
+fn thoxmind_typed_text_takes_two_values_on_a_thoxmind_provider_only() {
+    use deskdive::models::{DecisionPlan, TypedText};
+    let parse = |provider: &str| {
+        AppConfig::from_toml_str(&format!(
+            "version=1\n[providers.mind]\n{provider}\n[routing]\ndecide='mind'\n"
+        ))
+    };
+    for (provider, expected) in [
+        ("kind='thoxmind'", TypedText::Read),
+        ("kind='thoxmind'\ntyped_text='read'", TypedText::Read),
+        (
+            "kind='thoxmind'\ntyped_text='withhold'",
+            TypedText::Withhold,
+        ),
+    ] {
+        let app = parse(provider).unwrap();
+        let plan = RoutePlan::resolve(&app, &Catalog::builtin()).unwrap();
+        let DecisionPlan::Composite { remote, .. } = &plan.decide else {
+            panic!("expected a model-backed decision route");
+        };
+        assert_eq!(remote.typed_text, expected, "{provider}");
+        // A saved provider keeps the setting, and an unset one stays unset.
+        let saved = toml::to_string(&app.providers["mind"]).unwrap();
+        assert_eq!(
+            saved.contains("typed_text"),
+            provider.contains("typed_text"),
+            "{saved}"
+        );
+        assert_eq!(
+            toml::from_str::<deskdive::config::ProviderConfig>(&saved).unwrap(),
+            app.providers["mind"]
+        );
+    }
+    // An unknown value is an error that names the setting, never a fallback.
+    // So is either value on another kind of provider, which would ignore it.
+    for provider in [
+        "kind='thoxmind'\ntyped_text=''",
+        "kind='thoxmind'\ntyped_text='Withhold'",
+        "kind='thoxmind'\ntyped_text='hide'",
+        "kind='thoxmind'\ntyped_text='read '",
+        "kind='ollama'\ntyped_text='read'",
+        "kind='ollama'\ntyped_text='withhold'",
+    ] {
+        let error = parse(provider).unwrap_err();
+        assert!(
+            matches!(&error, ModelError::Config(message) if message.contains("typed_text")),
+            "{provider}: {error}"
+        );
+    }
+}
+
 /// Live probe against a running ThoxMind daemon. Not a qualification: a
 /// small labelled set that shows how the configured engine answers the three
 /// text decisions, and how long each takes.
@@ -1504,6 +1751,16 @@ async fn thoxmind_companion_cases_match_the_decider() {
     let write = std::env::var_os("THOXMIND_WRITE_CASES").is_some();
     for ((name, request), verdict) in names.iter().zip(&captured).zip(&verdicts) {
         assert!(request.headers.starts_with("POST /v1/thoxmind HTTP"));
+        // With the default `typed_text`, ThoxMind is sent the typed text.
+        if let Some(text) = cases[name]["action"]["type"].as_str() {
+            assert!(
+                request.body["state"]["summary"]
+                    .as_str()
+                    .unwrap()
+                    .contains(text),
+                "{name}: typed text missing"
+            );
+        }
         if write {
             cases[name]["request"] = request.body.clone();
             cases[name]["rules"] = json!(verdict);

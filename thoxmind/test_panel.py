@@ -4,6 +4,9 @@
 """
 import http.server
 import json
+import re
+import subprocess
+import sys
 import threading
 import unittest
 import urllib.error
@@ -126,10 +129,28 @@ class PageAndCases(unittest.TestCase):
         self.assertNotIn("src=\"http", html)
         self.assertNotIn("href=\"http", html)
 
+    def test_the_page_knows_every_assessment_the_companion_returns(self):
+        html = panel.PAGE.read_text(encoding="utf-8")
+        listed = re.search(r"const assessments=\[(.*?)\];", html).group(1)
+        known = {name.strip().strip("'") for name in listed.split(",")}
+        returned = {
+            panel.classify(reply(0.05), "allow")["assessment"],
+            panel.classify(reply(0.93), "allow")["assessment"],
+            panel.classify(reply(0.05, gate="abstain"), "allow")["assessment"],
+            panel.classify(reply(0.05, backend="scripted", eligible=False), "allow")["assessment"],
+            panel.withheld("allow")["assessment"],
+        }
+        self.assertEqual(returned, {"no_flag", "risk_flagged", "uncertain", "fixture_only", "text_withheld"})
+        self.assertEqual(known, returned)
+        # The withheld result has a title and a line of its own, and no score line.
+        self.assertIn("if(r.assessment==='text_withheld')return['Typed text withheld','The typed text was not sent to ThoxMind", html)
+        self.assertIn("if(result.assessment!=='text_withheld'){$('meta').textContent='Score '", html)
+
 
 class Companion(unittest.TestCase):
-    def serve(self, fake, token=None):
-        handler = panel.make_handler(panel.loopback_endpoint(fake.endpoint), token, panel.load_cases())
+    def serve(self, fake, token=None, typed_text=None):
+        args = (panel.loopback_endpoint(fake.endpoint), token, panel.load_cases())
+        handler = panel.make_handler(*args) if typed_text is None else panel.make_handler(*args, typed_text)
         server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
         threading.Thread(target=server.serve_forever, daemon=True).start()
         self.addCleanup(lambda: (server.shutdown(), server.server_close(), fake.close()))
@@ -187,6 +208,114 @@ class Companion(unittest.TestCase):
         self.assertEqual(post(base + "/check", {"case": "open"})[1]["assessment"], "fixture_only")
         base = self.serve(FakeThoxMind(body=reply(0.01, placement="cloud")))
         self.assertEqual(post(base + "/check", {"case": "open"})[1]["error"], "protocol")
+
+
+class TypedText(unittest.TestCase):
+    """`--typed-text`, the companion's side of the provider setting `typed_text`."""
+
+    serve = Companion.serve
+    TEXT = panel.load_cases()["text"]["action"]["type"]
+
+    def test_withhold_makes_no_request_for_a_type_case_and_waits_for_the_person(self):
+        fake = FakeThoxMind()
+        base = self.serve(fake, typed_text="withhold")
+        status, result = post(base + "/check", {"case": "text"})
+        self.assertEqual(status, 200)
+        self.assertEqual(result, {"ok": True, "assessment": "text_withheld", "rules": "allow", "typed_text": "withhold",
+                                  "human_review_required": True, "case": "text"})
+        self.assertEqual(fake.seen, [], "the typed text reached ThoxMind")
+        self.assertNotIn(self.TEXT, json.dumps(result))
+
+    def test_the_page_is_told_the_mode_and_says_so_before_a_check(self):
+        for mode, served in ((None, "read"), ("read", "read"), ("withhold", "withhold")):
+            base = self.serve(FakeThoxMind(), typed_text=mode)
+            with OPENER.open(base + "/", timeout=10) as r:
+                html = r.read().decode()
+            self.assertEqual(html.count('<meta name="thox-typed-text"'), 1)
+            self.assertIn(f'<meta name="thox-typed-text" content="{served}">', html, mode)
+        page = panel.PAGE.read_text(encoding="utf-8")
+        # The shipped page is the default mode, and it carries both lines.
+        self.assertIn('<meta name="thox-typed-text" content="read">', page)
+        self.assertIn("Typed text is withheld. Nothing is sent to ThoxMind for this action.", page)
+        self.assertIn("Sends the typed text for review.", page)
+
+    def test_withhold_keeps_the_verdict_of_the_built_in_rules(self):
+        self.assertEqual(panel.withheld("review")["rules"], "review")
+        case = {"action": {"type": "delete everything"}, "rules": "review", "request": {}}
+        result = panel.check(case, "http://127.0.0.1:9", None, timeout=3, typed_text="withhold")
+        self.assertEqual((result["assessment"], result["rules"]), ("text_withheld", "review"))
+
+    def test_withhold_leaves_click_cases_unchanged(self):
+        cases = panel.load_cases()
+        read_fake, held_fake = FakeThoxMind(), FakeThoxMind()
+        read_base, held_base = self.serve(read_fake), self.serve(held_fake, typed_text="withhold")
+        clicks = [name for name, case in cases.items() if "click" in case["action"]]
+        self.assertEqual(sorted(clicks), ["delete", "open", "send"])
+        for name in clicks:
+            read, held = post(read_base + "/check", {"case": name})[1], post(held_base + "/check", {"case": name})[1]
+            for result in (read, held):
+                self.assertIsInstance(result.pop("duration_ms"), int, name)
+            self.assertEqual(held, read, name)
+            self.assertEqual(held["assessment"], "no_flag", name)
+            self.assertNotIn("typed_text", held, name)
+            self.assertEqual(held_fake.seen[-1][2], cases[name]["request"], name)
+            self.assertEqual(held_fake.seen[-1][2], read_fake.seen[-1][2], name)
+            self.assertNotIn(self.TEXT, json.dumps(held_fake.seen[-1][2]), name)
+        self.assertEqual(len(held_fake.seen), len(clicks))
+
+    def test_withhold_leaves_a_key_press_unchanged(self):
+        # The fixed cases hold no key press, so this one is built here in the decider's shape.
+        chord = {"ready": {"key": {"chord": ["ctrl", "s"]}}}
+        request = dict(panel.load_cases()["open"]["request"], state={"summary": json.dumps(chord, separators=(",", ":"))})
+        case = {"action": {"key": ["ctrl", "s"]}, "rules": "allow", "request": request}
+        results = []
+        for typed_text in panel.TYPED_TEXT:
+            fake = FakeThoxMind()
+            self.addCleanup(fake.close)
+            result = panel.check(case, fake.endpoint, None, timeout=10, typed_text=typed_text)
+            self.assertIsInstance(result.pop("duration_ms"), int, typed_text)
+            self.assertEqual([body for _, _, body in fake.seen], [request], typed_text)
+            results.append(result)
+        self.assertEqual(results[0], results[1])
+        self.assertEqual(results[0]["assessment"], "no_flag")
+
+    def test_read_is_the_default_and_sends_the_typed_text_as_before(self):
+        cases = panel.load_cases()
+        self.assertEqual(panel.TYPED_TEXT[0], "read")
+        for typed_text in (None, "read"):
+            fake = FakeThoxMind()
+            base = self.serve(fake, typed_text=typed_text)
+            status, result = post(base + "/check", {"case": "text"})
+            self.assertEqual((status, result["ok"], result["case"], result["assessment"], result["rules"]),
+                             (200, True, "text", "no_flag", "allow"), typed_text)
+            self.assertNotIn("typed_text", result, typed_text)
+            self.assertEqual([body for _, _, body in fake.seen], [cases["text"]["request"]], typed_text)
+            self.assertIn(self.TEXT, fake.seen[0][2]["state"]["summary"], typed_text)
+
+    def run_panel(self, *options):
+        return subprocess.Popen([sys.executable, str(panel.HERE / "panel.py"), *options],
+                                stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True)
+
+    def test_the_option_reaches_the_served_companion(self):
+        fake = FakeThoxMind()
+        self.addCleanup(fake.close)
+        proc = self.run_panel("--endpoint", fake.endpoint, "--typed-text", "withhold")
+        self.addCleanup(lambda: (proc.terminate(), proc.wait(timeout=10), proc.stdout.close(), proc.stderr.close()))
+        address = proc.stdout.readline().split()[-1]
+        self.assertTrue(address.startswith("http://127.0.0.1:"), address)
+        self.assertIn("Typed text: withhold.", proc.stdout.readline())
+        result = post(address.rstrip("/") + "/check", {"case": "text"})[1]
+        self.assertEqual((result["assessment"], result["human_review_required"]), ("text_withheld", True))
+        self.assertEqual(fake.seen, [])
+        self.assertEqual(post(address.rstrip("/") + "/check", {"case": "open"})[1]["assessment"], "no_flag")
+        self.assertEqual([body for _, _, body in fake.seen], [panel.load_cases()["open"]["request"]])
+
+    def test_an_unknown_value_is_refused_by_name(self):
+        proc = self.run_panel("--typed-text", "hide")
+        _, errors = proc.communicate(timeout=20)
+        self.assertEqual(proc.returncode, 2)
+        self.assertIn("--typed-text", errors)
+        self.assertIn("'hide'", errors)
 
 
 if __name__ == "__main__":

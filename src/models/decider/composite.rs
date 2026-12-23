@@ -12,6 +12,7 @@ pub struct CompositeDecider {
     local: LocalDecider,
     remote: Option<Arc<dyn Decider>>,
     risk_budget: Duration,
+    typed_text: thoxmind::TypedText,
 }
 
 impl CompositeDecider {
@@ -20,6 +21,7 @@ impl CompositeDecider {
             local,
             remote,
             risk_budget: DEFAULT_RISK_BUDGET,
+            typed_text: thoxmind::TypedText::default(),
         }
     }
 
@@ -27,6 +29,13 @@ impl CompositeDecider {
     /// check that still misses it keeps the action under review.
     pub fn with_risk_budget(mut self, budget: Duration) -> Self {
         self.risk_budget = budget;
+        self
+    }
+
+    /// What the model-backed route may read of typed text. Withheld text
+    /// gets no second opinion, so every typed entry goes to review.
+    pub fn with_typed_text(mut self, typed_text: thoxmind::TypedText) -> Self {
+        self.typed_text = typed_text;
         self
     }
 }
@@ -110,6 +119,7 @@ impl Decider for CompositeDecider {
         let local = self.local.risk_escalation(ctx.clone(), input.clone());
         let remote = self.remote.clone();
         let budget = self.risk_budget;
+        let typed_text = self.typed_text;
         Box::pin(async move {
             let verdict = local.await?;
             let Some(remote) = remote else {
@@ -117,6 +127,10 @@ impl Decider for CompositeDecider {
             };
             if verdict == RiskEscalation::Review {
                 return Ok(verdict);
+            }
+            // No shortcut below may allow text the remote route cannot read.
+            if typed_text.withholds(&input.update) {
+                return Ok(withheld());
             }
             if ctx.execution_mode == ExecutionMode::Standard {
                 let routine = match &input.update {

@@ -6,7 +6,7 @@ use url::Url;
 
 use crate::{
     config::{AppConfig, ProviderConfig, PublicHttpHeaders, QwenRegion, RoleRoute},
-    models::{BudgetGuard, ModelError, brain::Usage},
+    models::{BudgetGuard, ModelError, TypedText, brain::Usage},
 };
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
@@ -369,6 +369,7 @@ pub struct ResolvedRoute {
     pub role: CapabilityRole,
     pub timeout_secs: u64,
     pub vision_max_edge: Option<u32>,
+    pub typed_text: TypedText,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -750,6 +751,12 @@ impl Catalog {
         let tariff = resolve_tariff(engine, model.as_deref(), disclosure);
         let timeout_secs = provider.timeout_secs.unwrap_or(60);
         let vision_max_edge = provider.vision_max_edge;
+        let typed_text = match provider.typed_text.as_deref() {
+            None => TypedText::default(),
+            Some(name) => TypedText::from_name(name).ok_or_else(|| {
+                ModelError::Config("typed_text must be \"read\" or \"withhold\"".into())
+            })?,
+        };
         Ok(ResolvedRoute {
             provider_name: name.to_owned(),
             http_headers: provider.http_headers.clone(),
@@ -765,6 +772,7 @@ impl Catalog {
             role,
             timeout_secs,
             vision_max_edge,
+            typed_text,
         })
     }
 }

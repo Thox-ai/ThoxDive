@@ -26,19 +26,23 @@ Each check sends ThoxMind the request this fork's decider sends for that action 
 | No model flag | ThoxMind's gate passed, the reply is marked `automation_eligible`, and the probability of review is at or under 0.2. A low score does not authorize an action |
 | DeskDive warning | The built-in rules stop this action, whatever ThoxMind said |
 | Review requested | ThoxMind asked for review |
+| Typed text withheld | The companion runs with `--typed-text withhold`. The typed text was not sent to ThoxMind. In a session the entry waits for you |
 | Uncertain result | ThoxMind's gate did not pass, or the reply is not marked `automation_eligible`. In a session the action waits for you |
 | Scripted reply | The daemon answered with scripted scores, not a model. Nothing is cleared |
 | ThoxMind is stopped | Its killswitch is engaged |
 | Decision budget spent | The daemon reached its hourly limit of decisions |
 | Reviewer unavailable, Access denied, Response rejected, Check timed out | The daemon did not answer, refused the token, answered off the device, or was too slow |
 
-Options: `--endpoint` (default `http://127.0.0.1:7488/v1`, loopback addresses only), `--port` (default: any free port), `--token-env` (default `THOXMIND_SERVE_TOKEN`, read only if the daemon requires a token).
+Options: `--endpoint` (default `http://127.0.0.1:7488/v1`, loopback addresses only), `--port` (default: any free port), `--token-env` (default `THOXMIND_SERVE_TOKEN`, read only if the daemon requires a token), `--typed-text` (`read` or `withhold`, default `read`).
+
+`--typed-text` mirrors the provider setting `typed_text`. With `read` the check sends the typed text of the "Enter private text" action to ThoxMind on this machine, as a session does by default. With `withhold` the companion makes no request for that action and the page says **Typed text withheld**. Clicks are checked the same way in both modes. See [Typed text](../docs/thoxmind.md#typed-text).
 
 ## What stays on the machine
 
 - The companion binds to `127.0.0.1` and refuses a ThoxMind endpoint that is not a loopback address.
 - The page is one file with its fonts inside it. It loads nothing from the network.
 - Requests carry `locality: device_only`, `escalate: never` and `pin_state: false`, the same as in a session.
+- With `--typed-text withhold` the typed text is not sent to ThoxMind at all.
 
 ## Files
 

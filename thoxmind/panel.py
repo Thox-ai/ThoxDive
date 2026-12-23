@@ -10,8 +10,12 @@ requests live in `thoxmind/check-cases.json`; a test in
 A check never captures the screen and sends no desktop input. Nothing leaves
 this machine: the ThoxMind endpoint must be a loopback address.
 
+`--typed-text withhold` checks as a provider with `typed_text = "withhold"`
+does: the type action is not sent to ThoxMind and waits for confirmation.
+
     python3 thoxmind/panel.py
     python3 thoxmind/panel.py --endpoint http://127.0.0.1:7488/v1 --port 7491
+    python3 thoxmind/panel.py --typed-text withhold   # as `typed_text = "withhold"`
     python3 thoxmind/panel.py --sync      # copy check-cases.json into the page
 
 Python 3.9 or newer. Standard library only.
@@ -38,6 +42,8 @@ CASES = HERE / "check-cases.json"
 # The fork allows an action only at or under this probability of review.
 LOW = 0.2
 LOOPBACK = {"127.0.0.1", "localhost", "::1"}
+# The values of the provider setting `typed_text`. The first is the default.
+TYPED_TEXT = ("read", "withhold")
 CASES_BLOCK = re.compile(r'(<script type="application/json" id="cases">)(.*?)(</script>)', re.S)
 
 
@@ -98,6 +104,21 @@ def classify(reply: dict, rules: str) -> dict:
     }
 
 
+def withheld(rules: str) -> dict:
+    """The result for a type action under `typed_text = "withhold"`.
+
+    The decider makes no request for it. The typed text never reaches ThoxMind
+    and the entry waits for the person to confirm it.
+    """
+    return {
+        "ok": True,
+        "assessment": "text_withheld",
+        "rules": rules,
+        "typed_text": "withhold",
+        "human_review_required": True,
+    }
+
+
 def ask(endpoint: str, token: str | None, request: dict, timeout: float) -> dict:
     """One decision from the local ThoxMind, as a result the page can show."""
     data = json.dumps(request).encode()
@@ -137,7 +158,9 @@ def ask(endpoint: str, token: str | None, request: dict, timeout: float) -> dict
     return {"duration_ms": int((time.monotonic() - started) * 1000), "reply": reply}
 
 
-def check(case: dict, endpoint: str, token: str | None, timeout: float = 55.0) -> dict:
+def check(case: dict, endpoint: str, token: str | None, timeout: float = 55.0, typed_text: str = "read") -> dict:
+    if typed_text == "withhold" and "type" in case["action"]:
+        return withheld(case["rules"])
     got = ask(endpoint, token, case["request"], timeout)
     if "reply" not in got:
         return got
@@ -168,10 +191,11 @@ CSP = ("default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline
        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'")
 
 
-def make_handler(endpoint: str, token: str | None, cases: dict):
+def make_handler(endpoint: str, token: str | None, cases: dict, typed_text: str = "read"):
     busy = threading.Lock()
     page = PAGE.read_text(encoding="utf-8").replace(
-        '<meta name="thox-mode" content="offline">', '<meta name="thox-mode" content="local">', 1).encode()
+        '<meta name="thox-mode" content="offline">', '<meta name="thox-mode" content="local">', 1).replace(
+        '<meta name="thox-typed-text" content="read">', f'<meta name="thox-typed-text" content="{typed_text}">', 1).encode()
 
     class Handler(http.server.BaseHTTPRequestHandler):
         server_version = "ThoxMindDivePanel"
@@ -226,7 +250,7 @@ def make_handler(endpoint: str, token: str | None, cases: dict):
             if not busy.acquire(blocking=False):
                 return self._json(429, {"ok": False, "error": "busy"})
             try:
-                result = check(cases[name], endpoint, token)
+                result = check(cases[name], endpoint, token, typed_text=typed_text)
             except Exception:
                 result = {"ok": False, "error": "internal"}
             finally:
@@ -242,6 +266,8 @@ def main() -> None:
     parser.add_argument("--endpoint", default="http://127.0.0.1:7488/v1", help="ThoxMind decision endpoint on this machine")
     parser.add_argument("--port", type=int, default=0, help="port for the page (default: any free port)")
     parser.add_argument("--token-env", default="THOXMIND_SERVE_TOKEN", help="environment variable holding the ThoxMind token, if it needs one")
+    parser.add_argument("--typed-text", choices=TYPED_TEXT, default=TYPED_TEXT[0],
+                        help="what ThoxMind may read of typed text, as the provider setting typed_text (default: read)")
     parser.add_argument("--sync", action="store_true", help="copy check-cases.json into the page and exit")
     args = parser.parse_args()
     if args.sync:
@@ -249,12 +275,13 @@ def main() -> None:
     endpoint = loopback_endpoint(args.endpoint)
     cases = load_cases()
     for name, case in cases.items():
-        if "request" not in case or case.get("rules") not in ("allow", "review"):
-            raise SystemExit(f"check-cases.json: {name} has no request or rule verdict")
+        if "request" not in case or case.get("rules") not in ("allow", "review") or not isinstance(case.get("action"), dict):
+            raise SystemExit(f"check-cases.json: {name} has no action, request or rule verdict")
     token = os.environ.get(args.token_env) or None
-    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(endpoint, token, cases))
+    handler = make_handler(endpoint, token, cases, args.typed_text)
+    server = http.server.ThreadingHTTPServer(("127.0.0.1", args.port), handler)
     print(f"Action review: http://127.0.0.1:{server.server_address[1]}/", flush=True)
-    print(f"Reviewer: {endpoint}. Stop with Ctrl+C.", flush=True)
+    print(f"Reviewer: {endpoint}. Typed text: {args.typed_text}. Stop with Ctrl+C.", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:
