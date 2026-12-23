@@ -8,7 +8,8 @@ tools. The workstation sees **everything inside the approved picture**.
 ## What it needs
 
 A POSIX workstation with Python 3.11 or newer, OpenSSL 3 on the path, and a
-vision model already installed in a local Ollama service on loopback. The
+vision model already installed in a local Ollama service on loopback (THOX
+names ThoxDecide-3B, `thox-ai/thoxdecide-3b`). The
 bridge installs no model and downloads nothing. It checks the model's name and
 that it reads images before each request. It cannot vouch for what a service on
 loopback does with its input: keep hosted inference off in that service and

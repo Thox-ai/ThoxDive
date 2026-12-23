@@ -104,11 +104,14 @@ recall a picture already sent. The app keeps no screenshot or question history.
 
 ## Model
 
-No model is bundled or chosen. The workstation's operator names a local vision
-model when starting the bridge. The trials recorded in
-[VALIDATION.md](VALIDATION.md) used a third-party model as a stand-in. THOX has
-not selected the model for this feature, and screens from those trials are not
-published.
+No model is bundled. THOX names **ThoxDecide-3B** for this feature
+(`ollama pull thox-ai/thoxdecide-3b`, about 3.7 GB, LFM Open License v1.0). The
+workstation's operator still names the model when starting the bridge, and the
+bridge refuses one that cannot read images. Twelve real runs with ThoxDecide-3B
+on four test dialogs are recorded in
+[thox/VALIDATION.md](../thox/VALIDATION.md). The earlier trials in
+[VALIDATION.md](VALIDATION.md) used a third-party model as a stand-in, and
+screens from those are not published here.
 
 ## More
 

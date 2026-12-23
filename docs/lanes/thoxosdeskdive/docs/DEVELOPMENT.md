@@ -91,7 +91,7 @@ flowchart LR
   A -->|"pipe: one JPEG"| C["thoxmini-capture<br/>thoxmini/capture.rs, feature thoxmini"]
   C -->|"one passive observation"| X["X11 display<br/>src/desktop/x11.rs, pixel budget"]
   A -->|"TLS pinned to the pairing file:<br/>one approved picture and question"| B["Workstation bridge<br/>thoxmini/host/guide_host.py"]
-  B -->|"loopback"| M["Local vision model<br/>named by the operator"]
+  B -->|"loopback"| M["Local model in Ollama<br/>THOX names ThoxDecide-3B"]
   M -->|"text"| B -->|"text"| A
 ```
 
@@ -205,7 +205,8 @@ that shape development:
 - A paused session cannot be resumed from the stream.
 - The overlay is upstream's design, not the THOX design system.
 - No model is bound. Running a brain on the device is untested.
-- Ask THOXY has not run on a ThoxMini either. Its model is not chosen, and this
+- Ask THOXY has not run on a ThoxMini either. Its model, ThoxDecide-3B, has
+  answered four drawn test dialogs on a build host and nothing else, and this
   source pairs on loopback only until a device build names its link.
 
 ## Roadmap

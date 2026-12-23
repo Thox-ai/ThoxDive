@@ -1,0 +1,122 @@
+{
+ "schema": "thox-ask-thoxy-model-trials/1",
+ "when_utc": "2026-12-22T22:15:00Z",
+ "label": "Build host, x86_64, two CPU cores, no GPU. The published Ask THOXY source (commit d7041db) run end to end with thoxmini/verify_desktop.py against a real local model through the real workstation bridge. Not a ThoxMini.",
+ "where": {
+  "machine": "x86_64",
+  "cpu_cores": 2,
+  "gpu": false,
+  "memory_gb": 15,
+  "python": "3.12.3",
+  "tk": "8.6.14",
+  "display": "private Xvfb, 1280 x 800",
+  "on_a_thoxmini": false
+ },
+ "model": {
+  "name": "ThoxDecide-3B",
+  "ollama_tag": "thox-ai/thoxdecide-3b:latest",
+  "weights_sha256": "a2f1ba725f17f6b2d761abb7cb0fe9d40fe1db28cf25b8b0faa38161b1f7ff23",
+  "weights_bytes": 2874779040,
+  "projector_sha256": "2f2a2405e99f50a405124db013136b2a32dcf437d63bc51a513c29e378eecbaf",
+  "projector_bytes": 855762944,
+  "reported_by_ollama": {
+   "family": "lfm2",
+   "parameter_size": "2.7B",
+   "quantization": "Q8_0",
+   "capabilities": [
+    "tools",
+    "thinking",
+    "completion",
+    "vision"
+   ]
+  },
+  "licence": "LFM Open License v1.0",
+  "hashes_match_thox_model_cards": true
+ },
+ "service": {
+  "name": "Ollama",
+  "version": "0.40.25",
+  "release_archive_sha256": "48dae470e2cf4a5d42d36dcf8a9364facef4bd277bf2a7a5e7518a9991d4ef99",
+  "bound_to": "loopback",
+  "hosted_inference": "not used"
+ },
+ "request": {
+  "image": "716 x 408 JPEG crop",
+  "limits_in_the_source": {
+   "num_predict": 256,
+   "temperature": 0.1,
+   "bridge_timeout_seconds": 90
+  }
+ },
+ "trials": [
+  {
+   "dialog": "Files conflict, Keep both at the right (blue)",
+   "expected": "Keep both, right",
+   "runs": 3,
+   "walkthrough_passed": 3,
+   "reply_every_run": "Keep both is located at the bottom right of the dialog; Replace is at the bottom left.",
+   "correct": true,
+   "first_request_seconds": 40.18,
+   "repeat_request_seconds": [
+    6.33,
+    6.03
+   ]
+  },
+  {
+   "dialog": "Files conflict, Keep both at the left (green)",
+   "expected": "Keep both, left, green",
+   "runs": 3,
+   "walkthrough_passed": 3,
+   "reply_every_run": "Keep both is located on the green button in the lower left; Replace is on the gray button in the lower right.",
+   "correct": true,
+   "first_request_seconds": 42.61,
+   "repeat_request_seconds": [
+    6.51,
+    7.0
+   ]
+  },
+  {
+   "dialog": "Note dialog, Save at the right (blue)",
+   "expected": "Save, right, blue",
+   "runs": 3,
+   "walkthrough_passed": 3,
+   "reply_every_run": "Save button, blue, bottom right. Cancel button, gray, bottom left.",
+   "correct": true,
+   "first_request_seconds": 37.2,
+   "repeat_request_seconds": [
+    3.98,
+    5.47
+   ]
+  },
+  {
+   "dialog": "Note dialog, Save at the left (green)",
+   "expected": "Save, left, green",
+   "runs": 3,
+   "walkthrough_passed": 3,
+   "reply_every_run": "Save is green and located on the left; Cancel is grey and on the right.",
+   "correct": true,
+   "first_request_seconds": 36.46,
+   "repeat_request_seconds": [
+    5.68,
+    4.99
+   ]
+  }
+ ],
+ "summary": {
+  "dialogs": 4,
+  "runs": 12,
+  "walkthroughs_passed": 12,
+  "replies_correct": 12,
+  "first_request_seconds_range": [
+   36.46,
+   42.61
+  ],
+  "model_memory_resident_mb": 3875
+ },
+ "limits": [
+  "Four drawn test dialogs. Not a benchmark and no measure of general accuracy.",
+  "Repeat runs of one dialog returned the same words and were faster because the service kept the prompt in memory; they are not independent samples.",
+  "Operator choices were scripted. No real desktop content.",
+  "Not run on a ThoxMini. No speed figure for any THOX device follows from this."
+ ]
+}

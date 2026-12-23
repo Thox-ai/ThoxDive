@@ -33,8 +33,9 @@ small capture program, so a small-memory device does not run the agent.
 
 ![Ask THOXY asking for approval before one picture is shared](/docs/previews/ask-thoxy-02-review.png)
 
-*Ask THOXY: review before sharing. Cancel has focus. Build host capture with a
-fixture workstation. [Ask THOXY guide](/thoxmini/README.md).*
+*Ask THOXY: review before sharing. Cancel has focus. Build host capture; the
+model is THOX's ThoxDecide-3B in a local Ollama service.
+[Ask THOXY guide](/thoxmini/README.md).*
 
 ![The agent asked to press Return in the ThoxOS terminal. A review card is counting down.](/docs/previews/04-review-card.png)
 

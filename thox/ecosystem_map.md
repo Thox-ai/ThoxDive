@@ -35,7 +35,7 @@ flowchart TB
   end
   subgraph ws["A paired workstation"]
     BR["Workstation bridge<br/>thoxmini/host"]
-    VM["Local vision model<br/>named by the operator"]
+    VM["Local model in Ollama<br/>THOX names ThoxDecide-3B"]
   end
   U -->|"X11 capture code"| AT
   AT -.->|"one approved picture and question<br/>(device link: a device build names it)"| BR --> VM

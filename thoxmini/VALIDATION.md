@@ -49,8 +49,10 @@ model on a Linux x86-64 test host. No board, no USB cable, no deployment.
 ## Trials with a real model
 
 A local Ollama service on the x86-64 test host ran a third-party 2B vision
-model, `qwen3-vl:2b`, as a stand-in, with hosted inference disabled. THOX has
-not chosen the model for this feature. Operator choices were scripted. The
+model, `qwen3-vl:2b`, as a stand-in, with hosted inference disabled. THOX had
+not chosen the model for this feature when these trials ran. It has since named
+ThoxDecide-3B; those runs are in [thox/VALIDATION.md](../thox/VALIDATION.md).
+Operator choices were scripted. The
 question did not ask for colour.
 
 | Test dialog, 716 x 408 | Reply | Request time, model load included |

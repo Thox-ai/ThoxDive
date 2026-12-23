@@ -40,11 +40,11 @@ unchanged. They are not yet in the THOX design system.
 ## Ask THOXY
 
 Three frames from the Ask THOXY walkthrough (`thoxmini/verify_desktop.py
---synthetic-display --screens <folder>`), taken on the same build host on
-2026-12-22 from the source in this repository. The app window is real. The
-desktop behind it is a drawn test dialog, the workstation is a fixture on
-loopback, and the reply is the fixture's: no model is involved, which the
-frames say themselves ("fixture:vision", "Fixture reply."). Not a THOX device.
+--synthetic-display --files --model thox-ai/thoxdecide-3b --screens <folder>`),
+taken on the same build host on 2026-12-22 from the source in this repository.
+The app window is real. The desktop behind it is a drawn test dialog. The
+workstation bridge ran on loopback, and the reply is ThoxDecide-3B's own words
+from a local Ollama service, unedited. Not a THOX device.
 
 | Frame | What it shows |
 |---|---|
