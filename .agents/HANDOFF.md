@@ -7,7 +7,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 ## ThoxDive
 
-- This is the one THOX engine repository (DECISIONS D-20, D-21). It started from ThoxOSDive `ff39141` and merged ThoxMindDive `18dce07`, ttracx/DeskDive `2f13fb4`, ThoxBareDive `0d1f62d` and ThoxOSDeskDive `d7041db`.
+- This is the one THOX engine repository (DECISIONS D-20, D-21). It started from ThoxOSDive `ff39141` and merged ThoxMindDive `18dce07`, ttracx/DeskDive `2f13fb4`, ThoxBareDive `0d1f62d` and ThoxOSDeskDive `847461b`.
 - Combined tree: full suite 1,532 passed, 2 failed (both also fail on untouched upstream here), 8 ignored. VALIDATION.md, section ThoxDive.
 - Each other lane's handoff, as merged, is under `docs/lanes/<lane>/.agents/HANDOFF.md`. Read the one for the lane you are working on. The Status section below is the text-only Brain lane.
 - New engine work lands here. The five old forks have not been marked superseded yet (DQ-21), and other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
