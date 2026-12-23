@@ -32,6 +32,8 @@ Each step raises two cards, one after the other:
 
 ![Send card](previews/card-send.png)
 
+Both cards are also saved at twice the size as `previews/card-run@2x.png` and `previews/card-send@2x.png`. `tests/preview_capture.rs` writes all four.
+
 These are frames from the real renderer and console. A capture of a whole session on a virtual X11 display:
 
 ![Run card from a real daemon session on a virtual display](previews/desktop-run-card.png)

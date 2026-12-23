@@ -36,7 +36,7 @@ fn save(frame: &tiny_skia::Pixmap, path: std::path::PathBuf) {
 fn card(title: &str) -> TrustedPresentation {
     TrustedPresentation::AgentPermission {
         presentation_id: 9,
-        uplink_name: "thoxbare".into(),
+        uplink_name: "ThoxBare".into(),
         request: thoxdive::daemon::AgentPermissionRequest {
             job_ref: thoxdive::daemon::JobRef(uuid::Uuid::new_v4()),
             request_id: "request".into(),
@@ -82,15 +82,21 @@ async fn write_hud_previews() {
             "Send: 'Exit 0\\ntest result: ok. 6 passed; 0 failed'",
         ),
     ] {
-        let hud = FakeOverlay::new();
-        hud.present_trusted(
-            scene(PillState::Running),
-            HudContext::default(),
-            card(title),
-        )
-        .await
-        .unwrap();
-        let frame = hud.render().unwrap().unwrap();
-        save(&frame.pill, dir.join(format!("{name}.png")));
+        // One frame at the default size and one at twice the size for print and social use.
+        for (suffix, scale) in [("", None), ("@2x", Some(2.0))] {
+            let hud = FakeOverlay::with_options(HudOptions {
+                scale,
+                ..Default::default()
+            });
+            hud.present_trusted(
+                scene(PillState::Running),
+                HudContext::default(),
+                card(title),
+            )
+            .await
+            .unwrap();
+            let frame = hud.render().unwrap().unwrap();
+            save(&frame.pill, dir.join(format!("{name}{suffix}.png")));
+        }
     }
 }
