@@ -1,6 +1,6 @@
 # Agent Handoff: ThoxDive
 
-Last verified: 2026-12-22 by Odette Lark (renamed tree: full suite, linter, profiles, session check, fresh clone, ThoxDesk companion connection; after the second ThoxMindDive merge: full suite, linter, formatting, companion Python tests)
+Last verified: 2026-12-22 by Odette Lark (renamed tree: full suite, linter, profiles, session check, fresh clone, ThoxDesk companion connection; after the second ThoxMindDive merge: full suite, linter, formatting, companion Python tests) Also 2026-12-22 at `03d0e57`: native Mac build and text-mode logic tests, seven recorded sessions with the real model.
 Policy: THOX-REPO-001 v1.0
 
 This repository is public. Keep credentials, internal host names, private repository contents and device identifiers out of every file here, including this one.
@@ -11,10 +11,14 @@ This repository is public. Keep credentials, internal host names, private reposi
 - Combined tree: full suite 1,537 passed, 2 failed (both also fail on untouched upstream here), 8 ignored, after the second ThoxMindDive merge (VALIDATION T12; 1,532 before it). VALIDATION.md, section ThoxDive.
 - ThoxMind lane, merged at `c4aa5ec`: `decide_risk_budget_ms` above 2500 now takes effect (`ControlConfig::risk_advice_wait`), and the `thoxmind` provider has `typed_text = "read" | "withhold"`, default `read`. Not run against a live daemon on this binary (DQ-27).
 - Each other lane's handoff, as merged, is under `docs/lanes/<lane>/.agents/HANDOFF.md`. Read the one for the lane you are working on. The Status section below is the text-only Brain lane.
-- New engine work lands here. The five old forks have not been marked superseded yet (DQ-21), and other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
+- New engine work lands here. All five old forks carry a note that ThoxDive supersedes them (D-25). Other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
 - Open, in order: DQ-21 (point the lanes here), DQ-23 (each lane's acceptance checks on the merged binary), DQ-22 (one set of guides), DQ-17 (ground each call in the request), DQ-01 (a person-run session on a Mac).
 
-- Renamed 2026-12-22 (D-24): the crate, library, binary and command are `thoxdive`; env prefix `THOXDIVE_`; config in `~/.config/thoxdive/thoxdive.toml`. Not compiled on macOS or Windows since the rename (DQ-25).
+- Renamed 2026-12-22 (D-24): the crate, library, binary and command are `thoxdive`; env prefix `THOXDIVE_`; config in `~/.config/thoxdive/thoxdive.toml`. Builds natively on Apple silicon with the text-mode logic tests passing (VALIDATION T13). Not compiled on Windows since the rename (DQ-25).
+- Recorded sessions, screens and a cut video: `docs/previews/sessions-2026-12-22/` (VALIDATION T14). Repeat with `scripts/thox/live/record_scenes.sh` and `cut_scenes.py`. Public captures use one fresh browser per session with no route to remote hosts (D-28).
+- Published 2026-12-22 as an internal engineering preview on the THOX website, page `/news/thoxdive` (D-27). The page takes its numbers from this repository: change VALIDATION first, then the page.
+- First tag: `v0.4.2-thox.1`, a pre-release with notes and no binaries (D-29). No release build has been made.
+- Newly open: DQ-28 (the model keeps asking for steps after the job is done), DQ-29 (a person-run session that clicks Confirm).
 
 ## Status
 

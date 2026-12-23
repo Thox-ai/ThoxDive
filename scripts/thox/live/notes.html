@@ -17,7 +17,7 @@
 <body>
 <main>
   <h1>Field notes</h1>
-  <p>Local test page for the ThoxOSDive keyboard session. Served from this machine.</p>
+  <p>Local test page for the ThoxDive keyboard session. Served from this machine.</p>
   <textarea id="note" autofocus placeholder="Type a note"></textarea>
   <small id="count">0 characters</small>
 </main>
@@ -35,6 +35,7 @@
   const seed = new URLSearchParams(location.hash.slice(1)).get('seed');
   if (seed) { note.value = seed; show(); }
   try { sessionStorage.setItem('loads', String(Number(sessionStorage.getItem('loads') || 0) + 1)); } catch (e) {}
+  try { const n = Number(sessionStorage.getItem('loads') || 1); count.insertAdjacentHTML('afterend', '<small id="loads" style="display:block;margin-top:6px;opacity:.7">Loaded ' + n + (n === 1 ? ' time' : ' times') + ' in this tab</small>'); } catch (e) {}
 </script>
 </body>
 </html>

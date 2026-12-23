@@ -2,6 +2,7 @@
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Last commit](https://img.shields.io/github/last-commit/Thox-ai/ThoxDive)](https://github.com/Thox-ai/ThoxDive/commits/main)
+[![Release](https://img.shields.io/github/v/release/Thox-ai/ThoxDive?include_prereleases)](https://github.com/Thox-ai/ThoxDive/releases)
 [![THOX.ai](https://img.shields.io/badge/THOX.ai-05A451)](https://www.thox.ai)
 
 ThoxDive is THOX.ai's one engine for desktop control by a local model. It is a fork of [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2, the Rust desktop-control agent for Linux, macOS and Windows, and it folds five THOX lanes that each forked DeskDive at the same commit into one source tree.
@@ -10,7 +11,7 @@ ThoxDive is THOX.ai's one engine for desktop control by a local model. It is a f
 
 ![A live session: the model proposed typing a note and the engine is waiting for a physical Confirm click](docs/previews/confirm-card.png)
 
-*Linux X11 virtual display, test browser, ThoxQwen3.8-2B-Reason through the text-only Brain.* More in [docs/previews/](docs/previews/).
+*Linux X11 virtual display, test browser, ThoxQwen3.8-2B-Reason through the text-only Brain.* More in [docs/previews/](docs/previews/). Five recorded sessions with a cut video are in [docs/previews/sessions-2026-12-22/](docs/previews/sessions-2026-12-22/), and the same sessions are on the THOX website at [thox.ai/news/thoxdive](https://www.thox.ai/news/thoxdive).
 
 ## What is in it
 
@@ -61,7 +62,7 @@ scripts/thox/                            session check and live harness
 
 ## Releases
 
-None yet. See [Releases](https://github.com/Thox-ai/ThoxDive/releases).
+`v0.4.2-thox.1` is a pre-release: notes and source, no binaries. No release build has been made or tested. See [Releases](https://github.com/Thox-ai/ThoxDive/releases).
 
 ## Agent handoff
 

@@ -20,3 +20,9 @@ Conditions for all four: Linux X11 virtual display at 1280 x 800, ThoxQwen3.8-2B
 ![Note typed](note-typed.png)
 
 Not captured yet: macOS and Windows, the terminal console (`thoxdive ui`), and a session on a full desktop with several windows.
+
+## Recorded sessions, 2026-12-22
+
+Five sessions recorded end to end with the renamed `thoxdive` binary, with seven screens and one cut video: [sessions-2026-12-22/](sessions-2026-12-22/). That folder's README lists each request, what happened and what the video cuts.
+
+![Closing a tab is held for a physical click](sessions-2026-12-22/06-close-held.png)

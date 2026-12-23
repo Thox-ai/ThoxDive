@@ -1,0 +1,56 @@
+WEBVTT
+
+00:00:00.000 --> 00:00:03.300
+Request sent from the command line:
+Go to 127.0.0.1:8080/notes.html in this browser.
+
+00:00:03.300 --> 00:00:07.300
+The local model asks for the open-address step.
+ThoxDive opens the page. We cut the wait.
+
+00:00:07.300 --> 00:00:10.100
+The model kept asking for steps.
+Nothing else changed. We cut that wait too.
+
+00:00:10.100 --> 00:00:13.400
+New session.
+Request: Open a new browser tab.
+
+00:00:13.400 --> 00:00:21.600
+The model asks for the new-tab step.
+ThoxDive presses Ctrl+T and the turn ends.
+
+00:00:21.600 --> 00:00:24.900
+New session.
+Request: Reload this page.
+
+00:00:24.900 --> 00:00:29.000
+ThoxDive presses Ctrl+R.
+The page counter moves from 1 load to 2.
+
+00:00:29.000 --> 00:00:31.800
+Again the model kept asking for steps.
+Nothing else changed. We cut the wait.
+
+00:00:31.800 --> 00:00:35.100
+New session with the ThoxKey profile as shipped.
+Request: Open a new browser tab.
+
+00:00:35.100 --> 00:00:46.700
+ThoxDive shows the key it wants to press
+and waits for a click from a person.
+
+00:00:46.700 --> 00:00:49.000
+Nobody clicked. The request expired.
+No tab opened.
+
+00:00:49.000 --> 00:00:52.300
+Standard mode again, with two tabs open.
+Request: Close the current browser tab.
+
+00:00:52.300 --> 00:01:03.800
+Closing a tab still waits for a click
+from a person. ThoxDive holds the key.
+
+00:01:03.800 --> 00:01:05.700
+Nobody clicked. Both tabs stayed open.
