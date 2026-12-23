@@ -1,6 +1,6 @@
 # Agent Handoff: ThoxDive
 
-Last verified: 2026-12-22 by Odette Lark (combined tree: compile, full suite, linter, profiles, session check)
+Last verified: 2026-12-22 by Odette Lark (renamed tree: full suite, linter, profiles, session check, fresh clone, ThoxDesk companion connection)
 Policy: THOX-REPO-001 v1.0
 
 This repository is public. Keep credentials, internal host names, private repository contents and device identifiers out of every file here, including this one.
