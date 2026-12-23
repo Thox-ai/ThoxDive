@@ -20,7 +20,9 @@ This repository is public. Nothing private goes in it or in this file.
 - Done, model: Ask THOXY's model is ThoxDecide-3B (`thox-ai/thoxdecide-3b`,
   decision 20). Twelve real runs on four test dialogs on the build host are in
   `thox/VALIDATION.md`; `docs/previews/ask-thoxy-*.png` come from that run.
-- In progress: the device side of the hold file, in the device image.
+- Done in source, not on a device: the device image's source now honours the
+  hold file, off by default and with a ceiling, and carries a read-only board
+  preflight for this fork. Neither has run on a ThoxMini.
 - Next: P0 items in `thox/development_queue.md`. Both need a ThoxMini.
 
 ## Key files
