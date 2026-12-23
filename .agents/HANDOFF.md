@@ -19,6 +19,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 - Published 2026-12-22 as an internal engineering preview on the THOX website, page `/news/thoxdive` (D-27), checked live: page, video, captions and images load, and the home carousel shows the slide. The page takes its numbers from this repository: change VALIDATION first, then the page.
 - First tag: `v0.4.2-thox.1` at `3ee0da6`, published 2026-12-22 as a GitHub pre-release with notes and the recorded-sessions pack, no binaries (D-29). No release build has been made.
 - Newly open: DQ-28 (the model keeps asking for steps after the job is done), DQ-29 (a person-run session that clicks Confirm).
+- Naming (D-30): in public copy the product is ThoxDive. DeskDive names only the upstream project. Lane screens that still show DeskDive are DQ-30.
 
 ## Status
 
