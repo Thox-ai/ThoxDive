@@ -1,3 +1,5 @@
+> **Superseded by [ThoxDive](https://github.com/Thox-ai/ThoxDive) on 2026-12-22.** This fork is merged there through `18dce07`, with the other THOX forks of DeskDive, and the command is now `thoxdive`. New work lands in ThoxDive. This repository is kept for its history.
+
 > **ThoxMindDive** is the [THOX.ai](https://www.thox.ai) fork of [DeskDive](https://github.com/lymvista/DeskDive). It adds a `thoxmind` provider kind so a ThoxMind daemon on the same device can answer DeskDive's text decisions, with requests kept on the device. Status: engineering preview. Setup, behaviour and limits: [docs/thoxmind.md](docs/thoxmind.md). To check a local reviewer before a session, run `python3 thoxmind/panel.py` ([thoxmind/README.md](thoxmind/README.md)). Everything below is the upstream README. This fork is independent and is not affiliated with or endorsed by the DeskDive maintainers; install commands below fetch upstream DeskDive, not this fork.
 
 <div align="center">
