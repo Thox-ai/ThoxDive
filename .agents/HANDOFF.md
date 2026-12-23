@@ -16,8 +16,8 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 - Renamed 2026-12-22 (D-24): the crate, library, binary and command are `thoxdive`; env prefix `THOXDIVE_`; config in `~/.config/thoxdive/thoxdive.toml`. Builds natively on Apple silicon with the text-mode logic tests passing (VALIDATION T13). Not compiled on Windows since the rename (DQ-25).
 - Recorded sessions, screens and a cut video: `docs/previews/sessions-2026-12-22/` (VALIDATION T14). Repeat with `scripts/thox/live/record_scenes.sh` and `cut_scenes.py`. Public captures use one fresh browser per session with no route to remote hosts (D-28).
-- Published 2026-12-22 as an internal engineering preview on the THOX website, page `/news/thoxdive` (D-27). The page takes its numbers from this repository: change VALIDATION first, then the page.
-- First tag: `v0.4.2-thox.1`, a pre-release with notes and no binaries (D-29). No release build has been made.
+- Published 2026-12-22 as an internal engineering preview on the THOX website, page `/news/thoxdive` (D-27), checked live: page, video, captions and images load, and the home carousel shows the slide. The page takes its numbers from this repository: change VALIDATION first, then the page.
+- First tag: `v0.4.2-thox.1` at `3ee0da6`, published 2026-12-22 as a GitHub pre-release with notes and the recorded-sessions pack, no binaries (D-29). No release build has been made.
 - Newly open: DQ-28 (the model keeps asking for steps after the job is done), DQ-29 (a person-run session that clicks Confirm).
 
 ## Status
