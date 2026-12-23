@@ -18,7 +18,7 @@ cargo test --locked --lib sight
 cargo test --locked --test text_brain_suite
 
 # Confirm the THOX preset resolves
-target/debug/deskdive --config deskdive.thox.toml config show --json
+target/debug/thoxdive --config thoxdive.thox.toml config show --json
 ```
 
 `config show` should print a provider named `thox` with `"vision":false` and `"execution_mode":"step_confirm"`.
@@ -57,13 +57,13 @@ Each task prints PASS or FAIL, scored from the browser's own state. Expect failu
 3. Check the setup:
 
    ```bash
-   target/debug/deskdive --config deskdive.thox.toml doctor
+   target/debug/thoxdive --config thoxdive.thox.toml doctor
    ```
 
 4. Start a typed session:
 
    ```bash
-   target/debug/deskdive --config deskdive.thox.toml run --text-only
+   target/debug/thoxdive --config thoxdive.thox.toml run --text-only
    ```
 
 5. Give it a one-step keyboard task first, for example with a text field focused: "Type this note: hello". A card names each action and waits for your physical Confirm click; it cancels itself after a short countdown.

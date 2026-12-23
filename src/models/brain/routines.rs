@@ -1,7 +1,7 @@
 // Copyright (c) 2026 THOX.ai LLC. Licensed under MIT OR Apache-2.0. See NOTICE.md.
 //! Named keyboard routines for a text-only Brain.
 //!
-//! THOX fork addition (not in upstream DeskDive). In live sessions a 2B model
+//! THOX fork addition (not in upstream ThoxDive). In live sessions a 2B model
 //! knew what it wanted ("a new tab", "the history page") far more reliably
 //! than which keys do it, and it lost the thread when a job took several
 //! calls. A routine is one tool call that names the job. This module rewrites

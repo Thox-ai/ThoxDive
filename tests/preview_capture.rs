@@ -2,7 +2,7 @@
 //! an existing directory to run it; without it the test is skipped. The frames
 //! come from the same renderer the desktop overlay uses, composited over a flat mid-grey in place of a desktop.
 
-use deskdive::{config::HudStyle, desktop::Rect, overlay::*};
+use thoxdive::{config::HudStyle, desktop::Rect, overlay::*};
 
 fn scene(pill: PillState) -> Scene {
     Scene {
@@ -37,8 +37,8 @@ fn card(title: &str) -> TrustedPresentation {
     TrustedPresentation::AgentPermission {
         presentation_id: 9,
         uplink_name: "thoxbare".into(),
-        request: deskdive::daemon::AgentPermissionRequest {
-            job_ref: deskdive::daemon::JobRef(uuid::Uuid::new_v4()),
+        request: thoxdive::daemon::AgentPermissionRequest {
+            job_ref: thoxdive::daemon::JobRef(uuid::Uuid::new_v4()),
             request_id: "request".into(),
             title: title.into(),
             allow_once: Some("run".into()),

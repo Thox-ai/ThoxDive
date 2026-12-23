@@ -6,7 +6,9 @@
 //! refused, and each result tells the model the step is done.
 use std::{sync::Arc, time::Duration};
 
-use deskdive::{
+use futures::{StreamExt, TryStreamExt, stream};
+use serde_json::{Value, json};
+use thoxdive::{
     control::{Action, ExecutionMode, ResultMsg, Timings, Update},
     desktop::{Observation, Receipt, Rect, WindowInfo},
     models::{
@@ -14,8 +16,6 @@ use deskdive::{
         brain::{self, MotorMode, Vision},
     },
 };
-use futures::{StreamExt, TryStreamExt, stream};
-use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
@@ -817,8 +817,8 @@ async fn adapters_without_a_text_channel_reject_vision_false_when_built() {
 
 #[tokio::test]
 async fn a_v1_config_with_vision_false_routes_to_a_text_only_brain() {
-    use deskdive::config::{AppConfig, EnvFileStore};
-    use deskdive::models::routing::build_models_for_app;
+    use thoxdive::config::{AppConfig, EnvFileStore};
+    use thoxdive::models::routing::build_models_for_app;
 
     let listener = bind().await;
     let app = AppConfig::from_toml_str(&format!(
@@ -866,7 +866,7 @@ async fn a_v1_config_with_vision_false_routes_to_a_text_only_brain() {
 
 #[test]
 fn vision_false_survives_a_config_round_trip_and_stays_out_of_default_configs() {
-    use deskdive::config::ProviderConfig;
+    use thoxdive::config::ProviderConfig;
 
     let provider: ProviderConfig = toml::from_str(
         r#"
@@ -895,11 +895,11 @@ fn vision_false_survives_a_config_round_trip_and_stays_out_of_default_configs() 
 
 #[test]
 fn the_shipped_thox_preset_selects_a_text_only_brain_that_confirms_each_step() {
-    use deskdive::config::{AppConfig, EnvFileStore, RoleRoute};
-    use deskdive::control::ExecutionMode;
-    use deskdive::models::routing::build_models_for_app;
+    use thoxdive::config::{AppConfig, EnvFileStore, RoleRoute};
+    use thoxdive::control::ExecutionMode;
+    use thoxdive::models::routing::build_models_for_app;
 
-    let preset = std::fs::read_to_string("deskdive.thox.toml").unwrap();
+    let preset = std::fs::read_to_string("thoxdive.thox.toml").unwrap();
     let app = AppConfig::from_toml_str(&preset).unwrap();
     let provider = &app.providers["thox"];
     assert_eq!(provider.kind, "ollama");

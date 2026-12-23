@@ -8,7 +8,13 @@ use std::{
 };
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use deskdive::{
+use futures::{
+    SinkExt, StreamExt, TryStreamExt,
+    channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded},
+    stream,
+};
+use serde_json::{Value, json};
+use thoxdive::{
     config::{AppConfig, EnvFileStore},
     control::{ExecutionMode, PointingCue, ResultMsg},
     desktop::{NormPoint, Observation, Rect},
@@ -18,12 +24,6 @@ use deskdive::{
         SessionMeter, SpeechEvent, Target, routing,
     },
 };
-use futures::{
-    SinkExt, StreamExt, TryStreamExt,
-    channel::mpsc::{UnboundedReceiver, UnboundedSender, unbounded},
-    stream,
-};
-use serde_json::{Value, json};
 use tokio::{
     net::{TcpListener, TcpStream},
     time::{Instant, timeout},
@@ -171,11 +171,11 @@ async fn upgrade(tcp: TcpStream, path: &str, header: Option<&str>) -> Socket {
         let google = req.headers().get("x-goog-api-key");
         match header {
             Some("google") => {
-                assert_eq!(google.unwrap(), "deskdive");
+                assert_eq!(google.unwrap(), "thoxdive");
                 assert!(auth.is_none());
             }
             Some("bearer") => {
-                assert_eq!(auth.unwrap(), "Bearer deskdive");
+                assert_eq!(auth.unwrap(), "Bearer thoxdive");
                 assert!(google.is_none());
             }
             _ => assert!(auth.is_none() && google.is_none()),
@@ -189,7 +189,7 @@ async fn upgrade(tcp: TcpStream, path: &str, header: Option<&str>) -> Socket {
 async fn run_model_routes(endpoint: &str) {
     let url = url::Url::parse(endpoint).unwrap();
     assert!(routing::endpoint_reachable(&url).await);
-    deskdive::diagnostics::probe(&url).await.unwrap();
+    thoxdive::diagnostics::probe(&url).await.unwrap();
     let mut app = AppConfig::from_toml_str(&format!(
         r#"
         version=1
@@ -248,7 +248,7 @@ async fn run_model_routes(endpoint: &str) {
 async fn probes_stay_direct_while_auth_brain_speech_and_dexter_use_connect() {
     use tokio::io::{AsyncReadExt, AsyncWriteExt};
 
-    const ORIGIN: &str = "DESKDIVE_TEST_WS_ORIGIN";
+    const ORIGIN: &str = "THOXDIVE_TEST_WS_ORIGIN";
     if let Ok(endpoint) = std::env::var(ORIGIN) {
         return run_model_routes(&endpoint).await;
     }

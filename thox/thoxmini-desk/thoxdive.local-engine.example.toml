@@ -4,7 +4,7 @@
 # EXAMPLE ONLY. Not installed, not validated on a board.
 #
 # Binds the brain and decide roles to a model served on the device's own
-# OpenAI-compatible endpoint, for `thox-deskdive run --text-only`. Before
+# OpenAI-compatible endpoint, for `thox-thoxdive run --text-only`. Before
 # using it, three things must be true and none of them is checked for you:
 #
 #   1. The served model reads images. The brain receives a screenshot each
@@ -14,7 +14,7 @@
 #
 # Fill in the two placeholders. The model id is whatever the device's endpoint
 # reports at /v1/models. Keep the key out of this file: store it with
-#   printf '%s\n' "$KEY" | thox-deskdive credential set device
+#   printf '%s\n' "$KEY" | thox-thoxdive credential set device
 version = 1
 
 [providers.device]

@@ -208,7 +208,7 @@ async fn dispatch(
             let mut result = json!({
                 "protocolVersion":version,
                 "capabilities":{"tools":{"listChanged":false}},
-                "serverInfo":{"name":"deskdive","version":env!("CARGO_PKG_VERSION")}
+                "serverInfo":{"name":"thoxdive","version":env!("CARGO_PKG_VERSION")}
             });
             if connection.thox_review {
                 result["capabilities"]["experimental"] = json!({"thoxReviewV1":{}});

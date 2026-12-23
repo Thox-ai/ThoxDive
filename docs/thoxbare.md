@@ -1,14 +1,14 @@
 # ThoxBare uplink
 
-ThoxBareDive is the THOX.ai build of DeskDive. It adds a preset for ThoxBare, the THOX reviewed coding agent, as a local ACP uplink. ThoxBare and its adapter are distributed separately by THOX.ai. Upstream DeskDive v0.4.2 can use the same adapter through a hand-written `[uplinks.ThoxBare]` entry. The preset only adds detection in the setup wizard and `deskdive uplink list`.
+ThoxBareDive is the THOX.ai build of DeskDive. It adds a preset for ThoxBare, the THOX reviewed coding agent, as a local ACP uplink. ThoxBare and its adapter are distributed separately by THOX.ai. Upstream DeskDive v0.4.2 can use the same adapter through a hand-written `[uplinks.ThoxBare]` entry. The preset only adds detection in the setup wizard and `thoxdive uplink list`.
 
 ## Set up
 
 1. Install ThoxBare or ThoxBareRS from the ThoxBare checkout so that `thoxbare harness` works.
-2. Put the adapter on `PATH` as `thoxbare-acp`. It is `integrations/deskdive/thoxbare_acp.py` in the ThoxBare repository.
+2. Put the adapter on `PATH` as `thoxbare-acp`. It is `integrations/thoxdive/thoxbare_acp.py` in the ThoxBare repository.
 3. Set `THOXBARE_ACP_WORKSPACE` to a disposable directory. Without it, commands run in the directory the DeskDive daemon was started from.
 4. Choose the route in the environment DeskDive starts from: `THOXBARE_ACP_LOCAL=<served model id>` and `THOXBARE_ACP_PORT=<port>` for a loopback OpenAI-compatible server, or `AI_GATEWAY_API_KEY` for the THOX gateway.
-5. Run `deskdive ui`, pick the detected `thoxbare-acp` entry in step 2, or add it by hand:
+5. Run `thoxdive ui`, pick the detected `thoxbare-acp` entry in step 2, or add it by hand:
 
 ```toml
 [uplinks.ThoxBare]
@@ -18,7 +18,7 @@ executable = "thoxbare-acp"
 argv = []
 ```
 
-6. Send a job with `deskdive uplink prompt ThoxBare "<task>"`. The card header then reads `ACP ThoxBare`.
+6. Send a job with `thoxdive uplink prompt ThoxBare "<task>"`. The card header then reads `ACP ThoxBare`.
 
 ## What you see
 

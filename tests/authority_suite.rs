@@ -9,7 +9,13 @@ use std::{
     time::{Duration, Instant},
 };
 
-use deskdive::{
+use futures::{
+    StreamExt,
+    future::BoxFuture,
+    stream::{self, BoxStream},
+};
+use support::{Harness, config, envelope, query_click};
+use thoxdive::{
     config::{AppConfig, EnvFileStore, MemoryStore},
     control::*,
     desktop::*,
@@ -24,12 +30,6 @@ use deskdive::{
         history::{HistoryAction, HistoryDescriptor, HistoryDisposition},
     },
 };
-use futures::{
-    StreamExt,
-    future::BoxFuture,
-    stream::{self, BoxStream},
-};
-use support::{Harness, config, envelope, query_click};
 use tokio::{sync::mpsc, time::timeout};
 use tokio_util::sync::CancellationToken;
 
@@ -216,7 +216,7 @@ async fn old_confirmation_cannot_spend_the_new_review_grant() {
 
 #[tokio::test(start_paused = true)]
 async fn client_managed_review_keeps_its_pin_and_deadline_after_the_caller_leaves() {
-    use deskdive::host::{Host, LocalHost, PostAction, SubmissionOutcome, SubmitOptions};
+    use thoxdive::host::{Host, LocalHost, PostAction, SubmissionOutcome, SubmitOptions};
     for reason in [ReviewRejection::TargetChanged, ReviewRejection::Expired] {
         let io = Arc::new(Harness::default());
         let owner = io
@@ -624,7 +624,7 @@ async fn intervention_capability_and_live_input_monitor_are_independent_prerequi
 }
 
 fn isolated_memory(test: &str) -> Option<(ControlConfig, MemoryStore)> {
-    const CHILD: &str = "DESKDIVE_CONTROL_MEMORY_HOME";
+    const CHILD: &str = "THOXDIVE_CONTROL_MEMORY_HOME";
     if std::env::var_os(CHILD).is_none() {
         let root = tempfile::tempdir().unwrap();
         assert!(
@@ -644,7 +644,7 @@ fn isolated_memory(test: &str) -> Option<(ControlConfig, MemoryStore)> {
     let mut cfg = config();
     cfg.memory.enabled = true;
     let store = MemoryStore::new(
-        deskdive::config::default_config_dir().unwrap(),
+        thoxdive::config::default_config_dir().unwrap(),
         &cfg.memory.profile,
     )
     .unwrap();
@@ -774,7 +774,7 @@ timeout_secs = 7
 
 #[tokio::test]
 async fn attached_disabled_brain_rejects_before_contending_for_the_mcp_grant() {
-    use deskdive::{
+    use thoxdive::{
         daemon::{DaemonServer, IpcRequest, IpcResponse},
         telemetry::JsonlLedger,
     };

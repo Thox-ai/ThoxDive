@@ -4,20 +4,20 @@
 #
 # Install or remove DeskDive for ThoxMini Desk Edition.
 #
-#   sudo sh install.sh --binary <path-to-deskdive> [--display <number>] [--hold <path>]
+#   sudo sh install.sh --binary <path-to-thoxdive> [--display <number>] [--hold <path>]
 #   sudo sh install.sh --uninstall [--purge]
 #   sh install.sh --binary <path> --destdir <dir>      stage into a directory, no root needed
 #
 # What it puts where:
-#   /usr/lib/thox/deskdive/deskdive          the binary
-#   /usr/lib/thox/deskdive/MANIFEST          every path this installer wrote
-#   /usr/local/bin/thox-deskdive             the command people and agents run
-#   /etc/thox/deskdive/deskdive.toml         the profile (kept if you edited it)
-#   /etc/thox/deskdive/settings.env          only with --display or --hold
-#   /usr/share/doc/thox-deskdive/            licences and notices for the binary
+#   /usr/lib/thox/thoxdive/thoxdive          the binary
+#   /usr/lib/thox/thoxdive/MANIFEST          every path this installer wrote
+#   /usr/local/bin/thox-thoxdive             the command people and agents run
+#   /etc/thox/thoxdive/thoxdive.toml         the profile (kept if you edited it)
+#   /etc/thox/thoxdive/settings.env          only with --display or --hold
+#   /usr/share/doc/thox-thoxdive/            licences and notices for the binary
 #
 # It starts no service and opens no port. Nothing runs until someone runs
-# `thox-deskdive`.
+# `thox-thoxdive`.
 #
 # Removal reads MANIFEST and deletes exactly those paths, nothing else. The
 # profile and settings stay unless --purge is given.
@@ -60,10 +60,10 @@ case "$destdir" in
 esac
 destdir=${destdir%/}
 
-libdir=/usr/lib/thox/deskdive
+libdir=/usr/lib/thox/thoxdive
 bindir=/usr/local/bin
-etcdir=/etc/thox/deskdive
-docdir=/usr/share/doc/thox-deskdive
+etcdir=/etc/thox/thoxdive
+docdir=/usr/share/doc/thox-thoxdive
 manifest=$destdir$libdir/MANIFEST
 
 if [ -z "$destdir" ] && [ "$(id -u)" != 0 ]; then
@@ -80,7 +80,7 @@ if [ "$action" = uninstall ]; then
   # owns. A manifest line pointing anywhere else is refused, not followed.
   while IFS= read -r path; do
     case "$path" in
-      "$libdir"/*|"$bindir"/thox-deskdive|"$etcdir"/*|"$docdir"/*) : ;;
+      "$libdir"/*|"$bindir"/thox-thoxdive|"$etcdir"/*|"$docdir"/*) : ;;
       *) echo "install: refusing to remove '$path' (outside the installed set)" >&2; continue ;;
     esac
     case "$path" in
@@ -107,7 +107,7 @@ if [ "$action" = uninstall ]; then
 fi
 
 if [ -z "$binary" ]; then
-  echo "install: --binary <path-to-deskdive> is required" >&2
+  echo "install: --binary <path-to-thoxdive> is required" >&2
   usage
   exit 64
 fi
@@ -130,7 +130,7 @@ case "$hold" in
     ;;
   *) echo "install: --hold must be an absolute path" >&2; exit 64 ;;
 esac
-for needed in "$here/thox-deskdive" "$here/deskdive.toml" "$repo/LICENSE-MIT" "$repo/LICENSE-APACHE" "$repo/NOTICE" "$repo/NOTICE.md"; do
+for needed in "$here/thox-thoxdive" "$here/thoxdive.toml" "$repo/LICENSE-MIT" "$repo/LICENSE-APACHE" "$repo/NOTICE" "$repo/NOTICE.md"; do
   if [ ! -r "$needed" ]; then
     echo "install: $needed is missing; run this from a complete checkout" >&2
     exit 66
@@ -182,24 +182,24 @@ put() {
   echo "wrote   $3"
 }
 
-put 0755 "$binary" "$libdir/deskdive"
-put 0755 "$here/thox-deskdive" "$bindir/thox-deskdive"
-if [ -e "$destdir$etcdir/deskdive.toml" ] && ! cmp -s "$here/deskdive.toml" "$destdir$etcdir/deskdive.toml"; then
+put 0755 "$binary" "$libdir/thoxdive"
+put 0755 "$here/thox-thoxdive" "$bindir/thox-thoxdive"
+if [ -e "$destdir$etcdir/thoxdive.toml" ] && ! cmp -s "$here/thoxdive.toml" "$destdir$etcdir/thoxdive.toml"; then
   # An edited profile is the owner's. The new one goes beside it.
-  put 0644 "$here/deskdive.toml" "$etcdir/deskdive.toml.new"
-  echo "$etcdir/deskdive.toml" >> "$written"
-  echo "kept    $etcdir/deskdive.toml (edited; compare with deskdive.toml.new)"
+  put 0644 "$here/thoxdive.toml" "$etcdir/thoxdive.toml.new"
+  echo "$etcdir/thoxdive.toml" >> "$written"
+  echo "kept    $etcdir/thoxdive.toml (edited; compare with thoxdive.toml.new)"
 else
-  put 0644 "$here/deskdive.toml" "$etcdir/deskdive.toml"
+  put 0644 "$here/thoxdive.toml" "$etcdir/thoxdive.toml"
 fi
 if [ -n "$display" ] || [ -n "$hold" ]; then
   tmp=$(mktemp)
   printf '# Written by install.sh.\n' > "$tmp"
   if [ -n "$display" ]; then
-    printf '# The display the desktop stream uses.\nTHOX_DESKDIVE_DISPLAY=%s\n' "$display" >> "$tmp"
+    printf '# The display the desktop stream uses.\nTHOX_THOXDIVE_DISPLAY=%s\n' "$display" >> "$tmp"
   fi
   if [ -n "$hold" ]; then
-    printf '# Kept fresh while a session runs, so the device does not stop the desktop under an agent.\nTHOX_DESKDIVE_HOLD=%s\n' "$hold" >> "$tmp"
+    printf '# Kept fresh while a session runs, so the device does not stop the desktop under an agent.\nTHOX_THOXDIVE_HOLD=%s\n' "$hold" >> "$tmp"
   fi
   put 0644 "$tmp" "$etcdir/settings.env"
   rm -f "$tmp"
@@ -225,11 +225,11 @@ if [ -n "$destdir" ]; then
   exit 0
 fi
 
-if ! version=$("$bindir/thox-deskdive" --version 2>&1); then
+if ! version=$("$bindir/thox-thoxdive" --version 2>&1); then
   echo "install: the installed command did not run:" >&2
   echo "  $version" >&2
   echo "install: if it names a GLIBC version, this binary was built for a newer system." >&2
   exit 70
 fi
 echo "install: $version is installed."
-echo "install: next, with the desktop running: thox-deskdive doctor"
+echo "install: next, with the desktop running: thox-thoxdive doctor"

@@ -1,4 +1,4 @@
-> In ThoxDive this lane's default profile is `presets/thox-vision.toml`. The file `deskdive.thox.toml` at the repository root is the text-only ThoxKey profile.
+> In ThoxDive this lane's default profile is `presets/thox-vision.toml`. The file `thoxdive.thox.toml` at the repository root is the text-only ThoxKey profile.
 
 # THOX preset build
 
@@ -9,8 +9,8 @@ Upstream stays the `upstream` remote. The THOX patch set is deliberately small s
 ## What changed vs upstream
 
 1. First-run wizard (`src/tui/setup.rs`): a new first preset, **THOX (local Ollama: Thox-ai/thoxopen-vision-heretic)**. Choosing it opens the Ollama provider form prefilled with the THOX Brain model and `thinking = false`. All upstream presets remain unchanged.
-2. `deskdive.thox.toml`: default THOX routing (below).
-3. `deskdive.thox-quality.toml`: 12B quality profile for desktop / ThoxUltra-class hosts.
+2. `thoxdive.thox.toml`: default THOX routing (below).
+3. `thoxdive.thox-quality.toml`: 12B quality profile for desktop / ThoxUltra-class hosts.
 4. `docs/THOX.md`: this file.
 
 ## Model routing and why
@@ -32,10 +32,10 @@ Upgrade path: `Thox-ai/thoxdecide-3b` (vision, purpose-built ThoxMind decider) f
 ```sh
 ollama pull Thox-ai/thoxopen-vision-heretic
 ollama pull Thox-ai/thoxqwen3.8-2b-reason
-deskdive run --config deskdive.thox.toml
+thoxdive run --config thoxdive.thox.toml
 ```
 
-Or run `deskdive ui` and pick the THOX preset in the wizard.
+Or run `thoxdive ui` and pick the THOX preset in the wizard.
 
 ## Safety posture
 
@@ -43,4 +43,4 @@ The default THOX profile sets `execution_mode = "step_confirm"`: every action wa
 
 ## Honest status
 
-Verified 2026-12-22: `cargo check` clean; full test suite passes except one `host_suite` test that needs a live GUI display and fails identically on pristine upstream in a headless SSH session; both THOX configs parse and resolve through the built binary (`config show`); release binary `deskdive 0.4.2` (macOS Apple Silicon) ships in fork release v0.4.2-thox.1. Not yet verified: a live screenshot-to-click DeskDive task completed by a THOX model. Model fit above rests on Ollama capability tags and THOX eval cards, not on a DeskDive task-completion benchmark.
+Verified 2026-12-22: `cargo check` clean; full test suite passes except one `host_suite` test that needs a live GUI display and fails identically on pristine upstream in a headless SSH session; both THOX configs parse and resolve through the built binary (`config show`); release binary `thoxdive 0.4.2` (macOS Apple Silicon) ships in fork release v0.4.2-thox.1. Not yet verified: a live screenshot-to-click DeskDive task completed by a THOX model. Model fit above rests on Ollama capability tags and THOX eval cards, not on a DeskDive task-completion benchmark.

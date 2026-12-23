@@ -10,7 +10,7 @@
 
 #![cfg(target_os = "linux")]
 
-use deskdive::{
+use thoxdive::{
     config::AppConfig,
     control::RemoteViewerInput,
     desktop::{InputSource, x11::XInputSources},

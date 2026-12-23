@@ -2,7 +2,7 @@
 # Copyright (c) 2026 Thox.ai LLC
 #
 # ThoxMini Desk Edition profile (config schema v1).
-# Installed to /etc/thox/deskdive/deskdive.toml and used by `thox-deskdive`.
+# Installed to /etc/thox/thoxdive/thoxdive.toml and used by `thox-thoxdive`.
 #
 # The desktop on a ThoxMini is only ever seen through a stream, so every person
 # at it arrives through the display server's viewer devices. This profile is
@@ -13,7 +13,7 @@ version = 1
 # No model is bound here on purpose. The agent that connects over MCP brings
 # its own reasoning; this device supplies the screen, the pointer, the keyboard
 # and the safety rules. To run a brain on the device itself, start from
-# deskdive.local-engine.example.toml.
+# thoxdive.local-engine.example.toml.
 [routing]
 speech = "disabled"   # the stream carries no sound
 decide = "local"      # built-in deterministic guardrails, no model

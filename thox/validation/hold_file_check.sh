@@ -2,23 +2,23 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Copyright (c) 2026 Thox.ai LLC
 #
-# Checks the hold file the thox-deskdive wrapper keeps fresh during a session.
+# Checks the hold file the thox-thoxdive wrapper keeps fresh during a session.
 #
-#   sh thox/validation/hold_file_check.sh <deskdive-binary>
+#   sh thox/validation/hold_file_check.sh <thoxdive-binary>
 #
 # It starts a private Xvfb display, points the wrapper at a temporary settings
 # folder and reports seven behaviours. Nothing outside the temporary folder is
-# written. Needs: Xvfb, a deskdive binary built for this machine.
+# written. Needs: Xvfb, a thoxdive binary built for this machine.
 #
 # Exit code: 0 when all seven hold, 1 otherwise, 64 on a usage error.
 set -eu
 
-[ $# -eq 1 ] || { echo "usage: hold_file_check.sh <deskdive-binary>" >&2; exit 64; }
+[ $# -eq 1 ] || { echo "usage: hold_file_check.sh <thoxdive-binary>" >&2; exit 64; }
 bin=$1
 [ -x "$bin" ] || { echo "hold_file_check: $bin is not executable" >&2; exit 64; }
 here=$(CDPATH='' cd -- "$(dirname -- "$0")" && pwd)
 layer=$(CDPATH='' cd -- "$here/../thoxmini-desk" && pwd)
-wrapper=$layer/thox-deskdive
+wrapper=$layer/thox-thoxdive
 
 work=$(mktemp -d)
 xvfb=
@@ -31,7 +31,7 @@ cleanup() {
 trap cleanup EXIT INT TERM
 
 mkdir -p "$work/etc" "$work/run"
-cp "$layer/deskdive.toml" "$work/etc/"
+cp "$layer/thoxdive.toml" "$work/etc/"
 
 # -displayfd lets the server pick a free display and tell us which.
 Xvfb -displayfd 3 -screen 0 1280x800x24 -nolisten tcp 3> "$work/display" > "$work/xvfb.log" 2>&1 &
@@ -43,10 +43,10 @@ while [ ! -s "$work/display" ]; do
   sleep 0.1
 done
 DISPLAY=:$(cat "$work/display")
-THOX_DESKDIVE_ETC=$work/etc
-THOX_DESKDIVE_BIN=$bin
-THOX_DESKDIVE_HOLD_EVERY=1
-export DISPLAY THOX_DESKDIVE_ETC THOX_DESKDIVE_BIN THOX_DESKDIVE_HOLD_EVERY
+THOX_THOXDIVE_ETC=$work/etc
+THOX_THOXDIVE_BIN=$bin
+THOX_THOXDIVE_HOLD_EVERY=1
+export DISPLAY THOX_THOXDIVE_ETC THOX_THOXDIVE_BIN THOX_THOXDIVE_HOLD_EVERY
 hold=$work/run/agent.hold
 failed=0
 report() {
@@ -62,7 +62,7 @@ mtime() { stat -c %Y "$1" 2>/dev/null || echo 0; }
 (sleep 2) | sh "$wrapper" mcp > /dev/null 2>&1 || true
 [ -e "$hold" ] && report "H1 No setting, no hold file" "a hold file appeared" || report "H1 No setting, no hold file" ok
 
-printf 'THOX_DESKDIVE_HOLD=%s\n' "$hold" > "$work/etc/settings.env"
+printf 'THOX_THOXDIVE_HOLD=%s\n' "$hold" > "$work/etc/settings.env"
 sh "$wrapper" doctor > /dev/null 2>&1 || true
 [ -e "$hold" ] && report "H2 A command that holds no session leaves no hold file" "doctor created it" || report "H2 A command that holds no session leaves no hold file" ok
 
@@ -89,7 +89,7 @@ start=$(date +%s)
 took=$(( $(date +%s) - start ))
 [ "$took" -le 3 ] && report "H6 The protocol stream ends with the session" ok || report "H6 The protocol stream ends with the session" "reader waited ${took}s"
 
-printf 'THOX_DESKDIVE_HOLD=relative/hold\n' > "$work/etc/settings.env"
+printf 'THOX_THOXDIVE_HOLD=relative/hold\n' > "$work/etc/settings.env"
 code=0
 : | sh "$wrapper" mcp > /dev/null 2>&1 || code=$?
 [ "$code" -eq 64 ] && report "H7 A relative path is refused" ok || report "H7 A relative path is refused" "exit $code"

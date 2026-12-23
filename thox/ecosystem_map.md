@@ -24,9 +24,9 @@ flowchart TB
   H["Person in a browser"]
 
   U -->|"merge upstream/main"| F
-  F -->|"binary + profile + thox-deskdive"| DM
+  F -->|"binary + profile + thox-thoxdive"| DM
   H --> P --> DS --> DM
-  L -->|"thox-deskdive mcp"| F
+  L -->|"thox-thoxdive mcp"| F
   R -.->|"planned: through the portal"| P
   F -.->|"optional, untested: brain on the device"| E
 
@@ -66,15 +66,15 @@ Ask THOXY is the second product in this repository. Its frame:
 | Layer | In this repository | Outside it |
 |---|---|---|
 | AI | Nothing bound. The four non-brain roles use upstream's built-in, model-free defaults. An example for a brain on the device is included, untested. | The agent's own model. THOX models on the device endpoint. |
-| Backend | The binary, the viewer rule, the profile, `thox-deskdive`, the installer | The device portal, the desktop stream, the model endpoint |
+| Backend | The binary, the viewer rule, the profile, `thox-thoxdive`, the installer | The device portal, the desktop stream, the model endpoint |
 | Frontend | Upstream's overlay (pill, review card), unchanged | The Desktop page in the device portal |
 
 ## What changes where
 
 | If you change | Also check |
 |---|---|
-| The device's display server or its version | `thox-deskdive doctor` on the device: the viewer row must be `[ok]` |
-| The desktop stream's idle stop | Agent sessions that run with nobody watching, and the hold file the wrapper keeps (`THOX_DESKDIVE_HOLD`) |
+| The device's display server or its version | `thox-thoxdive doctor` on the device: the viewer row must be `[ok]` |
+| The desktop stream's idle stop | Agent sessions that run with nobody watching, and the hold file the wrapper keeps (`THOX_THOXDIVE_HOLD`) |
 | How the desktop is shared with a browser | `thox/VALIDATION.md`: a session shared by x11vnc is out of scope |
 | The Desk service, the device's USB link or the MeshStack node | The device build's three files for Ask THOXY (`desk_api.py`, `guide_link.py`, `mesh_directory.py`); none is in this repository |
 | `src/desktop/x11.rs` when taking upstream updates | `thoxmini/capture.rs` builds (`--features thoxmini`) and its 3 tests pass |

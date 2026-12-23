@@ -8,7 +8,7 @@ flowchart TB
   subgraph TOD["ThoxOSDive (this repository)"]
     CORE["DeskDive core: daemon, safety gate, desktop backends"]
     SIGHT["Text-only Brain: vision = false"]
-    PRESET["deskdive.thox.toml"]
+    PRESET["thoxdive.thox.toml"]
   end
   MODEL["ThoxQwen3.8-2B-Reason (text, tools, thinking)"]
   OLLAMA["Ollama on the same machine, 127.0.0.1"]
@@ -46,7 +46,7 @@ flowchart TB
 | Desktop | both | DeskDive desktop driver: observe, apply | Exists upstream |
 | ThoxKey | in | Binaries and preset on the card, launcher in ThoxOS | Queued (DQ-05) |
 | ThoxMini | host | Linux ARM64 build, `:thoxmini` tag | Queued (DQ-06) |
-| MCP hosts | in | DeskDive's MCP server, unchanged | Exists upstream. The text-only Brain applies to standalone `deskdive run`, not to MCP callers, which bring their own model. |
+| MCP hosts | in | DeskDive's MCP server, unchanged | Exists upstream. The text-only Brain applies to standalone `thoxdive run`, not to MCP callers, which bring their own model. |
 
 ## Data boundaries
 
@@ -57,7 +57,7 @@ flowchart TB
 
 ## Added 2026-12-22
 
-- **Guarded click review.** `deskdive mcp --thox-review` is the engine side of a guiding companion: the companion observes, proposes one click, and a person confirms it. Upstream of it: an MCP client. Downstream: the same control gate and confirmation card as every other action.
+- **Guarded click review.** `thoxdive mcp --thox-review` is the engine side of a guiding companion: the companion observes, proposes one click, and a person confirms it. Upstream of it: an MCP client. Downstream: the same control gate and confirmation card as every other action.
 - **ThoxDesk** (separate THOX repository) is the first intended client of that mode. It carries the companion and its device integration. This repository carries the engine only.
 - **Sibling forks.** Thox-ai/ThoxOSDeskDive, Thox-ai/ThoxBareDive, Thox-ai/ThoxMindDive and ttracx/DeskDive sit on the same upstream commit. See DEVELOPMENT_QUEUE.md DQ-19.
 

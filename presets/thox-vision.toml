@@ -1,4 +1,4 @@
-# ThoxDive default profile (DeskDive config schema v1)
+# ThoxDive default profile (ThoxDive config schema v1)
 # Local-only: every provider below is Ollama on 127.0.0.1, no API keys, nothing leaves the machine.
 # Pull first:
 #   ollama pull Thox-ai/thoxopen-vision-heretic

@@ -3,7 +3,7 @@
 LIVE_SRC="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$LIVE_SRC/../../.." && pwd)"
 export LIVE_DIR="${LIVE_DIR:-${TMPDIR:-/tmp}/thoxosdive-live}"          # runs, logs, browser profile
-export DESKDIVE_BIN="${DESKDIVE_BIN:-$REPO_ROOT/target/debug/deskdive}"
+export THOXDIVE_BIN="${THOXDIVE_BIN:-$REPO_ROOT/target/debug/thoxdive}"
 export BROWSER_BIN="${BROWSER_BIN:-google-chrome}"
 export LIVE_DISPLAY="${LIVE_DISPLAY:-:99}"
 export OLLAMA_URL="${OLLAMA_URL:-http://127.0.0.1:11434}"

@@ -1,12 +1,12 @@
 # CLI, TUI Console, MCP, and Local ACP Guide
 
-DeskDive `v0.4.2` gives you three interchangeable ways to work: an interactive terminal console (`deskdive ui`), 19 scriptable CLI subcommands (all supporting `--json`), and native MCP / local ACP integrations.
+ThoxDive `v0.4.2` gives you three interchangeable ways to work: an interactive terminal console (`thoxdive ui`), 19 scriptable CLI subcommands (all supporting `--json`), and native MCP / local ACP integrations.
 
-## 1. Terminal console (`deskdive ui`)
+## 1. Terminal console (`thoxdive ui`)
 
-Run `deskdive ui` in any terminal (works locally and over SSH):
+Run `thoxdive ui` in any terminal (works locally and over SSH):
 
-- **First-run wizard** (when no `deskdive.toml` exists yet):
+- **First-run wizard** (when no `thoxdive.toml` exists yet):
   1. Choose interface language (auto-selects from your system locale across 8 languages, including German and Russian).
   2. Pick a model provider preset, select an auto-detected local ACP CLI tool, or skip for later.
   3. Choose execution mode (`Standard`, `Confirm all`, `Dry run`) and pacing.
@@ -18,7 +18,7 @@ Run `deskdive ui` in any terminal (works locally and over SSH):
 
 On narrow terminals (including 79 columns), the layout switches cleanly to a single-column view with compact tabs and printable ASCII fallbacks for Windows Console compatibility.
 
-![DeskDive v0.4 terminal console Models view](../assets/deskdive-tui-models.png)
+![ThoxDive v0.4 terminal console Models view](../assets/deskdive-tui-models.png)
 
 ## 2. Full CLI reference (19 commands)
 
@@ -26,41 +26,41 @@ Every command accepts `--json` for scripting and agent callers, plus `--config <
 
 | Group | Commands | Purpose |
 | --- | --- | --- |
-| **Console & interactive** | `deskdive ui`<br>`deskdive run [--prompt TEXT] [--text-only] [--headless] [--dev]` | Open the terminal console or start a direct voice/text session. `--dev` writes redacted standalone model diagnostics to `stderr` only (incompatible with `--json` and attached sessions). |
-| **Daemon, session & recording** | `deskdive daemon start\|stop\|status\|run\|logs`<br>`deskdive session status\|pause\|resume\|stop\|reset`<br>`deskdive record start\|status\|stop` | Manage the single-writer background service, inspect or control the live session, or toggle default-off local screen recording. |
-| **Config & models** | `deskdive config show\|migrate`<br>`deskdive provider list\|add\|edit\|remove\|route\|test`<br>`deskdive credential list\|set\|remove` | Inspect/migrate `deskdive.toml`, wire named providers to roles, test reachability without leaking secrets, and store keys privately via stdin. |
-| **Host integration & MCP** | `deskdive connect <claude-code\|codex\|opencode\|cursor\|antigravity>`<br>`deskdive disconnect <host>`<br>`deskdive mcp [--headless] [--print-config]` | Register/remove DeskDive cleanly in coding agent configs, or serve the 6 desktop tools over JSON-RPC stdio. |
-| **Local ACP uplinks** | `deskdive uplink list\|prompt\|cancel\|steer\|progress` | List auto-detected local ACP CLI agents, send jobs, steer active jobs, inspect cursor-based progress, or cancel running work. |
-| **Memory & diagnostics** | `deskdive memory list\|add\|forget\|edit\|reload`<br>`deskdive self-check`<br>`deskdive doctor [--all-routes] [--auth]` | Manage private persistent memory, test local capture/HUD/input monitoring, and check environment health. |
-| **Records & benchmarks** | `deskdive usage [--days N]`<br>`deskdive history [--days N]`<br>`deskdive bench --output <DIR> [--gui]`<br>`deskdive register [--overwrite]` | Summarize token usage and cost, list recorded runs, benchmark capture/models, or register KWin Wayland desktop authorization. |
+| **Console & interactive** | `thoxdive ui`<br>`thoxdive run [--prompt TEXT] [--text-only] [--headless] [--dev]` | Open the terminal console or start a direct voice/text session. `--dev` writes redacted standalone model diagnostics to `stderr` only (incompatible with `--json` and attached sessions). |
+| **Daemon, session & recording** | `thoxdive daemon start\|stop\|status\|run\|logs`<br>`thoxdive session status\|pause\|resume\|stop\|reset`<br>`thoxdive record start\|status\|stop` | Manage the single-writer background service, inspect or control the live session, or toggle default-off local screen recording. |
+| **Config & models** | `thoxdive config show\|migrate`<br>`thoxdive provider list\|add\|edit\|remove\|route\|test`<br>`thoxdive credential list\|set\|remove` | Inspect/migrate `thoxdive.toml`, wire named providers to roles, test reachability without leaking secrets, and store keys privately via stdin. |
+| **Host integration & MCP** | `thoxdive connect <claude-code\|codex\|opencode\|cursor\|antigravity>`<br>`thoxdive disconnect <host>`<br>`thoxdive mcp [--headless] [--print-config]` | Register/remove ThoxDive cleanly in coding agent configs, or serve the 6 desktop tools over JSON-RPC stdio. |
+| **Local ACP uplinks** | `thoxdive uplink list\|prompt\|cancel\|steer\|progress` | List auto-detected local ACP CLI agents, send jobs, steer active jobs, inspect cursor-based progress, or cancel running work. |
+| **Memory & diagnostics** | `thoxdive memory list\|add\|forget\|edit\|reload`<br>`thoxdive self-check`<br>`thoxdive doctor [--all-routes] [--auth]` | Manage private persistent memory, test local capture/HUD/input monitoring, and check environment health. |
+| **Records & benchmarks** | `thoxdive usage [--days N]`<br>`thoxdive history [--days N]`<br>`thoxdive bench --output <DIR> [--gui]`<br>`thoxdive register [--overwrite]` | Summarize token usage and cost, list recorded runs, benchmark capture/models, or register KWin Wayland desktop authorization. |
 
-> **Note**: Changing and persisting UI/pacing preferences (`locale`, `hud_style`, `hud_anchor`, `skin`, `execution_mode`, `pacing`) is currently done in `deskdive ui` (`4 System`) or by editing `deskdive.toml`. CLI flags apply per invocation.
+> **Note**: Changing and persisting UI/pacing preferences (`locale`, `hud_style`, `hud_anchor`, `skin`, `execution_mode`, `pacing`) is currently done in `thoxdive ui` (`4 System`) or by editing `thoxdive.toml`. CLI flags apply per invocation.
 
 ### Common CLI examples
 
 ```sh
 # Check host readiness in JSON
-deskdive doctor --json
+thoxdive doctor --json
 
 # Add an OpenAI-compatible provider (explicit --model required) and route brain to it
-deskdive provider add local_vllm --kind openai-compat --endpoint http://127.0.0.1:8000/v1 --model my-model
-deskdive provider route brain local_vllm
+thoxdive provider add local_vllm --kind openai-compat --endpoint http://127.0.0.1:8000/v1 --model my-model
+thoxdive provider route brain local_vllm
 
 # Store a secret via stdin without placing it in shell argv
-printf '%s\n' "$MY_API_KEY" | deskdive credential set work
+printf '%s\n' "$MY_API_KEY" | thoxdive credential set work
 
-# Register DeskDive inside Claude Code without touching other settings
-deskdive connect claude-code
+# Register ThoxDive inside Claude Code without touching other settings
+thoxdive connect claude-code
 
 # Preview v0.3 -> v0.4 config migration before applying
-deskdive config migrate
+thoxdive config migrate
 ```
 
-## 3. What local ACP uplinks are (`deskdive uplink`)
+## 3. What local ACP uplinks are (`thoxdive uplink`)
 
-**ACP (Agent Client Protocol)** lets DeskDive talk to local command-line agents over stdin/stdout JSON-RPC without asking you to configure a separate API key.
+**ACP (Agent Client Protocol)** lets ThoxDive talk to local command-line agents over stdin/stdout JSON-RPC without asking you to configure a separate API key.
 
-During first-run setup, DeskDive checks `PATH` for six supported local CLIs:
+During first-run setup, ThoxDive checks `PATH` for six supported local CLIs:
 - `codex-acp`
 - `claude-agent-acp`
 - `qwen` (invoked with `--acp`)
@@ -68,9 +68,9 @@ During first-run setup, DeskDive checks `PATH` for six supported local CLIs:
 - `qodercli` (invoked with `--acp`)
 - `thoxbare-acp` (THOX ThoxBare adapter; see [thoxbare.md](thoxbare.md))
 
-If any are found, DeskDive lists them dynamically under setup step 2 (machines without them do not see those entries). Choosing one adds an `[uplinks.<name>]` entry so you can dispatch jobs via `deskdive uplink prompt` while permission requests route through DeskDive's native desktop approval card.
+If any are found, ThoxDive lists them dynamically under setup step 2 (machines without them do not see those entries). Choosing one adds an `[uplinks.<name>]` entry so you can dispatch jobs via `thoxdive uplink prompt` while permission requests route through ThoxDive's native desktop approval card.
 
-## 4. MCP desktop tools (`deskdive mcp`)
+## 4. MCP desktop tools (`thoxdive mcp`)
 
 | Tool | Purpose |
 | --- | --- |

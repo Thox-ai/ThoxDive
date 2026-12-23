@@ -42,7 +42,7 @@ stream (over the display server's own socket) against one display.
 |---|---|---|
 | C01 | The stream is a Unix socket and no TCP port is listening for it | Socket type, and the kernel's listening table |
 | C02 | The diagnostic passes with the shipped profile and reports viewers as external | `doctor --json` |
-| C03 | The installed command brings the profile and the rule without help | `thox-deskdive doctor --json`, started with no DeskDive variables |
+| C03 | The installed command brings the profile and the rule without help | `thox-thoxdive doctor --json`, started with no DeskDive variables |
 | C04 | The agent gets six tools and a picture of the whole screen | Tool list, JPEG header, reported bounds |
 | C05 | An agent move lands on the requested pixel | Pointer position read back from the X server |
 | C06 | A person at the stream pauses the agent, and the agent cannot resume | Session state after stream input during an action |

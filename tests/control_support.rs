@@ -6,7 +6,14 @@ use std::sync::{
 };
 use std::time::Duration;
 
-use deskdive::{
+use futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
+use futures::{
+    StreamExt,
+    future::BoxFuture,
+    stream::{self, BoxStream},
+};
+use image::RgbaImage;
+use thoxdive::{
     audio::{AudioBackend, AudioError},
     control::{
         Action, ControlConfig, ControlHandle, ControlStatus, Envelope, Update, start_control,
@@ -15,13 +22,6 @@ use deskdive::{
     models::*,
     overlay::*,
 };
-use futures::channel::mpsc::{self, UnboundedReceiver, UnboundedSender};
-use futures::{
-    StreamExt,
-    future::BoxFuture,
-    stream::{self, BoxStream},
-};
-use image::RgbaImage;
 use tokio::time::Instant;
 use tokio_util::sync::CancellationToken;
 
@@ -280,8 +280,8 @@ impl DesktopBackend for Harness {
             input_injection: !self.capture_only.load(Ordering::Relaxed),
             physical_input_monitoring: true,
             keyboard_confirmation: false,
-            intervention: Some(deskdive::desktop::InterventionCapability {
-                source: deskdive::desktop::InterventionSource::Fake,
+            intervention: Some(thoxdive::desktop::InterventionCapability {
+                source: thoxdive::desktop::InterventionSource::Fake,
                 relinquishment_bound: std::time::Duration::from_millis(50),
             }),
         }

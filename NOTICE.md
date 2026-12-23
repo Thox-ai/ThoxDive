@@ -65,3 +65,7 @@ This repository was renamed in purpose from ThoxOSDive to ThoxDive when four mor
 | ttracx/DeskDive at `2f13fb4` | `src/tui/setup.rs` | none |
 
 Copyright (c) 2026 THOX.ai LLC for the THOX changes in every lane. Upstream DeskDive remains the work of its authors under MIT OR Apache-2.0.
+
+## Name
+
+On 2026-12-22 THOX renamed its build of this software to ThoxDive: the crate, library, binary and command are `thoxdive`. DeskDive is the name of the upstream project by its authors and is used here only to credit and link it. The artwork under `assets/` and the website under `site/` are upstream's and are unchanged.

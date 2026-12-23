@@ -63,10 +63,10 @@ step "Ask THOXY: helper tests"
 cargo test --locked --no-default-features --features thoxmini --bin thoxmini-capture
 
 step "shell scripts"
-for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive thox/validation/hold_file_check.sh; do
+for script in thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-thoxdive thox/validation/hold_file_check.sh; do
   sh -n "$script"
 done
-shellcheck -S warning thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-deskdive thox/validation/hold_file_check.sh
+shellcheck -S warning thox/check.sh thox/build/build-aarch64.sh thox/thoxmini-desk/install.sh thox/thoxmini-desk/thox-thoxdive thox/validation/hold_file_check.sh
 
 step "python scripts"
 python3 - <<'PY'
@@ -81,14 +81,14 @@ cargo build --locked
 target=${CARGO_TARGET_DIR:-$repo/target}
 out=$(mktemp -d)
 code=0
-python3 thox/validation/validate.py --binary "$target/debug/deskdive" --out "$out" --label "thox/check.sh" || code=$?
+python3 thox/validation/validate.py --binary "$target/debug/thoxdive" --out "$out" --label "thox/check.sh" || code=$?
 rm -rf "$out"
 # validate.py exits 3 when a check was skipped. The only check that can skip
 # here is the installed-command one, which needs an installed device.
 [ "$code" = 0 ] || [ "$code" = 3 ] || exit "$code"
 
 step "hold file checks on a private display"
-sh thox/validation/hold_file_check.sh "$target/debug/deskdive"
+sh thox/validation/hold_file_check.sh "$target/debug/thoxdive"
 
 # Ask THOXY's app is Python Tk. THOX_PYTHON names an interpreter that has Tk
 # when the default python3 does not.

@@ -1,4 +1,4 @@
-"""Typed DeskDive decisions for the shared local model."""
+"""Typed ThoxDive decisions for the shared local model."""
 
 from typing import Annotated, ClassVar, Literal, Protocol, runtime_checkable
 

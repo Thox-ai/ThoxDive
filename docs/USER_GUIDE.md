@@ -44,7 +44,7 @@ The mechanism works end to end with ThoxQwen3.8-2B-Reason. The model's results o
 
 ## Configuration
 
-The preset is [`deskdive.thox.toml`](../deskdive.thox.toml):
+The preset is [`thoxdive.thox.toml`](../thoxdive.thox.toml):
 
 ```toml
 [providers.thox]
@@ -94,8 +94,8 @@ Two additions specific to this fork: the preset asks for confirmation on every s
 | Symptom | Cause and fix |
 |---|---|
 | `vision = false needs an ollama, openai-compat or deepseek-chat brain` | The selected brain is a hosted vision adapter. Remove `vision = false` or switch the brain to one of the three supported kinds. |
-| `deskdive doctor` reports `TCP connection failed` for `http://127.0.0.1:11434` | Ollama is not running or listens elsewhere. Start it or change `endpoint`. |
-| `deskdive doctor` reports `DISPLAY` unset on Linux | Run inside a graphical session. On a headless Linux machine `xvfb-run -a deskdive ...` provides a virtual display. |
+| `thoxdive doctor` reports `TCP connection failed` for `http://127.0.0.1:11434` | Ollama is not running or listens elsewhere. Start it or change `endpoint`. |
+| `thoxdive doctor` reports `DISPLAY` unset on Linux | Run inside a graphical session. On a headless Linux machine `xvfb-run -a thoxdive ...` provides a virtual display. |
 | The model keeps asking to click | It is being refused by design. Rephrase the task as keyboard steps, or wait for the element map (DQ-03 in [DEVELOPMENT_QUEUE.md](../DEVELOPMENT_QUEUE.md)). |
 | The state shows `"active_window":null` | No window has focus, or the window manager does not report one. Focus a window first, for example with a `focus_window` semantic action. |
 
@@ -103,7 +103,7 @@ Two additions specific to this fork: the preset asks for confirmation on every s
 
 **Does this change DeskDive for models that can see?** No. Without `vision = false` the request is the same as upstream, and a test pins that.
 
-**Is the command still `deskdive`?** Yes. The product is ThoxOSDive; the binary and crate keep the upstream name for now.
+**Is the command still `thoxdive`?** Yes. The product is ThoxOSDive; the binary and crate keep the upstream name for now.
 
 **Can it click yet?** Not in text-only mode. Pointer targeting from text needs an element map, which is planned work.
 
@@ -113,6 +113,6 @@ Two additions specific to this fork: the preset asks for confirmation on every s
 
 ## Click review for other programs
 
-`deskdive mcp --thox-review --config <profile>` starts an MCP server for a companion program that guides rather than acts. The profile must use `execution_mode = "step_confirm"` and the built-in routes. In this mode a client can read status, observe the screen, stop, and propose exactly one left click at a point in a view it has rechecked. The click happens only after you confirm it at the computer. The mode is chosen when the program starts and cannot be switched on by a client.
+`thoxdive mcp --thox-review --config <profile>` starts an MCP server for a companion program that guides rather than acts. The profile must use `execution_mode = "step_confirm"` and the built-in routes. In this mode a client can read status, observe the screen, stop, and propose exactly one left click at a point in a view it has rechecked. The click happens only after you confirm it at the computer. The mode is chosen when the program starts and cannot be switched on by a client.
 
 This mode has passed its automated test with a stand-in desktop. It has not been run with a client on a real desktop in this repository's records (VALIDATION.md, N10).

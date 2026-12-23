@@ -2,14 +2,14 @@
 mod fixture;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use deskdive::{
-    desktop::{MonitorInfo, MouseButton, NormPoint, Observation, PointerState, Rect, WindowInfo},
-    models::{ModelError, Motor, MotorEvent, MotorGoal, MotorStatus, Target, motor},
-};
 use fixture::{ctx, observation, profile, ws};
 use futures::{FutureExt, StreamExt, TryStreamExt, stream};
 use serde_json::json;
 use std::{sync::Arc, time::Duration};
+use thoxdive::{
+    desktop::{MonitorInfo, MouseButton, NormPoint, Observation, PointerState, Rect, WindowInfo},
+    models::{ModelError, Motor, MotorEvent, MotorGoal, MotorStatus, Target, motor},
+};
 use tokio::{
     net::TcpListener,
     sync::oneshot,
@@ -1458,7 +1458,7 @@ async fn grounding_publishes_ambiguous_points_in_source_order_without_guessing()
 
 #[tokio::test]
 async fn identical_crops_keep_swapped_candidates_uncached_in_provider_order() {
-    use deskdive::models::GroundingCandidate;
+    use thoxdive::models::GroundingCandidate;
 
     let left = json!({"label":"Save","point":[0,0],"bounds":[0,0,200,200]});
     let right = json!({"label":"Save","point":[1000,1000],"bounds":[800,800,1000,1000]});
@@ -1515,7 +1515,7 @@ async fn grounding_reserves_only_cache_misses_and_respects_cancellation_budget()
             .try_collect::<Vec<_>>()
     };
     run("Save", context.clone()).await.unwrap();
-    context.budget = Some(deskdive::models::BudgetGuard::new(|| true));
+    context.budget = Some(thoxdive::models::BudgetGuard::new(|| true));
     run("Save", context.clone()).await.unwrap();
     assert!(matches!(
         run("Print", context).await,

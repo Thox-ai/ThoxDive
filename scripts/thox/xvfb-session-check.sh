@@ -7,11 +7,11 @@
 # screen state and the tool round trip. It does not run a THOX model and says
 # nothing about answer quality. Needs: bash, python3, Xvfb (xvfb-run), cargo.
 #
-# Usage: bash scripts/thox/xvfb-session-check.sh [path/to/deskdive]
+# Usage: bash scripts/thox/xvfb-session-check.sh [path/to/thoxdive]
 set -euo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-bin="${1:-$root/target/debug/deskdive}"
+bin="${1:-$root/target/debug/thoxdive}"
 port="${THOX_CHECK_PORT:-18434}"
 work="$(mktemp -d)"
 server_pid=""
@@ -28,7 +28,7 @@ command -v xvfb-run >/dev/null || { echo "xvfb-run is required" >&2; exit 2; }
 # is present on a virtual display to click Confirm.
 sed -e "s#http://127.0.0.1:11434#http://127.0.0.1:$port#" \
     -e 's#execution_mode = "step_confirm"#execution_mode = "standard"#' \
-    "$root/deskdive.thox.toml" > "$work/check.toml"
+    "$root/thoxdive.thox.toml" > "$work/check.toml"
 
 python3 "$root/scripts/thox/stand_in_model.py" "$port" "$work/requests.jsonl" &
 server_pid=$!

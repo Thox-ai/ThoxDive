@@ -19,4 +19,4 @@ Conditions for all four: Linux X11 virtual display at 1280 x 800, ThoxQwen3.8-2B
 
 ![Note typed](note-typed.png)
 
-Not captured yet: macOS and Windows, the terminal console (`deskdive ui`), and a session on a full desktop with several windows.
+Not captured yet: macOS and Windows, the terminal console (`thoxdive ui`), and a session on a full desktop with several windows.

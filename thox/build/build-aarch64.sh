@@ -63,7 +63,7 @@ if ! cargo "$@"; then
 fi
 
 tdir=${CARGO_TARGET_DIR:-$repo/target}
-bin=$tdir/$target/release/deskdive
+bin=$tdir/$target/release/thoxdive
 if [ ! -s "$bin" ]; then
   echo "build-aarch64: no binary at $bin" >&2
   exit 70
@@ -80,8 +80,8 @@ else
 fi
 
 mkdir -p "$out"
-cp "$bin" "$out/deskdive"
-chmod 0755 "$out/deskdive"
-( cd "$out" && sha256sum deskdive > deskdive.sha256 )
-echo "build-aarch64: wrote $out/deskdive"
-cat "$out/deskdive.sha256"
+cp "$bin" "$out/thoxdive"
+chmod 0755 "$out/thoxdive"
+( cd "$out" && sha256sum thoxdive > thoxdive.sha256 )
+echo "build-aarch64: wrote $out/thoxdive"
+cat "$out/thoxdive.sha256"

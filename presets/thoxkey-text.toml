@@ -1,5 +1,5 @@
 # ThoxOSDive preset: ThoxQwen3.8-2B-Reason as a text-only Brain on local Ollama.
-# Run with: deskdive run --config deskdive.thox.toml
+# Run with: thoxdive run --config thoxdive.thox.toml
 #
 # The model is text only, so `vision = false` selects the text screen path:
 # no screenshot is captured for the model, it reads the active window as text

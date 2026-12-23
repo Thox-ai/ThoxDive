@@ -2,31 +2,31 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Copyright (c) 2026 Thox.ai LLC
 #
-# thox-deskdive: DeskDive with the ThoxMini Desk Edition profile.
+# thox-thoxdive: DeskDive with the ThoxMini Desk Edition profile.
 #
-#   thox-deskdive doctor            check the desktop this device streams
-#   thox-deskdive mcp               serve the six desktop tools over stdio
-#   thox-deskdive <any command>     everything the binary accepts
+#   thox-thoxdive doctor            check the desktop this device streams
+#   thox-thoxdive mcp               serve the six desktop tools over stdio
+#   thox-thoxdive <any command>     everything the binary accepts
 #
 # What this wrapper adds, and why each line is here:
-#   - the profile in /etc/thox/deskdive, so every caller gets the same rules;
+#   - the profile in /etc/thox/thoxdive, so every caller gets the same rules;
 #   - the stream's display, so it works from a shell outside the desktop;
-#   - DESKDIVE_X11_REMOTE_VIEWER=external, which the binary treats as sticky:
+#   - THOXDIVE_X11_REMOTE_VIEWER=external, which the binary treats as sticky:
 #     a config that says otherwise cannot loosen it for this process;
 #   - an optional hold file, kept fresh while a session runs, so a device that
 #     stops an unwatched desktop can see that an agent is using it.
 #
 # Settings (all optional):
-#   /etc/thox/deskdive/settings.env   THOX_DESKDIVE_DISPLAY=<number>
-#                                     THOX_DESKDIVE_HOLD=<absolute path of the hold file>
+#   /etc/thox/thoxdive/settings.env   THOX_THOXDIVE_DISPLAY=<number>
+#                                     THOX_THOXDIVE_HOLD=<absolute path of the hold file>
 #   /etc/thox/desktop.env, /etc/thox/device.env   THOX_DESKTOP_DISPLAY=<number>
 #
 # Exit codes: 64 bad setting, 69 binary or display missing, 78 profile missing.
 set -eu
 
-etc=${THOX_DESKDIVE_ETC:-/etc/thox/deskdive}
-bin=${THOX_DESKDIVE_BIN:-/usr/lib/thox/deskdive/deskdive}
-profile=$etc/deskdive.toml
+etc=${THOX_THOXDIVE_ETC:-/etc/thox/thoxdive}
+bin=${THOX_THOXDIVE_BIN:-/usr/lib/thox/thoxdive/thoxdive}
+profile=$etc/thoxdive.toml
 
 # setting KEY FILE...  The last KEY=value among the readable files. These are
 # systemd-style environment files, so they are read as text, never sourced: a
@@ -50,24 +50,24 @@ setting() {
 }
 
 if [ ! -x "$bin" ]; then
-  echo "thox-deskdive: $bin is missing or not executable. Run the installer again." >&2
+  echo "thox-thoxdive: $bin is missing or not executable. Run the installer again." >&2
   exit 69
 fi
 if [ ! -r "$profile" ]; then
-  echo "thox-deskdive: the profile $profile is missing. Run the installer again." >&2
+  echo "thox-thoxdive: the profile $profile is missing. Run the installer again." >&2
   exit 78
 fi
 
 # Display: an explicit setting wins, then the session this was started in,
 # then the device's own desktop setting.
-display=$(setting THOX_DESKDIVE_DISPLAY "$etc/settings.env")
+display=$(setting THOX_THOXDIVE_DISPLAY "$etc/settings.env")
 if [ -z "$display" ] && [ -z "${DISPLAY:-}" ]; then
   display=$(setting THOX_DESKTOP_DISPLAY /etc/thox/device.env /etc/thox/desktop.env)
 fi
 if [ -n "$display" ]; then
   case "$display" in
     *[!0-9]*)
-      echo "thox-deskdive: the display setting must be a number, got '$display'" >&2
+      echo "thox-thoxdive: the display setting must be a number, got '$display'" >&2
       exit 64
       ;;
   esac
@@ -80,7 +80,7 @@ case "${1:-}" in
   --version|-V|--help|-h|help) : ;;
   *)
     if [ -z "${DISPLAY:-}" ]; then
-      echo "thox-deskdive: no display. Start the desktop first, or set THOX_DESKDIVE_DISPLAY in $etc/settings.env" >&2
+      echo "thox-thoxdive: no display. Start the desktop first, or set THOX_THOXDIVE_DISPLAY in $etc/settings.env" >&2
       exit 69
     fi
     ;;
@@ -89,9 +89,9 @@ esac
 # The stream is an X display. A stray Wayland variable would send the binary
 # to a compositor that is not there.
 unset WAYLAND_DISPLAY
-DESKDIVE_SESSION=x11
-DESKDIVE_X11_REMOTE_VIEWER=external
-export DESKDIVE_SESSION DESKDIVE_X11_REMOTE_VIEWER
+THOXDIVE_SESSION=x11
+THOXDIVE_X11_REMOTE_VIEWER=external
+export THOXDIVE_SESSION THOXDIVE_X11_REMOTE_VIEWER
 
 # The hold file, for the commands that keep a session open (mcp, run, ui). The
 # loop is a child of this shell, and `exec` below keeps this shell's process id
@@ -100,7 +100,7 @@ export DESKDIVE_SESSION DESKDIVE_X11_REMOTE_VIEWER
 # means, and a stale one means nothing. Its three descriptors are closed on
 # purpose: for `mcp`, standard output is the protocol stream, and a child still
 # holding it would keep the agent waiting for end of file after the session.
-hold=$(setting THOX_DESKDIVE_HOLD "$etc/settings.env")
+hold=$(setting THOX_THOXDIVE_HOLD "$etc/settings.env")
 session=
 for word in "$@"; do
   case "$word" in
@@ -111,11 +111,11 @@ if [ -n "$hold" ] && [ -n "$session" ]; then
   case "$hold" in
     /*) : ;;
     *)
-      echo "thox-deskdive: THOX_DESKDIVE_HOLD must be an absolute path, got '$hold'" >&2
+      echo "thox-thoxdive: THOX_THOXDIVE_HOLD must be an absolute path, got '$hold'" >&2
       exit 64
       ;;
   esac
-  every=${THOX_DESKDIVE_HOLD_EVERY:-30}
+  every=${THOX_THOXDIVE_HOLD_EVERY:-30}
   case "$every" in
     ''|*[!0-9]*|0) every=30 ;;
   esac

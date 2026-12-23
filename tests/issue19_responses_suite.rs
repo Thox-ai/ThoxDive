@@ -1,7 +1,9 @@
 use std::{sync::Arc, time::Duration};
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use deskdive::{
+use futures::{SinkExt, StreamExt, TryStreamExt, stream};
+use serde_json::{Value, json};
+use thoxdive::{
     config::{AppConfig, EnvFileStore},
     control::{Action, Envelope, ResultMsg, Update},
     desktop::{Observation, Rect},
@@ -10,8 +12,6 @@ use deskdive::{
         routing::{RoutingConfig, build_models, build_models_for_app},
     },
 };
-use futures::{SinkExt, StreamExt, TryStreamExt, stream};
-use serde_json::{Value, json};
 use tokio::{
     io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader},
     net::{TcpListener, TcpStream},
@@ -313,7 +313,7 @@ async fn http_errors_include_only_filtered_codes_or_types_after_the_status() {
 
 #[tokio::test]
 async fn transcription_still_retries_when_the_stream_rejection_contains_json() {
-    use deskdive::models::{Catalog, RoutePlan};
+    use thoxdive::models::{Catalog, RoutePlan};
     let listener = bind().await;
     let mut app = routed_config(&listener);
     for (provider, locale, hinted) in [("voice", "de", true), ("auto", "ja", false)] {
@@ -367,7 +367,7 @@ async fn transcription_still_retries_when_the_stream_rejection_contains_json() {
 
 #[tokio::test]
 async fn responses_charges_reported_usage_before_retry_or_premature_end() {
-    use deskdive::models::BudgetGuard;
+    use thoxdive::models::BudgetGuard;
     let usage = json!({"input_tokens":7,"output_tokens":5});
     for (tail, retryable) in [
         (
@@ -753,10 +753,10 @@ async fn tool_calls_are_ordered_reconciled_once_and_followed_by_the_latest_scree
             frame(43, 20, 10),
             BrainInput::ToolResult {
                 command_id: "c".into(),
-                result: ResultMsg::Block(deskdive::control::BlockOutcome::Aborted {
+                result: ResultMsg::Block(thoxdive::control::BlockOutcome::Aborted {
                     completed_steps: 1,
                     planned_steps: 0,
-                    state: deskdive::control::SessionState::Paused,
+                    state: thoxdive::control::SessionState::Paused,
                     reason: "cancelled".into(),
                 }),
             },
@@ -836,7 +836,7 @@ async fn local_responses_streams_visible_text_and_commits_only_text_and_answer()
         let (mut socket, body) = responses_request(&listener).await;
         assert_eq!(body["model"], "fixture");
         assert_eq!(body["stream"], true);
-        assert!(body["instructions"].as_str().unwrap().contains("DeskDive"));
+        assert!(body["instructions"].as_str().unwrap().contains("ThoxDive"));
         assert_eq!(body["reasoning"], json!({"effort":"high"}));
         assert!(body.get("messages").is_none() && body.get("reasoning_effort").is_none());
         let tools = body["tools"].as_array().unwrap();
@@ -913,15 +913,15 @@ data: {"type":"response.completed"}
         [
             BrainEvent::TextDelta(" ↑".into()),
             BrainEvent::EpochStarted {
-                connection_id: deskdive::models::ConnectionId(1),
+                connection_id: thoxdive::models::ConnectionId(1),
                 prompt_epoch: brain::history::EpochId(1)
             },
             BrainEvent::FrameDelivery {
                 epoch: brain::PromptEpoch {
-                    connection_id: deskdive::models::ConnectionId(1),
+                    connection_id: thoxdive::models::ConnectionId(1),
                     prompt_epoch: brain::history::EpochId(1)
                 },
-                delivery: deskdive::frame::FrameDelivery::Sent(4)
+                delivery: thoxdive::frame::FrameDelivery::Sent(4)
             },
             BrainEvent::Finished
         ]
@@ -1212,7 +1212,7 @@ async fn responses_rate_limit_stops_after_three_attempts() {
 async fn responses_replaces_the_live_frame_and_retires_the_session() {
     let listener = bind().await;
     let mut profile = profile(&listener);
-    profile.cache = Some(deskdive::config::ProviderCacheConfig {
+    profile.cache = Some(thoxdive::config::ProviderCacheConfig {
         prompt_cache_key: Some("stable".into()),
         ..Default::default()
     });
@@ -1231,7 +1231,7 @@ async fn responses_replaces_the_live_frame_and_retires_the_session() {
             brain.retire_session("desk").await;
         }
         let mut ctx = context();
-        ctx.execution_mode = deskdive::control::ExecutionMode::Guide;
+        ctx.execution_mode = thoxdive::control::ExecutionMode::Guide;
         let items = [
             frame(id, id as u32 + 4, 4),
             BrainInput::Text(format!("request {id}")),

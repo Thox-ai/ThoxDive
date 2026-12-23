@@ -46,7 +46,7 @@ flowchart LR
 | `src/models/brain/chat.rs` | `text_scene` and `attach_scene` for the chat codec; system message for a text-only Brain; an empty tool list is left out of the request. |
 | `src/models/exchange/bounded.rs` | `Codec::text_scene` and `Codec::attach_scene` with safe defaults; the turn uses text instead of a JPEG; tools are narrowed; blind pointer calls are refused; no image is counted in usage. |
 | `tests/text_brain_suite.rs` | New. Wire-level tests against a local stand-in server. |
-| `deskdive.thox.toml` | New. The preset. |
+| `thoxdive.thox.toml` | New. The preset. |
 | `scripts/thox/` | New. The virtual-display session check and its stand-in model server. |
 
 Design rules the change follows:
@@ -94,7 +94,7 @@ There is no hosted CI for this repository. Checks run locally and their results 
 - Keyboard and semantic actions only. No pointer targeting in text-only mode.
 - The screen state names the active window only. It does not list other windows, controls or on-screen text.
 - Run on Linux X11 only, on a virtual display with a test browser. macOS, Windows and Wayland are not run.
-- The binary and crate are still named `deskdive`.
+- The binary and crate are still named `thoxdive`.
 - No release build and no release yet. The screenshots in `docs/previews/` come from the virtual display.
 
 The exact evidence and its limits are in [VALIDATION.md](../VALIDATION.md).

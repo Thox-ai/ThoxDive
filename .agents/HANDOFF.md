@@ -13,14 +13,16 @@ This repository is public. Keep credentials, internal host names, private reposi
 - New engine work lands here. The five old forks have not been marked superseded yet (DQ-21), and other lanes may still push to them: fetch and merge their heads before assuming this tree has everything.
 - Open, in order: DQ-21 (point the lanes here), DQ-23 (each lane's acceptance checks on the merged binary), DQ-22 (one set of guides), DQ-17 (ground each call in the request), DQ-01 (a person-run session on a Mac).
 
+- Renamed 2026-12-22 (D-24): the crate, library, binary and command are `thoxdive`; env prefix `THOXDIVE_`; config in `~/.config/thoxdive/thoxdive.toml`. Not compiled on macOS or Windows since the rename (DQ-25).
+
 ## Status
 
 - Done:
   - Fork of lymvista/DeskDive at upstream `c1702349` (v0.4.2).
   - Text-only Brain selected by provider option `vision = false`: text screen state, four tools (`routine`, `key`, `text`, `wait`), blind pointer calls refused, system text for the model.
   - Named routines (`src/models/brain/routines.rs`): 23 jobs rewritten into the chord for the host OS or a native semantic action. `finish_on_success` dropped for a text-only Brain. An immediate repeat of a named job or typed text ends the turn.
-  - Guarded click review merged from the ThoxDesk lane: `deskdive mcp --thox-review` (`src/mcp.rs`, `src/main.rs`, `src/control/`). One proposed left click, confirmed by a person.
-  - Preset `deskdive.thox.toml` for `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` on local Ollama, `step_confirm` by default.
+  - Guarded click review merged from the ThoxDesk lane: `thoxdive mcp --thox-review` (`src/mcp.rs`, `src/main.rs`, `src/control/`). One proposed left click, confirmed by a person.
+  - Preset `thoxdive.thox.toml` for `Thox-ai/thoxqwen3.8-2b-reason:thoxkey` on local Ollama, `step_confirm` by default.
   - Tests: 24 unit tests in `src/models/brain/sight.rs` and `routines.rs`, 14 tests in `tests/text_brain_suite.rs`, `thox_review` test in `tests/mcp_suite.rs` (34 in that suite), session check `scripts/thox/xvfb-session-check.sh`.
   - Live sessions with ThoxQwen3.8-2B-Reason on Linux X11 through `scripts/thox/live/`. Mechanism works. Model passed 8 of 16 scored runs with routines and the repeat guard, 6 of 10 on the first five tasks, up from 3 of 10 (VALIDATION.md L9 to L13, `docs/evidence/`).
   - Changes the live runs forced: explicit routes in the instructions, `stop` withheld, missing `expected_effect` filled, scheme-less addresses repaired.
@@ -38,7 +40,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 | `src/models/brain/chat.rs` | Chat codec: `attach_scene`, system message |
 | `src/models/brain/media.rs`, `src/config/mod.rs` | `Vision.enabled` and `ProviderConfig.vision` |
 | `tests/text_brain_suite.rs` | Wire contract tests against a stand-in server |
-| `deskdive.thox.toml` | The preset. A test loads this exact file. |
+| `thoxdive.thox.toml` | The preset. A test loads this exact file. |
 | `scripts/thox/xvfb-session-check.sh` | One real session on a virtual X11 display against `stand_in_model.py` |
 | `scripts/thox/live/` | Live harness: real model, audit tap, screenshots, scoring from the browser's own state |
 | `docs/evidence/2026-12-22-live-sessions.json` | Scored live results, per run, with the calls the model made |
@@ -47,7 +49,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 ## Conventions
 
-- Naming: product ThoxOSDive, binary and crate `deskdive` (D-05). New THOX code goes in new files where possible; edits to upstream files stay small and the file keeps its first-line THOX notice.
+- Naming: product ThoxOSDive, binary and crate `thoxdive` (D-05). New THOX code goes in new files where possible; edits to upstream files stay small and the file keeps its first-line THOX notice.
 - Commit style: upstream conventional commits (`feat(models): ...`, `docs: ...`), authored as sadie@thox.ai, directly on `main`.
 - Test command: `cargo test --locked --no-fail-fast`. Fast loop: `cargo test --locked --test text_brain_suite && cargo test --locked --lib sight`.
 - Build command: `cargo build --locked`.
@@ -62,7 +64,7 @@ This repository is public. Keep credentials, internal host names, private reposi
 
 - No GitHub admin tooling was available when the fork was set up: repository description and topics are unset (DQ-10), and no release exists (DQ-08).
 - `docs/previews/` screenshots come from the virtual display and show a test browser's own banner. Captures from a real desktop are still wanted (DQ-09).
-- Open for Tommy: rename the binary or keep `deskdive` (D-05); licence choice for THOX changes (D-06); whether the upstream workflow files should be removed from the fork.
+- Open for Tommy: rename the binary or keep `thoxdive` (D-05); licence choice for THOX changes (D-06); whether the upstream workflow files should be removed from the fork.
 - The model is text only as published. Pointer control needs either the element map (DQ-03) or a vision-capable THOX model (DQ-07).
 
 ## Compliance

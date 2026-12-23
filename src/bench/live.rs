@@ -2,12 +2,12 @@
 //! Only grounding rows are meaningful here. Native capture has its own CLI benchmark.
 use std::{env, fs, path::PathBuf};
 
-use deskdive::{
+use serde_json::{Value, json};
+use thoxdive::{
     bench::{self, BenchOptions, GroundingCase},
     desktop::{FakeDesktop, MonitorInfo, NormPoint, Rect},
     models::routing::{ProfileConfig, RoutingConfig, build_models},
 };
-use serde_json::{Value, json};
 
 // The editor rectangles exclude the dropdown arrows. All four controls are 34 px high.
 // Score the inscribed circle, independent of any model's coordinate convention.
@@ -31,14 +31,14 @@ fn targets() -> Vec<GroundingCase> {
 }
 
 #[tokio::test]
-#[ignore = "requires DESKDIVE_GROUNDER_MODEL and a running vision server"]
+#[ignore = "requires THOXDIVE_GROUNDER_MODEL and a running vision server"]
 async fn grounder_ui_round_trip() {
-    let model = env::var("DESKDIVE_GROUNDER_MODEL").expect("set DESKDIVE_GROUNDER_MODEL");
+    let model = env::var("THOXDIVE_GROUNDER_MODEL").expect("set THOXDIVE_GROUNDER_MODEL");
     let endpoint =
-        env::var("DESKDIVE_GROUNDER_URL").unwrap_or_else(|_| "http://127.0.0.1:8001/v1".into());
+        env::var("THOXDIVE_GROUNDER_URL").unwrap_or_else(|_| "http://127.0.0.1:8001/v1".into());
     let temp = tempfile::tempdir().unwrap();
     let root =
-        env::var_os("DESKDIVE_GROUNDER_OUT").map_or_else(|| temp.path().to_owned(), PathBuf::from);
+        env::var_os("THOXDIVE_GROUNDER_OUT").map_or_else(|| temp.path().to_owned(), PathBuf::from);
     let mut config = RoutingConfig::default();
     config.routing.motor = "vision".into();
     config.profiles.insert(

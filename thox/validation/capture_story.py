@@ -12,7 +12,7 @@ Every frame is a full-screen grab of the X display (so the on-screen overlay is
 in it), taken with ffmpeg. Nothing is drawn, composited or retouched afterwards.
 
 Usage (as the desktop user, with the desktop running):
-  capture_story.py --binary /usr/lib/thox/deskdive/deskdive \
+  capture_story.py --binary /usr/lib/thox/thoxdive/thoxdive \
       --attach-display <display> --rfb-socket <stream-socket> --out docs/previews
 
 The terminal launcher's position is passed in (--terminal-at X,Y) because it
@@ -56,7 +56,7 @@ def main() -> int:
     parser.add_argument("--rfb-socket", required=True)
     parser.add_argument("--out", required=True)
     parser.add_argument("--terminal-at", default="100,20", help="pixel position of the terminal launcher")
-    parser.add_argument("--doctor-command", default="thox-deskdive doctor", help="typed into the terminal for the last frame")
+    parser.add_argument("--doctor-command", default="thox-thoxdive doctor", help="typed into the terminal for the last frame")
     args = parser.parse_args()
 
     for tool in ("ffmpeg", "xdotool", "xwininfo", "xprop"):

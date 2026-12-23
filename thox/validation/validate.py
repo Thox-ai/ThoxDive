@@ -5,7 +5,7 @@
 
 It plays two parts against one display:
 
-  * the AGENT, through `deskdive mcp` (line-delimited JSON-RPC on stdio);
+  * the AGENT, through `thoxdive mcp` (line-delimited JSON-RPC on stdio);
   * the PERSON AT THE STREAM, through the display server's own RFB socket,
     which is the path a browser viewer takes.
 
@@ -16,14 +16,14 @@ with a control run that proves the same input is accepted when the rule is off.
 Usage
 -----
   # start a throwaway TigerVNC display and test against it
-  validate.py --binary target/debug/deskdive
+  validate.py --binary target/debug/thoxdive
 
   # test the desktop a device is already streaming (run as the desktop user)
-  validate.py --binary /usr/lib/thox/deskdive/deskdive \
+  validate.py --binary /usr/lib/thox/thoxdive/thoxdive \
               --attach-display <display> --rfb-socket <stream-socket>
 
   # also check the installed command
-  validate.py --binary ... --wrapper /usr/local/bin/thox-deskdive
+  validate.py --binary ... --wrapper /usr/local/bin/thox-thoxdive
 
 Writes <out>/report.json and prints one line per check. Exit 0 only when every
 check passed; a skipped check is not a pass and makes the exit code 3.
@@ -53,7 +53,7 @@ import time
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DEFAULT_PROFILE = HERE.parent / "thoxmini-desk" / "deskdive.toml"
+DEFAULT_PROFILE = HERE.parent / "thoxmini-desk" / "thoxdive.toml"
 EXPECTED_TOOLS = [
     "desktop_observe",
     "desktop_act",
@@ -141,7 +141,7 @@ class Viewer:
 
 
 # --------------------------------------------------------------------------
-# The agent: `deskdive mcp` over stdio.
+# The agent: `thoxdive mcp` over stdio.
 # --------------------------------------------------------------------------
 class Agent:
     def __init__(self, binary: str, config: Path, env: dict[str, str]) -> None:
@@ -202,7 +202,7 @@ class Agent:
             except queue.Empty as exc:
                 raise TimeoutError(f"no reply to request {ident} within {timeout:.0f} s") from exc
             if line is None:
-                raise RuntimeError("deskdive mcp exited: " + self.stderr_tail())
+                raise RuntimeError("thoxdive mcp exited: " + self.stderr_tail())
             try:
                 reply = json.loads(line)
             except json.JSONDecodeError:
@@ -366,7 +366,7 @@ class Display:
                 continue
             if width < 200 or height < 80 or (width, height) == screen:
                 continue
-            props = self.run("xprop", "-id", wid, "_DESKDIVE_PILL", "_DESKDIVE_PANEL", "_DESKDIVE_CANVAS")
+            props = self.run("xprop", "-id", wid, "_THOXDIVE_PILL", "_THOXDIVE_PANEL", "_THOXDIVE_CANVAS")
             if "= 1" not in props:
                 continue
             if best is None or width * height > best[2] * best[3]:
@@ -429,16 +429,16 @@ class Lab:
             "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
             "LANG": "C.UTF-8",
             "DISPLAY": self.display.env["DISPLAY"],
-            "DESKDIVE_SESSION": "x11",
+            "THOXDIVE_SESSION": "x11",
         }
         if sticky_external:
-            env["DESKDIVE_X11_REMOTE_VIEWER"] = "external"
+            env["THOXDIVE_X11_REMOTE_VIEWER"] = "external"
         return env
 
     def agent(self, name: str, **overrides: str) -> Agent:
         sticky = overrides.get("x11_remote_viewer", '"external"') != "physical"
         env = self.env(name, sticky)
-        config = make_config(self.profile, Path(env["HOME"]) / "deskdive.toml", **overrides)
+        config = make_config(self.profile, Path(env["HOME"]) / "thoxdive.toml", **overrides)
         return Agent(self.binary, config, env)
 
     def viewer(self) -> Viewer:
@@ -538,7 +538,7 @@ class Lab:
 
     def c02_doctor_with_profile(self) -> dict:
         env = self.env("doctor", sticky_external=True)
-        config = make_config(self.profile, Path(env["HOME"]) / "deskdive.toml")
+        config = make_config(self.profile, Path(env["HOME"]) / "thoxdive.toml")
         report = self._doctor([self.binary, "--config", str(config), "doctor", "--json"], env)
         failed = [c["name"] for c in report["checks"] if not c["ok"]]
         assert report.get("status") == "ok" and not failed, f"doctor is not ok: {failed}"
@@ -551,9 +551,9 @@ class Lab:
         if not self.wrapper:
             raise Skip("no --wrapper given")
         env = self.env("wrapper", sticky_external=False)
-        # No DESKDIVE_* and no --config from here: the installed command must
+        # No THOXDIVE_* and no --config from here: the installed command must
         # bring the profile and the policy itself.
-        env.pop("DESKDIVE_SESSION", None)
+        env.pop("THOXDIVE_SESSION", None)
         report = self._doctor([self.wrapper, "doctor", "--json"], env)
         failed = [c["name"] for c in report["checks"] if not c["ok"]]
         assert report.get("status") == "ok" and not failed, f"doctor is not ok: {failed}"
@@ -739,9 +739,9 @@ def sha256(path: str) -> str:
 
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("--binary", required=True, help="the deskdive binary to test")
+    parser.add_argument("--binary", required=True, help="the thoxdive binary to test")
     parser.add_argument("--profile", default=str(DEFAULT_PROFILE), help="profile to test (default: the shipped one)")
-    parser.add_argument("--wrapper", help="installed thox-deskdive command to check as well")
+    parser.add_argument("--wrapper", help="installed thox-thoxdive command to check as well")
     parser.add_argument("--attach-display", type=int, help="test an existing display instead of starting one")
     parser.add_argument("--rfb-socket", help="the existing display's RFB Unix socket (with --attach-display)")
     parser.add_argument("--geometry", default="1280x800", help="size of the display this run starts")
@@ -792,7 +792,7 @@ def main() -> int:
         lab.run_all()
         counts = {kind: sum(1 for r in lab.results if r["result"] == kind) for kind in ("pass", "fail", "skip")}
         report = {
-            "schema": "thox-deskdive-validation/1",
+            "schema": "thox-thoxdive-validation/1",
             "when_utc": _dt.datetime.now(_dt.timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "label": args.label,
             "where": {

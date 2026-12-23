@@ -19,8 +19,12 @@ This repository became ThoxDive when four more THOX forks were merged into the T
 | T5 | Every profile loads: `deskdive.thox.toml`, `presets/thoxkey-text.toml`, `presets/thox-vision.toml`, `presets/thox-quality.toml` through `config show --json` | Run | All four resolve, each with `step_confirm` |
 | T6 | `scripts/thox/xvfb-session-check.sh` with the combined binary | Stand-in | Pass |
 | T7 | Fresh clone of `Thox-ai/ThoxDive` at `8627f38`: build, then `sight` and `routines` (24), `text_brain_suite` (14), `decision_wire_suite` (19, 2 ignored), `thox_remote_viewer_suite` (5), `mcp_suite` (34), profile load, session check | Run | All pass |
+| T8 | The rename to `thoxdive` (D-24): `cargo check --tests --locked`, then `cargo test --locked --no-fail-fast` | Run | 73 test binaries: **1,532 passed, 2 failed, 8 ignored**, the same counts and the same 2 failures as before the rename |
+| T9 | Renamed binary: `thoxdive --version`, `--help`, five profiles through `config show --json`, the session check, `cargo clippy --locked --all-targets`, `cargo fmt -- --check`, `cargo check --features thoxmini --bins` | Run | `thoxdive 0.4.2`, all profiles load, session check passes, no warnings, formatting clean after imports were re-sorted |
 
 Not run on the combined tree: any live model session, any lane's own acceptance check beyond the automated suites (the ThoxBare uplink, the ThoxMind decision wire against a real daemon, the remote viewer on a ThoxOS Desktop Mini session, the wizard presets), macOS, Windows, any THOX device. See DQ-23. Each lane's evidence for its own fork is in that lane's documents under `docs/lanes/` and in its original repository.
+
+> Commands recorded below this line were run before the rename and show the old command name `deskdive`. The binary is now `thoxdive`.
 
 ## Headline
 

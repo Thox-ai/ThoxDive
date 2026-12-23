@@ -1,5 +1,5 @@
 {
- "schema": "thox-deskdive-validation/1",
+ "schema": "thox-thoxdive-validation/1",
  "when_utc": "2026-12-22T16:25:15Z",
  "label": "Build host, x86_64. Native debug build on a throwaway TigerVNC display, run as an unprivileged user.",
  "where": {
@@ -14,7 +14,7 @@
   "on_a_thoxmini": false
  },
  "binary": {
-  "version": "deskdive 0.4.2",
+  "version": "thoxdive 0.4.2",
   "sha256": "9f2bfdfd27f3218279c1541c6de6a724591b64f7be7a4561c8c16eb26df7b991",
   "launched_through": null
  },
@@ -66,7 +66,7 @@
    "title": "The agent gets six tools and a picture of the whole screen",
    "evidence": {
     "server": {
-     "name": "deskdive",
+     "name": "thoxdive",
      "version": "0.4.2"
     },
     "tools": [

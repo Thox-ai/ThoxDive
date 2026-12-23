@@ -10,7 +10,7 @@ use x11rb::protocol::{
 use super::*;
 use crate::control::RemoteViewerInput;
 
-pub(crate) const PILL_ATOM: &[u8] = b"_DESKDIVE_PILL";
+pub(crate) const PILL_ATOM: &[u8] = b"_THOXDIVE_PILL";
 
 /// Slave devices a remote desktop server creates for its viewers. Only servers
 /// whose device names were observed on a live display are listed: TigerVNC
@@ -21,12 +21,12 @@ const REMOTE_VIEWER_KEYBOARDS: [&[u8]; 1] = [b"TigerVNC keyboard"];
 
 /// Process-wide, like the XTest text pacing: the event stream and the HUD each
 /// query devices on their own connection and must agree. Seeded from
-/// `DESKDIVE_X11_REMOTE_VIEWER=external` so a system profile can enforce it,
+/// `THOXDIVE_X11_REMOTE_VIEWER=external` so a system profile can enforce it,
 /// and only ever raised by config, so neither side can loosen the other.
 static REMOTE_VIEWER_EXTERNAL: std::sync::LazyLock<std::sync::atomic::AtomicBool> =
     std::sync::LazyLock::new(|| {
         std::sync::atomic::AtomicBool::new(
-            std::env::var("DESKDIVE_X11_REMOTE_VIEWER")
+            std::env::var("THOXDIVE_X11_REMOTE_VIEWER")
                 .is_ok_and(|v| v.trim().eq_ignore_ascii_case("external")),
         )
     });

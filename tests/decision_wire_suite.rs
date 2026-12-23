@@ -5,7 +5,10 @@ pub mod support;
 
 use std::{sync::Arc, time::Duration};
 
-use deskdive::{
+use fixture::{ctx, observation, profile};
+use futures::{StreamExt, TryStreamExt, stream};
+use serde_json::json;
+use thoxdive::{
     config::{AppConfig, EnvFileStore},
     control::{Action, Update},
     desktop::MouseButton,
@@ -15,9 +18,6 @@ use deskdive::{
         Verdict, VerifyFramesInput, decider,
     },
 };
-use fixture::{ctx, observation, profile};
-use futures::{StreamExt, TryStreamExt, stream};
-use serde_json::json;
 use tokio::{io::AsyncWriteExt, net::TcpListener, time::Instant};
 
 fn routes(
@@ -122,7 +122,7 @@ async fn opencode_jev_keeps_prefix_and_named_text_without_uploading_frames() {
                 request
                     .headers
                     .to_lowercase()
-                    .contains("authorization: bearer deskdive")
+                    .contains("authorization: bearer thoxdive")
             );
             assert_eq!(request.body["model"], model);
             assert!(request.body.get("images").is_none());
@@ -213,7 +213,7 @@ async fn systemone_uses_ordered_images_and_typed_questions_without_guessing_cand
 
 #[tokio::test]
 async fn rerank_tracks_same_name_targets_on_the_full_frame_and_never_guesses() {
-    use deskdive::{
+    use thoxdive::{
         control::{ControlError, ResultMsg, start_control},
         desktop::{NormPoint, Primitive, Rect},
         models::motor,
@@ -485,9 +485,9 @@ async fn generative_routes_accept_rationales_and_use_their_own_image_and_auth_fo
         );
         let headers = request.headers.to_lowercase();
         let auth = match kind {
-            "anthropic" => "x-api-key: deskdive",
-            "gemini-http" => "x-goog-api-key: deskdive",
-            _ => "authorization: bearer deskdive",
+            "anthropic" => "x-api-key: thoxdive",
+            "gemini-http" => "x-goog-api-key: thoxdive",
+            _ => "authorization: bearer thoxdive",
         };
         assert!(headers.contains(auth));
         let body = &request.body;
@@ -679,8 +679,8 @@ fn generic_decisions_require_a_model_and_visual_routes_reject_text_only_jev() {
     ));
 }
 
-fn condition() -> deskdive::models::ConditionInput {
-    deskdive::models::ConditionInput {
+fn condition() -> thoxdive::models::ConditionInput {
+    thoxdive::models::ConditionInput {
         frame: observation(1).frame,
         condition: "Is the download complete?".into(),
     }
@@ -688,7 +688,7 @@ fn condition() -> deskdive::models::ConditionInput {
 
 #[tokio::test]
 async fn semantic_conditions_use_visual_predicates_or_report_uncertainty() {
-    use deskdive::models::{ConditionVerdict as V, Decider, LocalDecider};
+    use thoxdive::models::{ConditionVerdict as V, Decider, LocalDecider};
     assert!(matches!(
         LocalDecider::default()
             .assess_condition(ctx(), condition())
@@ -758,7 +758,7 @@ async fn semantic_conditions_use_visual_predicates_or_report_uncertainty() {
 
 #[tokio::test]
 async fn generative_conditions_send_one_frame_in_each_native_format() {
-    use deskdive::models::ConditionVerdict;
+    use thoxdive::models::ConditionVerdict;
     let text = r#"{"verdict":"no_match","reason":"Still downloading"}"#;
     for (kind, reply) in [
         (
@@ -798,7 +798,7 @@ async fn generative_conditions_send_one_frame_in_each_native_format() {
 
 #[tokio::test]
 async fn standard_shortcuts_need_valid_movement_or_positive_editable_focus() {
-    use deskdive::{control::ExecutionMode, desktop::NormPoint};
+    use thoxdive::{control::ExecutionMode, desktop::NormPoint};
     let (url, requests) = fixture::http(vec![json!({"verdict":"review"}); 3]).await;
     let d = routes(&url, "kind='openai-compat'\nmodel='local'", "", None)
         .unwrap()
@@ -848,7 +848,7 @@ async fn standard_shortcuts_need_valid_movement_or_positive_editable_focus() {
             RiskEscalation::Review
         );
     }
-    let strict = deskdive::models::Ctx {
+    let strict = thoxdive::models::Ctx {
         execution_mode: ExecutionMode::StepConfirm,
         ..ctx()
     };
@@ -861,7 +861,7 @@ async fn standard_shortcuts_need_valid_movement_or_positive_editable_focus() {
 
 #[tokio::test]
 async fn standard_text_admission_skips_a_stalled_check_only_with_fresh_editable_focus() {
-    use deskdive::{
+    use thoxdive::{
         control::{Envelope, ResultMsg, SessionState, start_control},
         desktop::{FakeDesktop, Primitive, WindowInfo},
         overlay::FakeOverlay,
@@ -952,7 +952,7 @@ async fn stalled_secondary_check_returns_review_and_stalled_condition_is_uncerta
     .unwrap();
     assert!(matches!(
         verdict,
-        Ok(deskdive::models::ConditionVerdict::Uncertain { .. })
+        Ok(thoxdive::models::ConditionVerdict::Uncertain { .. })
     ));
 }
 
@@ -1039,7 +1039,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
     // the deterministic verdict stands without a request.
     let point = RiskInput {
         update: Update::Ready(Action::Click {
-            target: Target::Point(deskdive::desktop::NormPoint { x: 0.5, y: 0.53 }),
+            target: Target::Point(thoxdive::desktop::NormPoint { x: 0.5, y: 0.53 }),
             button: MouseButton::Left,
             count: 1,
         }),
@@ -1055,7 +1055,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
     ));
     assert!(matches!(
         d.assess_condition(ctx(), condition()).await,
-        Ok(deskdive::models::ConditionVerdict::Uncertain { .. })
+        Ok(thoxdive::models::ConditionVerdict::Uncertain { .. })
     ));
     let captured = requests.await.unwrap();
     assert_eq!(captured.len(), 9);
@@ -1065,7 +1065,7 @@ async fn thoxmind_stays_text_only_on_the_device_and_acts_only_on_a_passed_gate()
             request
                 .headers
                 .to_lowercase()
-                .contains("authorization: bearer deskdive")
+                .contains("authorization: bearer thoxdive")
         );
         assert!(request.body.get("images").is_none());
         assert!(request.body.get("mode").is_none());
@@ -1098,15 +1098,15 @@ fn thoxmind_defaults_to_the_loopback_daemon_and_serves_decisions_only() {
         RoutePlan::resolve(&app, &Catalog::builtin())
     };
     let resolved = plan("decide='mind'").unwrap();
-    let deskdive::models::DecisionPlan::Composite { remote, .. } = &resolved.decide else {
+    let thoxdive::models::DecisionPlan::Composite { remote, .. } = &resolved.decide else {
         panic!("expected a model-backed decision route");
     };
     assert_eq!(remote.endpoint.0, "http://127.0.0.1:7488/v1");
     assert_eq!(remote.protocol.as_str(), "thoxmind");
-    assert_eq!(remote.disclosure, deskdive::models::DisclosureTier::Local);
+    assert_eq!(remote.disclosure, thoxdive::models::DisclosureTier::Local);
     assert!(matches!(
         remote.credential,
-        deskdive::models::CredentialRef::Keyless
+        thoxdive::models::CredentialRef::Keyless
     ));
     assert!(remote.capabilities.decision_text);
     assert!(!remote.capabilities.decision_vision);
@@ -1202,8 +1202,8 @@ async fn thoxmind_live_probe() {
     let url = std::env::var("THOXMIND_LIVE_URL").expect("THOXMIND_LIVE_URL");
     let d = decider::build(&profile("thoxmind", Some(url)), None).unwrap();
     // The deterministic rules that run before any model is asked.
-    use deskdive::models::Decider as _;
-    let rules = deskdive::models::LocalDecider::default();
+    use thoxdive::models::Decider as _;
+    let rules = thoxdive::models::LocalDecider::default();
     let patient = || {
         let mut c = ctx();
         c.deadline = Instant::now() + Duration::from_secs(120);
@@ -1344,11 +1344,11 @@ async fn thoxmind_live_probe() {
 #[tokio::test]
 #[ignore = "needs a running ThoxMind daemon (THOXMIND_LIVE_URL) and a battery file (THOXMIND_BATTERY)"]
 async fn thoxmind_battery() {
-    use deskdive::models::Decider as _;
+    use thoxdive::models::Decider as _;
     let url = std::env::var("THOXMIND_LIVE_URL").expect("THOXMIND_LIVE_URL");
     let path = std::env::var("THOXMIND_BATTERY").expect("THOXMIND_BATTERY");
     let d = decider::build(&profile("thoxmind", Some(url)), None).unwrap();
-    let rules = deskdive::models::LocalDecider::default();
+    let rules = thoxdive::models::LocalDecider::default();
     let patient = || {
         let mut c = ctx();
         c.deadline = Instant::now() + Duration::from_secs(120);
@@ -1463,7 +1463,7 @@ async fn thoxmind_battery() {
 /// thoxmind_companion_cases_match_the_decider` rewrites the file.
 #[tokio::test]
 async fn thoxmind_companion_cases_match_the_decider() {
-    use deskdive::models::Decider as _;
+    use thoxdive::models::Decider as _;
     let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("thoxmind/check-cases.json");
     let mut cases: serde_json::Value =
         serde_json::from_str(&std::fs::read_to_string(&path).unwrap()).unwrap();
@@ -1478,7 +1478,7 @@ async fn thoxmind_companion_cases_match_the_decider() {
     };
     let (url, requests) = fixture::http(names.iter().map(|_| reply()).collect()).await;
     let d = decider::build(&profile("thoxmind", Some(url)), None).unwrap();
-    let rules = deskdive::models::LocalDecider::default();
+    let rules = thoxdive::models::LocalDecider::default();
     let mut verdicts = Vec::new();
     for name in &names {
         let a = &cases[name]["action"];

@@ -23,7 +23,6 @@ async fn main() -> std::process::ExitCode {
 mod mini {
     use base64::{Engine, engine::general_purpose::STANDARD};
     use clap::{Parser, Subcommand};
-    use deskdive::desktop::{CaptureRequest, DesktopBackend, X11Desktop};
     use image::{
         ImageEncoder, ImageFormat, RgbImage,
         codecs::{jpeg::JpegEncoder, png::PngEncoder},
@@ -33,6 +32,7 @@ mod mini {
         env,
         io::{self, IsTerminal, Read, Write},
     };
+    use thoxdive::desktop::{CaptureRequest, DesktopBackend, X11Desktop};
 
     const BUDGET: u64 = 1920 * 1080;
     const MAX_ENCODED: usize = 1 << 20;

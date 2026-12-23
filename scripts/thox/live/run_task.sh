@@ -10,7 +10,7 @@ export DISPLAY="$LIVE_DISPLAY" HOME="$LIVE_DIR/home"
 # xdg-open on this display hands URLs to the test browser (see xdg-open).
 export PATH="$LIVE_SRC/bin:$PATH"
 ( n=0; while [ ! -f "$out/done" ]; do import -window root "$out/frames/$(printf %03d $n).png" 2>/dev/null; n=$((n+1)); sleep 1.5; done ) &
-timeout "${TIMEOUT:-420}" "$DESKDIVE_BIN" --config "$cfg" run --prompt "$prompt" --text-only --dev \
+timeout "${TIMEOUT:-420}" "$THOXDIVE_BIN" --config "$cfg" run --prompt "$prompt" --text-only --dev \
   < /dev/null > "$out/transcript.txt" 2> "$out/stderr.txt"
 echo "exit $?" > "$out/exit"
 sleep 2; import -window root "$out/final.png"; touch "$out/done"

@@ -7,9 +7,11 @@ use std::{
     time::Duration,
 };
 
+use futures::{FutureExt, StreamExt};
+use serde::Serialize;
 #[cfg(target_os = "linux")]
-use deskdive::desktop::DesktopBackend;
-use deskdive::{
+use thoxdive::desktop::DesktopBackend;
+use thoxdive::{
     config::{AppConfig, CredentialsStore, EnvFileStore},
     desktop::CaptureRequest,
     i18n::{I18nCatalog, Locale, MsgKey, MsgKey::*},
@@ -17,8 +19,6 @@ use deskdive::{
     overlay::{self, PillState, Scene},
     recording::{self, RecordingErrorCode},
 };
-use futures::{FutureExt, StreamExt};
-use serde::Serialize;
 use tokio::{process::Command, time::timeout};
 use url::Url;
 
@@ -144,7 +144,7 @@ impl Report {
             }
             let status = if next.is_empty() { "ok" } else { "issues" };
             if next.is_empty() {
-                next.push("deskdive run --text-only");
+                next.push("thoxdive run --text-only");
             }
             serde_json::to_writer(
                 &mut out,
@@ -235,15 +235,15 @@ async fn worker(report: &mut Report, name: &str, minor: u8, modules: &str) {
 }
 
 #[cfg(target_os = "linux")]
-const DISPLAY_FIX: &str = "xvfb-run -a deskdive doctor";
+const DISPLAY_FIX: &str = "xvfb-run -a thoxdive doctor";
 #[cfg(not(target_os = "linux"))]
-const DISPLAY_FIX: &str = "deskdive run --headless --text-only";
+const DISPLAY_FIX: &str = "thoxdive run --headless --text-only";
 
 /// Says who a remote desktop viewer counts as. Silent on displays without
 /// viewer devices, so an ordinary desktop reports exactly what it did before.
 #[cfg(target_os = "linux")]
 fn remote_viewers(report: &mut Report) {
-    use deskdive::{control::RemoteViewerInput, desktop::X11Desktop};
+    use thoxdive::{control::RemoteViewerInput, desktop::X11Desktop};
     let devices = X11Desktop::remote_viewer_devices();
     let policy = X11Desktop::remote_viewer_input();
     if devices.is_empty() {
@@ -343,7 +343,7 @@ fn remote_desktop(report: &mut Report, types: Option<u32>) {
 /// Probe the overlay independently, even if capture needs additional tools.
 #[cfg(target_os = "linux")]
 async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result<(), super::Error> {
-    use deskdive::session::Session;
+    use thoxdive::session::Session;
     report.check(
         DoctorCheckInputInjection,
         false,
@@ -355,12 +355,12 @@ async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result
     );
     #[cfg(feature = "wayland")]
     {
-        use deskdive::desktop::wayland::CaptureTool;
+        use thoxdive::desktop::wayland::CaptureTool;
         remote_desktop(
             report,
-            deskdive::diagnostics::remote_desktop_device_types().await,
+            thoxdive::diagnostics::remote_desktop_device_types().await,
         );
-        let shell = deskdive::desktop::wayland::has_layer_shell();
+        let shell = thoxdive::desktop::wayland::has_layer_shell();
         let detail = match shell {
             Some(true) => {
                 "zwlr_layer_shell_v1 available for a transparent, click-through Guide overlay"
@@ -385,7 +385,7 @@ async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result
                 "Check the GStreamer PipeWire plugin",
             )),
             CaptureTool::KWin => {
-                let registration = deskdive::desktop::kwin::inspect_current();
+                let registration = thoxdive::desktop::kwin::inspect_current();
                 report.check(
                     "KWin desktop entry",
                     registration.ok,
@@ -395,7 +395,7 @@ async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result
                 if registration.ok {
                     return Ok(());
                 }
-                Some(("spectacle", "--version", "deskdive register"))
+                Some(("spectacle", "--version", "thoxdive register"))
             }
             _ => None,
         };
@@ -413,7 +413,7 @@ async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result
     }
     let fix = "check that grim is installed and the compositor supports screen capture";
 
-    let desktop = match deskdive::desktop::desktop_for(Session::Wayland) {
+    let desktop = match thoxdive::desktop::desktop_for(Session::Wayland) {
         Ok(desktop) => desktop,
         Err(e) => {
             report.check("Wayland capture", false, e.to_string(), fix);
@@ -431,7 +431,7 @@ async fn wayland_display(report: &mut Report, request: CaptureRequest) -> Result
     report.check("Wayland capture", true, format!("via {via}"), "");
     #[cfg(feature = "wayland")]
     if let Some(hint) =
-        deskdive::desktop::wayland::WaylandDesktop::blank_capture_diagnostic(&obs.frame)
+        thoxdive::desktop::wayland::WaylandDesktop::blank_capture_diagnostic(&obs.frame)
     {
         report.check(
             "Wayland image",
@@ -468,7 +468,7 @@ async fn display(
 ) -> Result<(), super::Error> {
     #[cfg(target_os = "linux")]
     let (desktop, xwayland) = {
-        use deskdive::session::{self, Outcome, Session};
+        use thoxdive::session::{self, Outcome, Session};
         let xwayland = match session::resolve() {
             Outcome::Headless => {
                 report.check(
@@ -491,7 +491,7 @@ async fn display(
                     DoctorCheckDisplay,
                     false,
                     reason,
-                    "deskdive doctor --session wayland (or --session x11)",
+                    "thoxdive doctor --session wayland (or --session x11)",
                 );
                 return Ok(());
             }
@@ -537,14 +537,14 @@ async fn display(
             );
             return Ok(());
         }
-        let desktop = deskdive::desktop::X11Desktop::new()?;
+        let desktop = thoxdive::desktop::X11Desktop::new()?;
         report.check("DISPLAY", true, display, "");
         extensions(report);
         remote_viewers(report);
         (desktop, xwayland)
     };
     #[cfg(not(target_os = "linux"))]
-    let (desktop, xwayland) = (deskdive::desktop::platform_desktop()?, false);
+    let (desktop, xwayland) = (thoxdive::desktop::platform_desktop()?, false);
     let caps = desktop.capabilities();
     let monitoring = caps.physical_input_monitoring
         && !matches!(
@@ -579,7 +579,7 @@ async fn display(
             CheckText::from(DoctorDetailUnavailable)
         },
         if xwayland {
-            "deskdive doctor --session wayland (or sign in on Xorg)"
+            "thoxdive doctor --session wayland (or sign in on Xorg)"
         } else {
             DISPLAY_FIX
         },
@@ -674,8 +674,8 @@ fn key_fix(key: &str) -> String {
     }
 }
 
-use deskdive::diagnostics::PROBE_TIMEOUT;
-pub use deskdive::diagnostics::{ProbeFailure, probe};
+use thoxdive::diagnostics::PROBE_TIMEOUT;
+pub use thoxdive::diagnostics::{ProbeFailure, probe};
 
 fn probe_detail(error: &ProbeFailure) -> CheckText {
     let key = match error {
@@ -705,7 +705,7 @@ fn local(url: &Url) -> bool {
 fn selected_providers(
     config: &AppConfig,
     all_routes: bool,
-) -> Result<Vec<(&str, deskdive::config::ProviderConfig)>, ModelError> {
+) -> Result<Vec<(&str, thoxdive::config::ProviderConfig)>, ModelError> {
     let mut selected = Vec::new();
     for (role, route) in config.routing.iter() {
         if let Some(provider) = config.active_provider(role, route)? {
@@ -850,7 +850,7 @@ pub(crate) async fn models(
 
 fn desktop_error_fix(message: &str) -> &'static str {
     if message.contains("GNOME XWayland") || message.contains("--session wayland") {
-        "deskdive doctor --session wayland (or sign in on Xorg with --session x11)"
+        "thoxdive doctor --session wayland (or sign in on Xorg with --session x11)"
     } else {
         DISPLAY_FIX
     }
@@ -898,11 +898,11 @@ pub async fn run(
     json: bool,
     hud: overlay::HudOptions,
 ) -> Result<(), super::Error> {
-    let path = deskdive::config::default_config_dir()
+    let path = thoxdive::config::default_config_dir()
         .ok_or("Home directory unavailable")?
         .join("env");
     let all_routes =
-        all_routes || std::env::var("DESKDIVE_DOCTOR_ALL_ROUTES").as_deref() == Ok("1");
+        all_routes || std::env::var("THOXDIVE_DOCTOR_ALL_ROUTES").as_deref() == Ok("1");
     let store = EnvFileStore::new(path);
     if auth {
         let selected = selected_providers(config, all_routes)?;
@@ -916,7 +916,7 @@ pub async fn run(
             }
             let ok = timeout(
                 PROBE_TIMEOUT,
-                deskdive::models::routing::authenticate_realtime(&provider, &store),
+                thoxdive::models::routing::authenticate_realtime(&provider, &store),
             )
             .await
             .unwrap_or(false);

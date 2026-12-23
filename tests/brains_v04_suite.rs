@@ -4,18 +4,18 @@ pub mod fixture;
 pub mod support;
 
 use base64::{Engine, engine::general_purpose::STANDARD};
-use deskdive::{
+use futures::{SinkExt, StreamExt, TryStreamExt, stream};
+use image::{GenericImageView, RgbaImage};
+use serde_json::{Value, json};
+use std::{sync::Arc, time::Duration};
+use support::{Harness, envelope};
+use thoxdive::{
     config::{AppConfig, EnvFileStore},
     control::{Action, Envelope, ResultMsg, SessionState, Update},
     models::{
         BrainEvent, BrainInput, ModelCapabilities, TurnAuthority, routing::build_models_for_app,
     },
 };
-use futures::{SinkExt, StreamExt, TryStreamExt, stream};
-use image::{GenericImageView, RgbaImage};
-use serde_json::{Value, json};
-use std::{sync::Arc, time::Duration};
-use support::{Harness, envelope};
 use tokio::time::timeout;
 use tokio_tungstenite::{accept_async, tungstenite::Message};
 
@@ -227,7 +227,7 @@ async fn stale_withdrawal_cannot_cancel_the_replacement_turn() {
 
 #[tokio::test]
 async fn late_active_withdrawal_preserves_the_next_turn_and_its_finish() {
-    use deskdive::desktop::Primitive;
+    use thoxdive::desktop::Primitive;
 
     let io = duplex();
     let control = io.start().await;
@@ -435,7 +435,7 @@ async fn withdrawal_uses_the_turn_that_submitted_the_review_before_admission() {
                 .lock()
                 .unwrap()
                 .iter()
-                .any(|s| matches!(s.pill, deskdive::overlay::PillState::Reviewing(_)))
+                .any(|s| matches!(s.pill, thoxdive::overlay::PillState::Reviewing(_)))
         })
         .await;
         let id = io.last_review().review_id;

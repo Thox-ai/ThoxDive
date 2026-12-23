@@ -1,5 +1,5 @@
-use deskdive::desktop::*;
 use std::sync::Arc;
+use thoxdive::desktop::*;
 use tokio_util::sync::CancellationToken;
 
 fn primary() -> MonitorInfo {

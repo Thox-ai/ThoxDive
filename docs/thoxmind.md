@@ -26,9 +26,9 @@ ThoxMind is only asked about actions that carry words it can read: typed text, k
 
 Captured on 22 December 2026 from this fork running under X11 on a 2-core cloud test host, driven over MCP against a ThoxMind daemon on the same machine. The browser page is a local test page.
 
-`deskdive doctor` checks the Decide endpoint with the rest of the desktop:
+`thoxdive doctor` checks the Decide endpoint with the rest of the desktop:
 
-![deskdive doctor reporting the desktop checks and the ThoxMind endpoint as connected](thoxmind/doctor.png)
+![thoxdive doctor reporting the desktop checks and the ThoxMind endpoint as connected](thoxmind/doctor.png)
 
 The Models view shows the provider, its endpoint and the role it serves. `ThoxMind` is in the protocol list when you add a provider:
 
@@ -76,7 +76,7 @@ verify = "os"
 decide_risk_budget_ms = 4000
 ```
 
-3. Check the route: `deskdive doctor --json` reports the Decide endpoint, and `deskdive ui` lists `ThoxMind` as a protocol in the Models view.
+3. Check the route: `thoxdive doctor --json` reports the Decide endpoint, and `thoxdive ui` lists `ThoxMind` as a protocol in the Models view.
 
 While the decision model is unqualified for desktop actions (see Limits), run supervised: set `execution_mode = "step_confirm"` under `[control]` and every action waits for your confirmation. ThoxMind's answer then informs the review. It does not replace it.
 

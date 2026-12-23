@@ -1,5 +1,5 @@
 {
- "schema": "thox-deskdive-validation/1",
+ "schema": "thox-thoxdive-validation/1",
  "when_utc": "2026-12-22T16:26:56Z",
  "label": "Build host, x86_64. The ARM64 release binary run on an emulated Cortex-A76 (qemu-user) with the Ubuntu 22.04 arm64 C library (glibc 2.35), on a throwaway TigerVNC display. Emulated CPU: timings mean nothing.",
  "where": {
@@ -14,9 +14,9 @@
   "on_a_thoxmini": false
  },
  "binary": {
-  "version": "deskdive 0.4.2",
+  "version": "thoxdive 0.4.2",
   "sha256": "768ad7f80b5b1f6591795abaa7e5f543c14bb15c0e4ed2ee1a2ddc3abf717b2c",
-  "launched_through": "deskdive-emulated"
+  "launched_through": "thoxdive-emulated"
  },
  "profile_sha256": "c96f4745f5cb7a35692133760090ca62047b5d63a60baac246c2a5b6ac008459",
  "summary": {
@@ -63,7 +63,7 @@
    "title": "The agent gets six tools and a picture of the whole screen",
    "evidence": {
     "server": {
-     "name": "deskdive",
+     "name": "thoxdive",
      "version": "0.4.2"
     },
     "tools": [

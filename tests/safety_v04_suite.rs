@@ -3,19 +3,19 @@ mod protected;
 #[path = "control_support.rs"]
 pub mod support;
 
-use deskdive::{
-    control::*,
-    desktop::*,
-    models::{decider::Decision, *},
-    overlay::{OverlayEvent, PillState},
-    ui_copy::ERR_DRIFT_CANCELLED,
-};
 use futures::{StreamExt, channel::mpsc, future::BoxFuture, stream::BoxStream};
 use std::{
     sync::{Arc, Mutex, atomic::Ordering},
     time::Duration,
 };
 use support::{Harness, config, envelope};
+use thoxdive::{
+    control::*,
+    desktop::*,
+    models::{decider::Decision, *},
+    overlay::{OverlayEvent, PillState},
+    ui_copy::ERR_DRIFT_CANCELLED,
+};
 use tokio::time::{Instant, timeout};
 use tokio_util::sync::CancellationToken;
 
@@ -265,7 +265,7 @@ async fn only_dual_ax_no_value_can_offer_a_named_review() {
     assert_eq!(details.application.as_deref(), Some("Editor"));
     assert_eq!(
         details.action,
-        deskdive::overlay::ReviewAction::Text { characters: 1 }
+        thoxdive::overlay::ReviewAction::Text { characters: 1 }
     );
     assert!(io.applied.lock().unwrap().is_empty());
 }
@@ -760,7 +760,7 @@ async fn invalid_steps_and_zero_timeout_are_rejected_before_desktop_work() {
 
 #[tokio::test(start_paused = true)]
 async fn unverified_and_stale_clicks_preserve_the_prompt_and_allow_an_immediate_answer() {
-    use deskdive::overlay::ReviewActivation;
+    use thoxdive::overlay::ReviewActivation;
 
     let io = Arc::new(Harness::default());
     let control = io.start().await;
