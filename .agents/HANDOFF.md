@@ -80,8 +80,8 @@ This repository is public. Nothing private goes in it or in this file.
 ## Compliance
 | Section | State (present / partial / missing) |
 |---|---|
-| GitHub description | present (set by the owner) |
-| Topics | see the last push report; setting them needs repository admin rights |
+| GitHub description | present (rewritten 2026-12-22 for the two layers) |
+| Topics | present: deskdive, mcp, rust, thox, thoxos |
 | README with badges, preview, quick start, layout, docs map | present (`.github/README.md`, shown on the repository page; upstream's `README.md` is kept unchanged) |
 | LICENSE | present (upstream's `LICENSE-MIT` and `LICENSE-APACHE`) |
 | NOTICE.md with Thox.ai LLC notice and attributions | present |
