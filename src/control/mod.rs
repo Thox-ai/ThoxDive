@@ -507,10 +507,21 @@ pub struct ControlConfig {
     pub double_escape_window: Duration,
     pub review_timeout: Duration,
     pub model_timeout: Duration,
+    /// Longest wait for the model-backed risk check before the action falls
+    /// back to review. The advisory default unless `decide_risk_budget_ms`
+    /// asks for longer.
+    pub risk_advice_wait: Duration,
     pub capture: CaptureRequest,
 }
 
 const DOUBLE_ESCAPE_WINDOW: Duration = Duration::from_millis(350);
+
+/// How long a short advisory call to the decider may take.
+pub(crate) const ADVISORY_WAIT: Duration = Duration::from_millis(2500);
+
+/// Added to a configured risk budget, so the budget itself runs out first
+/// and the decider's own fallback to review is the outcome that is logged.
+const RISK_WAIT_MARGIN: Duration = Duration::from_millis(250);
 
 impl Default for ControlConfig {
     fn default() -> Self {
@@ -551,6 +562,12 @@ impl From<&crate::config::ControlSettings> for ControlConfig {
             double_escape_window: DOUBLE_ESCAPE_WINDOW,
             review_timeout: Duration::from_secs(10),
             model_timeout: Duration::from_secs(settings.model_timeout_secs.unwrap_or(60)),
+            // A configured risk budget must be able to run its course. Without
+            // this the advisory wait ended the check first, whatever the
+            // budget said.
+            risk_advice_wait: settings.decide_risk_budget_ms.map_or(ADVISORY_WAIT, |ms| {
+                ADVISORY_WAIT.max(Duration::from_millis(ms) + RISK_WAIT_MARGIN)
+            }),
             capture: CaptureRequest {
                 monitor_id: settings.monitor_id.clone(),
                 ..Default::default()

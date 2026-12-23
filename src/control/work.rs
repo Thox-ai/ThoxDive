@@ -26,6 +26,8 @@ pub(super) struct Work {
     pub verify: Arc<dyn Verify>,
     pub motor: Arc<dyn Motor>,
     pub decider: Arc<dyn Decider>,
+    /// Longest wait for the risk check. See `ControlConfig::risk_advice_wait`.
+    pub risk_wait: Duration,
     pub decider_calls_saved: u64,
     pub continuous: bool,
     pub marker: Option<OverlayShape>,
@@ -64,10 +66,17 @@ impl Work {
         &self,
         start: impl FnOnce(&dyn Decider, Ctx) -> crate::models::decider::Decision<T>,
     ) -> Result<T, ModelError> {
-        let deadline = self
-            .ctx
-            .deadline
-            .min(Instant::now() + Duration::from_millis(2500));
+        self.decide_within(super::ADVISORY_WAIT, start).await
+    }
+
+    // The same call with its own limit. The risk check uses the configured
+    // wait, which may be longer than the advisory default.
+    pub(super) async fn decide_within<T>(
+        &self,
+        limit: Duration,
+        start: impl FnOnce(&dyn Decider, Ctx) -> crate::models::decider::Decision<T>,
+    ) -> Result<T, ModelError> {
+        let deadline = self.ctx.deadline.min(Instant::now() + limit);
         let token = self.ctx.cancellation_token.child_token();
         let _cancel = token.clone().drop_guard();
         let ctx = Ctx {

@@ -148,7 +148,9 @@ impl SafetyAdmission {
                 frame,
             };
             match work
-                .decide(|decider, ctx| decider.risk_escalation_with_focus(ctx, input, editable))
+                .decide_within(work.risk_wait, |decider, ctx| {
+                    decider.risk_escalation_with_focus(ctx, input, editable)
+                })
                 .await
             {
                 Ok(RiskEscalation::Allow) => return Ok(AdmissionDecision::Allow),
