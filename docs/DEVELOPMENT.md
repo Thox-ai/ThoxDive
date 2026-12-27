@@ -1,111 +1,91 @@
-# ThoxOSDive development
+# ThoxDive development
 
-This file covers the THOX additions. For the upstream design read [architecture.md](architecture.md) first; nothing there is replaced.
+ThoxDive is the shared THOX desktop-control engine. This guide covers the text-only Brain and the control path it shares with the other integrations. Start with the [quick start](QUICKSTART.md) for a runnable example and the [upstream architecture](architecture.md) for the underlying engine.
 
-## Ecosystem frame
+## Project boundaries
 
-- **Parent product:** ThoxOS and the THOX device line. ThoxOSDive is the desktop-control agent for that line.
-- **Upstream dependency:** [lymvista/DeskDive](https://github.com/lymvista/DeskDive), MIT OR Apache-2.0. Fork point `c1702349` (2026-12-22, v0.4.2).
-- **Model dependency:** ThoxQwen3.8-2B-Reason through Ollama's `/api/chat`, or any OpenAI-compatible local server.
-- **Downstream consumers:** the ThoxKey host launcher (DQ-05) and an on-device ThoxMini build (DQ-06). Neither exists yet.
-- **Data boundary:** with the shipped preset the only network peer is `127.0.0.1`. A text-only Brain sends window titles, app names and typed-task text to that endpoint, and never an image.
+- The fork starts at [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2, commit `c1702349`. Preserve upstream attribution and the MIT OR Apache-2.0 license choice. See [NOTICE.md](../NOTICE.md).
+- The crate and main binary are both `thoxdive`. Use [ThoxDive](https://github.com/Thox-ai/ThoxDive) for new engine work. The [repository overview](../README.md) maps the five contributing projects.
+- The shipped text presets use ThoxQwen3.8-2B-Reason on Ollama at `127.0.0.1:11434`. The Brain receives the task, tool results and active-window metadata. Treat window titles and typed text as potentially sensitive even with screenshots disabled.
+- ThoxDesk has connected to this engine on a virtual display. The ThoxKey host launcher and on-device ThoxMini build have separate acceptance work in [the development queue](../DEVELOPMENT_QUEUE.md).
 
-The full map is in [ecosystem_map.md](../ecosystem_map.md).
+## How a grounded turn works
 
-## What the fork adds
+The provider option `grounded_steps = true` requires `vision = false`. Both the [ThoxKey profile](../presets/thoxkey-text.toml) and the [root preset](../thoxdive.thox.toml) opt in. Existing text-only configurations that omit the option retain the general keyboard tool set. The screenshot path has its own tool declarations.
+
+The guard applies at the model boundary. Built-in commands handled locally before model routing still follow the normal control policy. Rust consumers constructing complete struct literals should add `grounded_steps: None` to `ProviderConfig` and `grounded_steps: false` to `Vision`, or inherit their defaults. No serialized field is required in older profiles.
+
+The guard checks the model's proposal against an explicit English request. It never supplies a missing action. For example, if the user asks to type a note, a proposal to open a new tab must leave the desktop untouched. If the user asks to open an address and then type, the address must be requested, and typing must wait for the first step to succeed.
 
 ```mermaid
-flowchart LR
-  subgraph Desktop["Desktop backend (unchanged)"]
-    OBS["Observation: frame, active window, pointer"]
-  end
-  subgraph Exchange["src/models/exchange/bounded.rs"]
-    SW{"vision enabled?"}
-    IMG["media::jpeg + attach_image (upstream path)"]
-    TXT["sight::describe + attach_scene"]
-    GATE["tool gate: sight::tool_allowed, else sight::reject"]
-  end
-  subgraph Chat["src/models/brain/chat.rs"]
-    SYS["system text: sight::instructions"]
-    REQ["/api/chat or /chat/completions"]
-  end
-  OBS --> SW
-  SW -- yes --> IMG --> REQ
-  SW -- no --> TXT --> SYS --> REQ
-  REQ --> GATE
-  GATE -- "routine, key, text, wait" --> CTRL["Control gate and desktop input (unchanged)"]
-  GATE -- "anything else" --> REQ
+flowchart TD
+  U[User request] --> P[Identify requested steps]
+  P --> M[Offer the next tool]
+  M --> V[Validate the proposal]
+  V --> G{Matches next step?}
+  G -->|No| R[Refuse without input]
+  G -->|Yes| C[Apply normal control gates]
+  C --> S{Successful result?}
+  S -->|No or uncertain| X[Stop progression]
+  S -->|Yes| L{Last step?}
+  L -->|No| M
+  L -->|Yes| F[End turn]
 ```
 
-| File | Role |
+The guard examines the validated update after a routine expands to a shortcut or semantic action. The control layer still decides whether the action can run. In `step_confirm` mode the operator must physically confirm each action. Standard mode still holds risky actions for review. A successful final step ends the turn without another model request. Check application state separately when evaluating the result.
+
+| File | Responsibility |
 |---|---|
-| `src/models/brain/sight.rs` | New. The text screen state, the text-only instructions, the allowed tool set, the refusal for anything else, and the repair of two small-model slips (`normalize`). Unit tests inside. |
-| `src/config/mod.rs` | `ProviderConfig.vision: Option<bool>`. |
-| `src/models/brain/media.rs` | `Vision.enabled`, set from the provider. |
-| `src/models/brain/mod.rs` | Registers `sight`; realtime brains reject `vision = false`. |
-| `src/models/brain/chat.rs` | `text_scene` and `attach_scene` for the chat codec; system message for a text-only Brain; an empty tool list is left out of the request. |
-| `src/models/exchange/bounded.rs` | `Codec::text_scene` and `Codec::attach_scene` with safe defaults; the turn uses text instead of a JPEG; tools are narrowed; blind pointer calls are refused; no image is counted in usage. |
-| `tests/text_brain_suite.rs` | New. Wire-level tests against a local stand-in server. |
-| `thoxdive.thox.toml` | New. The preset. |
-| `scripts/thox/` | New. The virtual-display session check and its stand-in model server. |
-
-Design rules the change follows:
-
-1. **Off by default.** Without `vision = false` the upstream screenshot path runs. `the_default_brain_still_sends_the_screenshot_and_every_tool` pins that the default Brain still sends the image and the full tool list.
-2. **Small surface.** Five upstream source files are touched, each with a first-line notice. New behaviour lives in one new module so upstream merges stay cheap.
-3. **Fail closed.** Adapters that cannot carry the text state refuse to build. A pointer call from a blind model is refused, never executed.
-4. **Untrusted text stays data.** Window titles are clipped and JSON-quoted on a single line.
-
-## Setup
-
-Rust 1.89 or newer. The Linux x86_64 build recorded in VALIDATION.md needed no extra system packages. Xvfb is needed only for `scripts/thox/xvfb-session-check.sh`. Platform notes for macOS and Wayland are in the upstream guides.
+| [src/config/mod.rs](../src/config/mod.rs) | Provider settings and profile parsing |
+| [src/models/brain/sight.rs](../src/models/brain/sight.rs) | Text observation, instructions, tool filtering and small-model repairs in `prepare` |
+| [src/models/brain/routines.rs](../src/models/brain/routines.rs) | Canonical routine names and per-platform expansions |
+| [src/models/brain/grounding.rs](../src/models/brain/grounding.rs) | Supported request forms and next-step matching |
+| [src/models/brain/chat.rs](../src/models/brain/chat.rs) | Chat messages and text scene attachment |
+| [src/models/exchange/bounded.rs](../src/models/exchange/bounded.rs) | Per-turn tool offers, proposal checks and result handling |
+| [tests/text_brain_suite.rs](../tests/text_brain_suite.rs) | Wire-level tests against a local stand-in server |
+| [scripts/thox/live/](../scripts/thox/live/) | Recorded model runs scored from browser state |
 
 ## Build and test
 
+Use Rust 1.89 or newer. Run the focused checks first, then the full suite in an isolated test environment. Some desktop tests can open windows and send input.
+
 ```bash
-cargo check --tests --locked                    # compile everything, including tests
-cargo test --locked --lib sight                 # unit tests for the new module
-cargo test --locked --test text_brain_suite     # wire tests for the text-only Brain
-cargo test --locked --no-fail-fast              # full suite
-bash scripts/thox/xvfb-session-check.sh         # one real session on a virtual X11 display (Linux)
+cargo build --locked
+cargo test --locked --lib -- sight routines grounding
+cargo test --locked --test text_brain_suite
+cargo fmt -- --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --no-fail-fast
 ```
 
-There is no hosted CI for this repository. Checks run locally and their results are recorded in [VALIDATION.md](../VALIDATION.md).
+On Linux, run the stand-in session after building. It needs Python 3, Xvfb, `xvfb-run` and `xauth`.
 
-## Branching and commits
+```bash
+bash scripts/thox/xvfb-session-check.sh
+```
 
-- THOX work lands on `main`, on top of upstream history.
-- Sync with upstream by merging `lymvista/DeskDive` `main` into `main`, then rerun the full suite and the session check.
-- Commit messages follow upstream's conventional style, for example `feat(models): ...`, `docs: ...`.
-- Keep THOX changes to upstream files minimal and marked. Put new behaviour in new files where possible.
-- After every commit, update the docs the commit made stale and `.agents/HANDOFF.md`.
+Use these checks when changing the guard or the model instructions.
 
-## Work log
+1. Exercise the supported action, an unrelated proposal, an altered text or address, a failed result and a second proposal after the final step. Check that a title or typed payload cannot authorize another action.
+2. Verify that the ordinary text-only path, guide mode and screenshot path keep their existing behavior. Keep confirmation and cancellation in the control layer.
+3. Run the [live harness](../scripts/thox/live/README.md) on an isolated display with the real model when changing instructions, tool offers or repairs. Keep the task prompts fixed. Add new tasks for broader coverage.
+4. Record the exact build, model, execution mode, browser outcome and any approval pauses in [VALIDATION.md](../VALIDATION.md). Separate a stand-in transport check from real model results. Use synthetic inputs and review any evidence for private data before committing it.
 
-| Date | Change |
+## Historical evidence and limits
+
+The IDs below refer to the [validation record](../VALIDATION.md) for earlier builds.
+
+| Evidence | What it establishes |
 |---|---|
-| 2026-12-22 | Fork created at upstream `c1702349`. Text-only Brain (`vision = false`), THOX preset, tests, session check, THOX documentation set. |
-| 2026-12-22 | First live sessions with ThoxQwen3.8-2B-Reason. Changes they forced: instructions rewritten as explicit routes, `stop` withheld, missing `expected_effect` filled, scheme-less addresses repaired, empty tool list omitted. Scored results recorded in VALIDATION.md. |
+| L10, L12 | On December 22, 2026, the repeat guard build passed 8 of 16 browser runs. The typing and navigation-plus-typing tasks each failed twice. Some close and delete requests paused for confirmation. |
+| T10, T13 | A ThoxDesk client connected on a virtual display. An Apple silicon Mac compiled the engine and ran selected logic tests. A person-confirmed desktop session needs separate evidence. |
+| T14 | Recorded Linux X11 sessions showed extra proposals after successful browser actions. The grounded turn addresses that failure mode for supported requests. |
+| [First prerelease](https://github.com/Thox-ai/ThoxDive/releases/tag/v0.4.2-thox.1) | The tag includes notes and recorded sessions. It shipped without binaries. |
 
-## Known limits
+The screen state describes the active window only, and a title change may arrive after the observation. A completed keyboard action alone cannot prove which application received the text. Text-only mode offers no pointer targeting. The companion's [click review](USER_GUIDE.md#desktop-and-companion-support) is a separate MCP mode.
 
-- The model is the limit. ThoxQwen3.8-2B-Reason completes few multi-step tasks in live sessions (VALIDATION.md). It was trained for short reasoning answers and single tool calls, not for desktop sequences.
-- After an action the next screen state can lag: a title that changes a moment later is seen one turn late.
-- Keyboard and semantic actions only. No pointer targeting in text-only mode.
-- The screen state names the active window only. It does not list other windows, controls or on-screen text.
-- Run on Linux X11 only, on a virtual display with a test browser. macOS, Windows and Wayland are not run.
-- The binary and crate are still named `thoxdive`.
-- No release build and no release yet. The screenshots in `docs/previews/` come from the virtual display.
+## Contributing
 
-The exact evidence and its limits are in [VALIDATION.md](../VALIDATION.md).
+Keep changes to upstream files small and retain source notices. Use conventional commit messages and merge reviewed work into `main`. When syncing [upstream](https://github.com/lymvista/DeskDive), run the full suite and the session check again. THOX records local checks in [VALIDATION.md](../VALIDATION.md). Update the [handoff](../.agents/HANDOFF.md), affected guides and [queue](../DEVELOPMENT_QUEUE.md) with the same change.
 
-## Roadmap
-
-In order, with IDs from [DEVELOPMENT_QUEUE.md](../DEVELOPMENT_QUEUE.md):
-
-1. Make the model able to do the job: named keyboard routines as tools, and a model trained on desktop sequences (DQ-12, DQ-13).
-2. Live sessions on macOS, then Windows and a Linux desktop (DQ-01, DQ-02).
-3. Element map so a text-only Brain can click on named controls (DQ-03).
-4. Automatic text-only detection from Ollama model capabilities (DQ-04).
-5. ThoxKey delivery and an on-device ThoxMini build (DQ-05, DQ-06).
-6. First formal release (DQ-08).
+Follow DQ-17 and DQ-28 for request matching and turn completion. DQ-01, DQ-02 and DQ-29 track live desktop and physical confirmation checks. DQ-05 and DQ-06 cover device delivery. Keep these evidence categories separate when reporting readiness.

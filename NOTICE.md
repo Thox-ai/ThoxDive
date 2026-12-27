@@ -1,8 +1,12 @@
-# NOTICE: ThoxOSDive
+# NOTICE: ThoxDive
 
 Copyright (c) 2026 THOX.ai LLC.
 
-ThoxOSDive is a fork of DeskDive (https://github.com/lymvista/DeskDive). This file covers the THOX.ai LLC additions. The upstream attribution file [NOTICE](NOTICE) and the texts in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) are kept unchanged and still apply.
+ThoxDive combines five THOX forks of DeskDive (https://github.com/lymvista/DeskDive). This file covers the THOX.ai LLC additions. The upstream attribution file [NOTICE](NOTICE) and the texts in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) are kept unchanged and still apply.
+
+## Request checks added on 2026-12-27
+
+The combined ThoxDive tree adds `src/models/brain/grounding.rs` and updates the provider configuration, Brain media settings, chat instructions, module registration, sight helpers and bounded HTTP exchange. The Unix IPC client checks whether the daemon endpoint exists before opening a socket. The benchmark and Smart Turn files include small Rust lint fixes. The text presets, wire tests, virtual session check, guides and validation records document this change. The former ThoxMini fork landing page is preserved under `docs/lanes/thoxosdeskdive/README.md`. These additions carry the same MIT OR Apache-2.0 terms. THOX.ai LLC retains the ThoxDive name and marks.
 
 ## Upstream
 

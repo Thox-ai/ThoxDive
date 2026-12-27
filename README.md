@@ -5,19 +5,27 @@
 [![Release](https://img.shields.io/github/v/release/Thox-ai/ThoxDive?include_prereleases)](https://github.com/Thox-ai/ThoxDive/releases)
 [![THOX.ai](https://img.shields.io/badge/THOX.ai-05A451)](https://www.thox.ai)
 
-ThoxDive is THOX.ai's one engine for desktop control by a local model. It is a fork of [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2, the Rust desktop-control agent for Linux, macOS and Windows, and it folds five THOX lanes that each forked DeskDive at the same commit into one source tree.
+ThoxDive lets a local model propose actions on a Linux, macOS or Windows desktop. The control layer checks each proposal and can require your physical confirmation before sending input. THOX.ai builds it on [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2.
 
-> **Engineering preview.** The five lanes build and test together here. Each lane's evidence and limits are its own and are linked below. Nothing in this repository has been run on a THOX device.
+**Engineering preview.** The [validation record](VALIDATION.md) separates automated checks, Linux virtual desktop runs, native builds and outstanding device tests. No physical THOX device run is claimed.
+
+On December 27, the text profile passed **10 of 16** [virtual browser runs](VALIDATION.md#browser-outcomes), up from 8 on December 22. Both dictation attempts entered the exact note. When navigation could not be verified, ThoxDive withheld the next text entry. The unattended test used standard mode. Both included text presets still ask a person to confirm each action.
+
+## Try a keyboard task
+
+With a disposable note focused, ask ThoxDive to **Type this note: Austin client visit, dinner $59.00**. The shipped text profile offers only the typing tool for this request. A new tab, an extra Enter key or a changed amount is rejected before the desktop receives input. Check the active field on your desktop and review the proposed action on the card. Cancel if you cannot verify both.
+
+For an ordered request, try **Open a new browser tab then type: draft**. Each step waits for the preceding result. The turn ends after the final input without another model call. Check the application to confirm the result. The [user guide](docs/USER_GUIDE.md) lists supported requests and limitations.
 
 ![A live session: the model proposed typing a note and the engine is waiting for a physical Confirm click](docs/previews/confirm-card.png)
 
 *Linux X11 virtual display, test browser, ThoxQwen3.8-2B-Reason through the text-only Brain.* More in [docs/previews/](docs/previews/). Five recorded sessions with a cut video are in [docs/previews/sessions-2026-12-22/](docs/previews/sessions-2026-12-22/), and the same sessions are on the THOX website at [thox.ai/news/thoxdive](https://www.thox.ai/news/thoxdive).
 
-## What is in it
+## How the projects fit together
 
 | Came from | Adds | Read |
 |---|---|---|
-| Thox-ai/ThoxOSDive at `ff39141` | A text-only Brain (`vision = false`) so a small local text model works the desktop by keyboard without screenshots, 23 named routines, a stop-on-repeat guard, and `thoxdive mcp --thox-review`, a mode where a companion proposes one click and a person confirms it. | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
+| Thox-ai/ThoxOSDive at `ff39141` | A text-only Brain (`vision = false`), 23 named routines, request checks in the shipped presets, and `thoxdive mcp --thox-review`, a mode where a companion proposes one click and a person confirms it. | [docs/USER_GUIDE.md](docs/USER_GUIDE.md) |
 | Thox-ai/ThoxMindDive at `18dce07`, then `c4aa5ec` | A `thoxmind` provider kind, so a ThoxMind daemon on the same device answers the engine's text decisions, with a `typed_text` setting for what it may read. | [docs/thoxmind.md](docs/thoxmind.md) |
 | Thox-ai/ThoxBareDive at `0d1f62d` | A local uplink preset for ThoxBare, the THOX coding agent, and the THOX design tokens on the HUD. | [docs/thoxbare.md](docs/thoxbare.md) |
 | Thox-ai/ThoxOSDeskDive at `d7041db` | Support for ThoxMini Desk Edition, where the desktop is shown in a browser: remote-viewer handling in the X11 backend, the control layer and `doctor`. | [docs/lanes/thoxosdeskdive/docs/USER_GUIDE.md](docs/lanes/thoxosdeskdive/docs/USER_GUIDE.md) |
@@ -27,16 +35,18 @@ ThoxDive is THOX.ai's one engine for desktop control by a local model. It is a f
 
 ```bash
 cargo build --locked
-cargo test --locked --lib -- sight routines
+cargo test --locked --lib -- sight routines grounding
 cargo test --locked --test text_brain_suite
 ./target/debug/thoxdive --config presets/thoxkey-text.toml config show --json
 ```
+
+See the [quick start](docs/QUICKSTART.md) for model setup and a safe manual check. Existing text-only configurations can opt in with `grounded_steps = true` alongside `vision = false`. Unsupported commands that reach the guarded Brain stop before it sends a model request. Built-in local commands still use the normal control checks. Guide mode remains available for questions.
 
 The crate, the library and the binary are named `thoxdive`. Profiles for THOX models are in `presets/`:
 
 | Profile | Brain | For |
 |---|---|---|
-| `presets/thoxkey-text.toml` (also `thoxdive.thox.toml`) | `Thox-ai/thoxqwen3.8-2b-reason:thoxkey`, text only, `step_confirm` | A host computer with a ThoxKey. Keyboard only. |
+| `presets/thoxkey-text.toml` (also `thoxdive.thox.toml`) | `Thox-ai/thoxqwen3.8-2b-reason:thoxkey`, text only, `step_confirm` | A host computer with a ThoxKey. Keyboard only with `grounded_steps = true`. |
 | `presets/thox-vision.toml` | `Thox-ai/thoxopen-vision-heretic`, with screenshots, `step_confirm` | A host that can run a vision model. |
 | `presets/thox-quality.toml` | `Thox-ai/thoxnova-12b-agent` | Desktop and ThoxUltra-class hosts. |
 
@@ -44,6 +54,7 @@ The crate, the library and the binary are named `thoxdive`. Profiles for THOX mo
 
 ```
 src/models/brain/sight.rs, routines.rs   text-only Brain and named routines
+src/models/brain/grounding.rs            explicit requests and next-step checks
 src/mcp.rs                               MCP server, including click review
 src/models/wire/thoxmind.rs              ThoxMind decision provider
 src/daemon/acp.rs, src/overlay/          ThoxBare uplink preset, HUD tokens
@@ -56,8 +67,8 @@ scripts/thox/                            session check and live harness
 
 ## Documentation
 
-- [docs/USER_GUIDE.md](docs/USER_GUIDE.md), [docs/QUICKSTART.md](docs/QUICKSTART.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): the text-only Brain lane, which this repository started from.
-- [docs/thoxmind.md](docs/thoxmind.md), [docs/thoxbare.md](docs/thoxbare.md), [docs/THOX.md](docs/THOX.md), [docs/lanes/](docs/lanes/): the other lanes.
+- [docs/USER_GUIDE.md](docs/USER_GUIDE.md), [docs/QUICKSTART.md](docs/QUICKSTART.md), [docs/DEVELOPMENT.md](docs/DEVELOPMENT.md): setup, supported keyboard requests and test procedures.
+- [docs/thoxmind.md](docs/thoxmind.md), [docs/thoxbare.md](docs/thoxbare.md), [docs/THOX.md](docs/THOX.md), [docs/lanes/](docs/lanes/): integration notes and historical guides, including [ThoxMini Desk Edition](docs/lanes/thoxosdeskdive/README.md).
 - [VALIDATION.md](VALIDATION.md), [DECISIONS.md](DECISIONS.md), [DEVELOPMENT_QUEUE.md](DEVELOPMENT_QUEUE.md), [ecosystem_map.md](ecosystem_map.md).
 
 ## Releases
@@ -74,7 +85,7 @@ Agents: start at [.agents/HANDOFF.md](.agents/HANDOFF.md).
 
 ---
 
-The upstream README follows unchanged.
+The original project guide follows, with two links pointed back to upstream. Use the ThoxDive instructions above to build this fork.
 
 <div align="center">
 
@@ -105,7 +116,7 @@ The upstream README follows unchanged.
   <a href="https://github.com/lymvista/DeskDive/releases/tag/v0.4.2"><img alt="Release v0.4.2" src="https://img.shields.io/badge/release-v0.4.2-D94E28?style=flat-square"></a>
   <a href="LICENSE-MIT"><img alt="License: MIT OR Apache-2.0" src="https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-111214?style=flat-square"></a>
   <img alt="Platforms" src="https://img.shields.io/badge/platform-Linux%20|%20macOS%20|%20Windows-555555?style=flat-square">
-  <a href="skills/deskdive/SKILL.md"><img alt="Works with Claude Code, Codex, OpenCode, Cursor" src="https://img.shields.io/badge/works%20with-Claude%20Code%20|%20Codex%20|%20OpenCode%20|%20Cursor-111214?style=flat-square"></a>
+  <a href="https://github.com/lymvista/DeskDive/blob/v0.4.2/skills/deskdive/SKILL.md"><img alt="Works with Claude Code, Codex, OpenCode, Cursor" src="https://img.shields.io/badge/works%20with-Claude%20Code%20|%20Codex%20|%20OpenCode%20|%20Cursor-111214?style=flat-square"></a>
 </p>
 
 <img alt="DeskDive driving Google Chrome and Excalidraw with click-through HUD exclusion, destructive review gate, and instant stop" src="assets/deskdive-demo.gif" width="880">
@@ -232,5 +243,5 @@ Complete methodology, Decider benchmarks, and platform notes live in [docs/bench
 ## Documentation and community
 
 - **Guides**: [Architecture](docs/architecture.md) · [Configuration (`v1` &amp; `v0.3` migration)](docs/configuration.md) · [CLI, TUI &amp; ACP](docs/cli-and-tui.md) · [Benchmarks &amp; notes](docs/benchmarks.md) · [macOS](docs/macos.md) · [Wayland &amp; X11](docs/wayland.md)
-- **Web &amp; AI index**: [Website](https://lymvista.github.io/DeskDive/) · [v0.4.0 Architecture Note (7 languages)](https://lymvista.github.io/DeskDive/notes/v0-4-architecture/) · [`llms.txt`](https://lymvista.github.io/DeskDive/llms.txt) · [`SKILL.md`](skills/deskdive/SKILL.md)
+- **Web &amp; AI index**: [Website](https://lymvista.github.io/DeskDive/) · [v0.4.0 Architecture Note (7 languages)](https://lymvista.github.io/DeskDive/notes/v0-4-architecture/) · [`llms.txt`](https://lymvista.github.io/DeskDive/llms.txt) · [`SKILL.md`](https://github.com/lymvista/DeskDive/blob/v0.4.2/skills/deskdive/SKILL.md)
 - **Community &amp; governance**: [Discussions](https://github.com/lymvista/DeskDive/discussions) · [CONTRIBUTING.md](CONTRIBUTING.md) · [GOVERNANCE.md](GOVERNANCE.md) · [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md) · [ACCESSIBILITY.md](ACCESSIBILITY.md) · [SECURITY.md](SECURITY.md) · [Code signing policy](SECURITY.md#code-signing-policy) · [NOTICE](NOTICE) · [`MIT`](LICENSE-MIT) OR [`Apache-2.0`](LICENSE-APACHE)

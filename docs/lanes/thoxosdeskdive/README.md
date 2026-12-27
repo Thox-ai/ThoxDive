@@ -1,3 +1,5 @@
+> **Historical ThoxMini Desk Edition guide.** This snapshot predates the combined ThoxDive engine. Use the [current repository overview](../../../README.md) and [quick start](../../QUICKSTART.md) for installation. Commands and names below describe the original fork.
+
 # ThoxOS DeskDive
 
 [![License: MIT OR Apache-2.0](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-111214?style=flat-square)](/LICENSE-MIT)
@@ -41,7 +43,7 @@ model is THOX's ThoxDecide-3B in a local Ollama service.
 
 *The agent typed a command and asked to run it. On ThoxMini Desk Edition that
 needs approval, and approval from the stream is off, so the command does not
-run. Build host capture, not a THOX device. [All seven frames](/docs/previews/README.md).*
+run. Build host capture, not a THOX device. [All seven frames](./docs/previews/README.md).*
 
 ## Quick start
 
@@ -59,7 +61,7 @@ thox-deskdive doctor
 ```
 
 Then point an agent at `thox-deskdive mcp`. The full steps, with what each one
-prints, are in [docs/QUICKSTART.md](/docs/QUICKSTART.md).
+prints, are in [docs/QUICKSTART.md](./docs/QUICKSTART.md).
 
 ## What this fork adds
 
@@ -110,9 +112,9 @@ docs/
 
 ## Documentation
 
-- [User guide](/docs/USER_GUIDE.md): what it does on a ThoxMini, what you see, how to stop it.
-- [Quick start](/docs/QUICKSTART.md): build, install, check.
-- [Development](/docs/DEVELOPMENT.md): architecture, tests, how to take upstream updates.
+- [User guide](./docs/USER_GUIDE.md): what it does on a ThoxMini, what you see, how to stop it.
+- [Quick start](./docs/QUICKSTART.md): build, install, check.
+- [Development](./docs/DEVELOPMENT.md): architecture, tests, how to take upstream updates.
 - [Validation](/thox/VALIDATION.md): evidence and limits.
 - [Ask THOXY](/thoxmini/README.md): what it is, the walkthrough, its tests; [workstation bridge](/thoxmini/host/README.md), [shortcuts](/thoxmini/integration/README.md), [record](/thoxmini/VALIDATION.md), [import record](/thoxmini/IMPORT.md).
 - Upstream guides: [architecture](/docs/architecture.md), [configuration](/docs/configuration.md), [CLI and TUI](/docs/cli-and-tui.md).

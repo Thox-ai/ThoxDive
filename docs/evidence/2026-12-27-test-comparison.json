@@ -1,0 +1,85 @@
+{
+  "date": "2026-12-27",
+  "base": "afb04fffe513f48da6e25357e3d16f034d752582",
+  "candidate": "8258745d422482259bf065ece35f10089760d8d4",
+  "host": "Linux x86_64, CPU only, Rust 1.101.0, no Unix socket creation, network proxy",
+  "command": "RUST_TEST_THREADS=1 cargo test --locked --no-fail-fast",
+  "count_method": "Count the final summary per top-level target once. Child process summaries repeat tests.",
+  "final_suite": {
+    "passed": 1485,
+    "failed": 50,
+    "ignored": 8
+  },
+  "comparison": "The initial two-thread candidate run had 1,484 passes, 51 failures and 8 ignored. Each failed test was rerun by name on a fresh export of the unchanged base and on the candidate, serially. The same 50 cases listed here failed on both. The rest of the baseline suite was not part of that comparison.",
+  "recovered": [
+    "issue19_responses_suite::routed_responses_sends_public_headers_and_never_enlarges_the_screen"
+  ],
+  "causes": {
+    "unix_socket_restricted": 49,
+    "proxy_instead_of_expected_dns_error": 1
+  },
+  "identical_failures": {
+    "unittests src/lib.rs": [
+      "session::tests::a_server_with_a_live_lock_is_not_connected_to",
+      "session::tests::leftovers_of_a_dead_server_do_not_answer",
+      "session::tests::without_a_lock_the_probe_connects_but_never_starts_the_handshake",
+      "tray::linux::tests::tray_tracks_watcher_host_and_connection"
+    ],
+    "tests/cli_suite.rs": [
+      "a_wayland_backend_that_cannot_start_only_stops_mcp_when_it_was_asked_for",
+      "an_ambiguous_session_without_anyone_to_ask_still_drives_x11",
+      "attached_run_rejects_dev_trace_after_read_only_status",
+      "mcp_never_prompts_on_a_terminal_when_the_session_is_ambiguous",
+      "mcp_still_starts_on_a_wayland_only_desktop_in_a_build_without_wayland",
+      "picking_wayland_at_the_prompt_in_a_build_without_it_leaves_run_headless_working",
+      "record_commands_share_the_ipc_contract_and_localize_only_human_output",
+      "uplink_steer_timeout_reports_uncertain_delivery",
+      "uplink_wire_preserves_cursors_and_delivery_in_json_and_translates_human_results"
+    ],
+    "tests/daemon_suite.rs": [
+      "acp_denies_without_a_surface_and_cancels_on_pause_and_escape",
+      "default_ipc_socket_serves_short_and_long_homes",
+      "ipc_rejects_forged_requests_and_oversized_frames_before_dispatch",
+      "ipc_steer_and_progress_keep_the_latest_64_entries_and_one_live_panel_line",
+      "ipc_v2_rejects_v1_mutations_and_keeps_status_compatible",
+      "only_the_active_agent_card_can_authorize_a_job",
+      "private_socket_recovers_dead_instance_and_shuts_down",
+      "shutdown_drains_active_agent_before_returning",
+      "status_falls_back_once_when_an_older_v2_daemon_closes_the_stream"
+    ],
+    "tests/host_suite.rs": [
+      "applied_receipts_distinguish_verification_and_lost_post_capture",
+      "attached_clients_share_the_resident_session_even_headless",
+      "client_managed_still_stops_at_three_and_cannot_waive_review",
+      "differential_observation_compares_raw_pixels_focus_and_viewport_before_encoding",
+      "failed_compulsory_capture_does_not_allow_a_fourth_action",
+      "ipc_prompt_preserves_applied_unverified_after_lost_capture",
+      "ipc_prompts_preserve_terminal_outcomes",
+      "ipc_status_forwards_review_pause_cause_until_resume",
+      "ipc_status_limits_only_legacy_replies_to_six_locales",
+      "ipc_still_notice_follows_the_review_and_actual_save_without_exporting_media",
+      "missing_requested_image_preserves_the_applied_receipt_without_replay",
+      "mode_ceiling_distinguishes_plan_block_failure_and_real_steps",
+      "observations_rejections_and_lifecycle_share_one_session",
+      "only_current_status_falls_back_once_on_old_peer_errors",
+      "point_options_preserve_assessment_and_return_only_requested_fresh_images",
+      "review_holds_the_grant_until_physical_resolution",
+      "reviewing_a_block_retains_the_aborted_counts_and_excludes_competing_owners",
+      "timeout_leaves_execution_uncertain_without_retrying_or_starting_an_owner",
+      "version_one_cannot_mutate_a_live_v2_session"
+    ],
+    "tests/mcp_suite.rs": [
+      "a_returned_post_frame_is_the_next_implicit_action_target",
+      "attached_mcp_keeps_the_grant_through_local_review_and_execution_after_disconnect",
+      "guide_can_draw_but_review_rejects_canvas_changes_on_both_transports",
+      "headless_overlay_refuses_confirmation_gated_actions_without_entering_reviewing",
+      "ipc_observation_preserves_monitor_window_and_pointer_geometry",
+      "missing_post_capture_keeps_the_receipt_and_never_retries",
+      "oversized_post_frame_omits_only_the_image_and_preserves_the_verdict",
+      "point_feedback_is_independent_of_verification_on_both_transports"
+    ],
+    "tests/models_brain_suite.rs": [
+      "gemini_live_reports_dns_failure_without_private_details"
+    ]
+  }
+}
