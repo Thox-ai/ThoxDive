@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxDive: guard accuracy division explicitly. See NOTICE.md.
 //! Latencies are monotonic wall time in milliseconds. Skips have no timing
 //! and failure counts never depend on whether a duration could be measured.
 //! Grounding accuracy includes explicit misses. Transport and protocol errors
@@ -189,8 +190,11 @@ fn summarize(samples: &[Sample]) -> Vec<Summary<'_>> {
                 server_p95_ms,
                 mean_error_px: (!errors.is_empty())
                     .then(|| errors.iter().sum::<f64>() / errors.len() as f64),
-                accuracy: (metric == "grounding" && measured > 0)
-                    .then(|| passed as f64 / measured as f64),
+                accuracy: if metric == "grounding" && measured > 0 {
+                    Some(passed as f64 / measured as f64)
+                } else {
+                    None
+                },
                 confirmed: verdict("confirmed"),
                 contradicted: verdict("contradicted"),
                 uncertain: verdict("uncertain"),

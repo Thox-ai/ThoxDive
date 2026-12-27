@@ -1,0 +1,55 @@
+{
+  "date": "2026-12-27",
+  "scope": "Separate recovery experiment, excluded from the 16 original scored sessions.",
+  "test": "Fresh synthetic notes page on the same isolated Chromium and Xvfb harness. ThoxDive ran two separate commands in standard mode with the same preset and one CPU inference thread. Only the loopback audit port differed between commands.",
+  "runtime": "Ollama 0.40.25, Thox-ai/thoxqwen3.8-2b-reason:thoxkey, Q8_0, think false.",
+  "binary_sha256": "0fbe970e44166c71376349048835365f8fca6f2eb32ce52ded0ad909920a195a",
+  "first_request": {
+    "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+    "pass": false,
+    "detail": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+    "wall_s": 88.8,
+    "model_s": 83.0,
+    "calls": [
+      "routine{\"name\":\"open_address\",\"text\":\"127.0.0.1:8080/notes.html\"}"
+    ]
+  },
+  "first_message": "Stopped before typing the next entry. Check the destination and focus the field, then request just the typing step.",
+  "operator_check": "The test harness independently checked the exact URL, active tab, focused document, blank field and TEXTAREA#note before issuing the second command. No person was present. This is a test of recovery with a new request. ThoxDive did not verify the destination itself.",
+  "before": {
+    "url": "http://127.0.0.1:8080/notes.html",
+    "visibility": "visible",
+    "focus": true,
+    "active": "note",
+    "tag": "TEXTAREA",
+    "same": true,
+    "value": "",
+    "title": "Field notes"
+  },
+  "second_request": {
+    "request": "Type this note: Valve 4 replaced",
+    "model_requests": 1,
+    "tools_offered": [
+      "text"
+    ],
+    "tool_calls": 1,
+    "model_seconds": 71.6,
+    "exit_status": 0,
+    "finished": true,
+    "pass": true
+  },
+  "second_message": "Requested steps sent. Check the result in the app.",
+  "after": {
+    "url": "http://127.0.0.1:8080/notes.html",
+    "visibility": "visible",
+    "focus": true,
+    "active": "note",
+    "tag": "TEXTAREA",
+    "same": true,
+    "value": "Valve 4 replaced",
+    "title": "Field notes (16 characters)"
+  },
+  "same_tab": true,
+  "image_requests": 0,
+  "original_score_changed": false
+}

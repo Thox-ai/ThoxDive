@@ -124,7 +124,7 @@ pub(in crate::models) fn describe(observation: &Observation) -> String {
 /// and IPv4 literals, `https` for names. Anything else returns `None` and is
 /// left for the control layer to judge: values that already carry a scheme
 /// (`about:blank`, `chrome://history`), free text and bare words.
-fn with_scheme(target: &str) -> Option<String> {
+pub(in crate::models) fn with_scheme(target: &str) -> Option<String> {
     let target = target.trim();
     if target.is_empty() || target.contains("://") || target.contains(char::is_whitespace) {
         return None;

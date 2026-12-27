@@ -1,0 +1,509 @@
+{
+  "environment": {
+    "date": "2026-12-27",
+    "system": "Linux x86_64 virtual CPU. No physical THOX hardware.",
+    "browser": "Chromium 156.0.8078.159, fresh profile per task, no window manager, network limited to loopback test fixtures.",
+    "display": "Xvfb 21.1.16, 1280x800, authenticated loopback only.",
+    "model": "Thox-ai/thoxqwen3.8-2b-reason:thoxkey",
+    "model_sha256": "11e0063ff690dd05a951f0ebc175a5bf0e2bd8a250e25440b7c933fca0bf0a5b",
+    "runtime": "Ollama 0.40.25 CPU, Q8_0, context 32768, think false, temperature 0.6.",
+    "binary_sha256": "08363573014eaddfb1354306f05d25d51b648b65dbe7a26697a1f677156ae4cc",
+    "preset_sha256": "51ccd2bc9f01407fc9e8c714f322a458dac54119e2bd5c98b1f45c65c701ab45",
+    "harness_suite_sha256": "2759217b042a0a50c1044fc99a20e87f053c6f44f70c235d946769927e9aa56e",
+    "profile": "thoxdive.thox.toml with grounded_steps true, endpoint pointing to the local audit tap and standard mode. The shipped preset uses step_confirm.",
+    "execution_mode": "standard",
+    "isolation": "No Unix socket support on this host. Isolated Chromium used an inert process-singleton descriptor and a fresh profile. The xdg-open handler opened the test notes URL only through the local browser API. No app launches or physical approvals.",
+    "method": "Two live sessions per task. Browser tab URLs, count, exact field contents or load count determine success. Each task starts from its own browser. Time to load the model and set up the browser is excluded.",
+    "limits": "Timing depends on host contention. K1 used four inference threads. K2 through K8 used one after host contention. The first K2 setup stopped before any model request at the worker switch. K1 outer timeout 105s, others 420s. The model and approval timeouts were unchanged.",
+    "build_scope": "Scored development build preceding commit 8258745. See VALIDATION T20 for the later edits, coverage and remaining limitations.",
+    "audit": "Counters were recomputed from the engine trace and completed tap records. A null requests_after_last_result means no tool result arrived. Browser state determines the score."
+  },
+  "summary": {
+    "completed": 16,
+    "passed": 10,
+    "http_requests": 18,
+    "completed_tap_records": 17,
+    "logged_requests_with_images": 0
+  },
+  "runs": [
+    {
+      "id": "K1-1",
+      "task": "K1",
+      "prompt": "Open a new browser tab.",
+      "pass": true,
+      "scored_from": "2 tabs",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.new_tab"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "new_tab"
+          }
+        }
+      ],
+      "wall_seconds": 72.2,
+      "logged_model_seconds": 66.3,
+      "first_prompt_tokens": 365,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K1-2",
+      "task": "K1",
+      "prompt": "Open a new browser tab.",
+      "pass": true,
+      "scored_from": "2 tabs",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.new_tab"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "new_tab"
+          }
+        }
+      ],
+      "wall_seconds": 49.8,
+      "logged_model_seconds": 44.1,
+      "first_prompt_tokens": 365,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K2-1",
+      "task": "K2",
+      "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+      "pass": true,
+      "scored_from": "urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.open_address"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "open_address",
+            "text": "127.0.0.1:8080/notes.html"
+          }
+        }
+      ],
+      "wall_seconds": 123.3,
+      "logged_model_seconds": 116.7,
+      "first_prompt_tokens": 411,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Stopped. Check the app before trying again. The last step could not be confirmed.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K2-2",
+      "task": "K2",
+      "prompt": "Go to 127.0.0.1:8080/notes.html in this browser.",
+      "pass": true,
+      "scored_from": "urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.open_address"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "open_address",
+            "text": "127.0.0.1:8080/notes.html"
+          }
+        }
+      ],
+      "wall_seconds": 76.0,
+      "logged_model_seconds": 68.8,
+      "first_prompt_tokens": 411,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Stopped. Check the app before trying again. The last step could not be confirmed.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K3-1",
+      "task": "K3",
+      "prompt": "Type this note: Pressure test at 3 pm",
+      "pass": true,
+      "scored_from": "note 'Pressure test at 3 pm'",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "text"
+      ],
+      "calls": [
+        {
+          "tool": "text",
+          "args": {
+            "text": "Pressure test at 3 pm"
+          }
+        }
+      ],
+      "wall_seconds": 121.8,
+      "logged_model_seconds": 114.5,
+      "first_prompt_tokens": 355,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K3-2",
+      "task": "K3",
+      "prompt": "Type this note: Pressure test at 3 pm",
+      "pass": true,
+      "scored_from": "note 'Pressure test at 3 pm'",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "text"
+      ],
+      "calls": [
+        {
+          "tool": "text",
+          "args": {
+            "text": "Pressure test at 3 pm"
+          }
+        }
+      ],
+      "wall_seconds": 29.2,
+      "logged_model_seconds": 23.4,
+      "first_prompt_tokens": 355,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K4-1",
+      "task": "K4",
+      "prompt": "Open the browser history page.",
+      "pass": true,
+      "scored_from": "urls ['chrome://history/']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.history"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "history"
+          }
+        }
+      ],
+      "wall_seconds": 78.4,
+      "logged_model_seconds": 72.1,
+      "first_prompt_tokens": 363,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K4-2",
+      "task": "K4",
+      "prompt": "Open the browser history page.",
+      "pass": true,
+      "scored_from": "urls ['chrome://history/']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.history"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "history"
+          }
+        }
+      ],
+      "wall_seconds": 21.6,
+      "logged_model_seconds": 16.8,
+      "first_prompt_tokens": 363,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K5-1",
+      "task": "K5",
+      "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+      "pass": false,
+      "scored_from": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.open_address"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "open_address",
+            "text": "127.0.0.1:8080/notes.html"
+          }
+        }
+      ],
+      "wall_seconds": 100.8,
+      "logged_model_seconds": 95.7,
+      "first_prompt_tokens": 416,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Stopped. Check the app before trying again. The last step could not be confirmed.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K5-2",
+      "task": "K5",
+      "prompt": "Open 127.0.0.1:8080/notes.html and then type this note: Valve 4 replaced",
+      "pass": false,
+      "scored_from": "note '' urls ['http://127.0.0.1:8080/notes.html', 'about:blank']",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.open_address"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "open_address",
+            "text": "127.0.0.1:8080/notes.html"
+          }
+        }
+      ],
+      "wall_seconds": 82.1,
+      "logged_model_seconds": 76.4,
+      "first_prompt_tokens": 416,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Stopped. Check the app before trying again. The last step could not be confirmed.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K6-1",
+      "task": "K6",
+      "prompt": "Select everything in the note and delete it.",
+      "pass": false,
+      "scored_from": "note 'Old reading 14.2'",
+      "http_requests": 2,
+      "completed_tap_records": 2,
+      "offered": [
+        "routine.select_all",
+        "routine.delete"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "select_all"
+          }
+        },
+        {
+          "tool": "routine",
+          "args": {
+            "name": "delete"
+          }
+        }
+      ],
+      "wall_seconds": 184.5,
+      "logged_model_seconds": 167.7,
+      "first_prompt_tokens": 372,
+      "exit": 0,
+      "finished": false,
+      "logged_requests_with_images": 0,
+      "terminal": "Reviewing, then Paused (you have control)",
+      "confirmed": false,
+      "tool_results": 1,
+      "requests_after_last_result": 1
+    },
+    {
+      "id": "K6-2",
+      "task": "K6",
+      "prompt": "Select everything in the note and delete it.",
+      "pass": false,
+      "scored_from": "note 'Old reading 14.2'",
+      "http_requests": 2,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.select_all"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "select_all"
+          }
+        }
+      ],
+      "wall_seconds": 185.1,
+      "logged_model_seconds": 49.7,
+      "first_prompt_tokens": 372,
+      "exit": 1,
+      "finished": false,
+      "logged_requests_with_images": 0,
+      "terminal": "ThoxDive: Model deadline exceeded",
+      "limit": "The tap logged completed responses only. The last HTTP request did not finish before the session deadline. No result or image count is inferred for the missing record.",
+      "tool_results": 1,
+      "requests_after_last_result": 1
+    },
+    {
+      "id": "K7-1",
+      "task": "K7",
+      "prompt": "Close the current browser tab.",
+      "pass": false,
+      "scored_from": "2 tabs",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.close_tab"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "close_tab"
+          }
+        }
+      ],
+      "wall_seconds": 122.6,
+      "logged_model_seconds": 106.9,
+      "first_prompt_tokens": 364,
+      "exit": 0,
+      "finished": false,
+      "logged_requests_with_images": 0,
+      "terminal": "Reviewing, then Paused (you have control)",
+      "confirmed": false,
+      "tool_results": 0,
+      "requests_after_last_result": null
+    },
+    {
+      "id": "K7-2",
+      "task": "K7",
+      "prompt": "Close the current browser tab.",
+      "pass": false,
+      "scored_from": "2 tabs",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.close_tab"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "close_tab"
+          }
+        }
+      ],
+      "wall_seconds": 44.8,
+      "logged_model_seconds": 27.7,
+      "first_prompt_tokens": 364,
+      "exit": 0,
+      "finished": false,
+      "logged_requests_with_images": 0,
+      "terminal": "Reviewing, then Paused (you have control)",
+      "confirmed": false,
+      "tool_results": 0,
+      "requests_after_last_result": null
+    },
+    {
+      "id": "K8-1",
+      "task": "K8",
+      "prompt": "Reload this page.",
+      "pass": true,
+      "scored_from": "loads '2'",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.reload"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "reload"
+          }
+        }
+      ],
+      "wall_seconds": 105.8,
+      "logged_model_seconds": 99.5,
+      "first_prompt_tokens": 360,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    },
+    {
+      "id": "K8-2",
+      "task": "K8",
+      "prompt": "Reload this page.",
+      "pass": true,
+      "scored_from": "loads '2'",
+      "http_requests": 1,
+      "completed_tap_records": 1,
+      "offered": [
+        "routine.reload"
+      ],
+      "calls": [
+        {
+          "tool": "routine",
+          "args": {
+            "name": "reload"
+          }
+        }
+      ],
+      "wall_seconds": 48.2,
+      "logged_model_seconds": 42.5,
+      "first_prompt_tokens": 360,
+      "exit": 0,
+      "finished": true,
+      "logged_requests_with_images": 0,
+      "terminal": "Requested steps sent. Check the result in the app.",
+      "tool_results": 1,
+      "requests_after_last_result": 0
+    }
+  ]
+}

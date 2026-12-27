@@ -286,6 +286,9 @@ pub struct ProviderConfig {
     /// tools. Unset or `true` keeps the default screenshot flow.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub vision: Option<bool>,
+    /// Limit a text-only Brain to the next explicit step in the operator's request.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub grounded_steps: Option<bool>,
     pub cache: Option<ProviderCacheConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,
@@ -787,6 +790,19 @@ impl ProviderConfig {
                 || crate::models::WireProtocol::from_name(protocol).is_none())
         {
             return Err(invalid("Unsupported wire protocol"));
+        }
+        if self.grounded_steps == Some(true) {
+            use crate::models::{Catalog, WireProtocol};
+            if self.vision != Some(false)
+                || !matches!(
+                    Catalog::builtin().resolve_protocol(self),
+                    Ok(WireProtocol::OllamaChat | WireProtocol::OpenAiChat)
+                )
+            {
+                return Err(invalid(
+                    "grounded_steps requires vision = false on an Ollama or OpenAI-compatible chat provider",
+                ));
+            }
         }
         if let Some(typed_text) = self.typed_text.as_deref() {
             if crate::models::TypedText::from_name(typed_text).is_none() {

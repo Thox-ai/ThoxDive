@@ -1,10 +1,55 @@
-# Validation: ThoxOSDive
+# ThoxDive validation
 
-Every claim about ThoxOSDive is limited to what this file records. A row marked "Not run" is not a claim.
+Use the results for the build and environment listed in each section. A task can reach the right browser state while the engine still lacks evidence to continue.
 
 Evidence classes: **Run** (executed, result observed), **Live** (executed with the real model), **Stand-in** (executed against a scripted substitute, proves plumbing only), **Read** (established by reading source or a published page), **Not run**.
 
-All results: 2026-12-22, Linux x86_64 cloud workspace, 2 CPU cores, no GPU, Rust 1.97.
+## Guarded text requests (2026-12-27)
+
+Linux x86_64, CPU only, Rust and Cargo 1.101.0, locked dependencies, debug information disabled for development and test profiles. The engine changes are in [8258745](https://github.com/Thox-ai/ThoxDive/commit/8258745d422482259bf065ece35f10089760d8d4), based on `afb04ff`. See [D-31 and D-32](DECISIONS.md) for compatibility decisions, [supported requests](docs/USER_GUIDE.md) and [developer checks](docs/DEVELOPMENT.md).
+
+| ID | Check | Class | Result |
+|---|---|---|---|
+| T16 | Preset inspection with `thoxdive --config <file> config show --json` | Run | Root preset and all three named profiles load with `step_confirm`. The two text files are byte-identical and enable `grounded_steps`. Neither of the other profiles opts in. |
+| T17 | Model contract and parser tests | Run | 34 selected library tests passed (`sight routines grounding missing_endpoint`). All 24 tests in `text_brain_suite` passed. Coverage includes exact text, changed URLs, tool batches, retries, uncertain results, new requests, Guide, dry run and screenshot compatibility. |
+| T18 | `bash scripts/thox/xvfb-session-check.sh` | Stand-in | One request to `/api/chat`, only the address-bar routine offered, no image, one control result, local completion and a finished event. Private Xvfb display. The script temporarily selects standard mode. A separate simulated URL handler recorded one navigation with an uncertain result. The engine withheld the next text action and showed recovery instructions without echoing the note. |
+| T19 | Repository checks | Run | Locked debug build, formatting, Clippy across all targets with warnings denied and 24 ThoxMind companion tests passed. Full Rust suite on a serial rerun had **1,485 passed, 50 failed, 8 ignored**. All 50 failures reproduced on the unchanged base. See the [test comparison](docs/evidence/2026-12-27-test-comparison.json). |
+| T20 | [Eight browser tasks](scripts/thox/live/README.md) twice each | Live | **10 of 16** browser outcomes passed, compared with 8 of 16 in L10. ThoxQwen3.8-2B-Reason on Ollama 0.40.25. See the [per-run evidence](docs/evidence/2026-12-27-grounded-steps.json) for the model digest, browser version, timing and proposal details. |
+
+### Test environment
+
+The first complete run used two test threads with model inference in progress and had 1,484 passes, 51 failures and 8 ignored. Every failed case was then run individually by name on the candidate and an unchanged export of `afb04ff`. The image sizing test that exceeded its five-second deadline passed on both reruns. In both trees, 49 tests reported an operating-system permission error creating Unix sockets or starting the D-Bus fixture. The remaining test expected a DNS error and received a WebSocket proxy error. The serial full suite on the candidate reproduced that exact set. Totals count each test target’s final summary once, excluding nested child summaries. No test was disabled or changed to hide the host restrictions.
+
+Run `cargo test --locked --no-fail-fast` on a host supporting Unix sockets and the expected DNS behavior before claiming a fully green suite. The final debug binary reports `thoxdive 0.4.2`. The source prerelease tag is unchanged.
+
+### Browser outcomes
+
+| Task | Dec 22 (L10) | Dec 27 | Observation on the guarded build |
+|---|---:|---:|---|
+| K1 · New tab | 2/2 | 2/2 | Two tabs after a single shortcut. |
+| K2 · Open local notes | 2/2 | 2/2 | Chromium reached the requested address. The OS verifier lacked evidence, so ThoxDive reported an unconfirmed result. |
+| K3 · Dictate a note | 0/2 | 2/2 | The field contained exactly “Pressure test at 3 pm”. No extra keys. |
+| K4 · History | 2/2 | 2/2 | The history tab opened. |
+| K5 · Navigate, then type | 0/2 | 0/2 | The address opened. Verification was inconclusive and neither run typed into the page. |
+| K6 · Select and delete | 0/2 | 0/2 | One delete reached review. The second request in the other run exceeded the model deadline. Both retained the original note. |
+| K7 · Close tab | 0/2 | 0/2 | Both requested physical approval. Both tabs stayed open. |
+| K8 · Reload | 2/2 | 2/2 | The page load count reached exactly two. |
+
+All ten passes used a single model request. None asked the model for another step after the control result. Across the full set, the engine attempted 18 HTTP requests. The audit tap recorded 17 completed exchanges, all without images. The timed-out request has no completed tap record. The two select-all results were each followed by the requested second proposal attempt. No review was approved.
+
+**Recovery on the final build.** A [separate rerun](docs/evidence/2026-12-27-grounded-recovery.json) of K5 stopped at the same point and now explained how to continue. The harness independently checked the exact URL, active tab, document focus and empty textarea. A new request to type only “Valve 4 replaced” then produced the exact 16 characters in the same field with one model call. This two-request recovery is outside the original score. ThoxDive did not verify the browser destination itself.
+
+The scored run used the development binary identified in the JSON. Subsequent edits added more specific guidance when a pending note is withheld, retained uncertain results across multi-action legacy batches, rejected incompatible direct realtime configurations and addressed compiler lints. These changes did not expand the guarded action set. The final focused tests cover these cases.
+
+The fixed prompts are the same ones scored in L10. The engine now recognizes supported commands and offers one tool at a time. This measures the combined engine and model. It cannot measure how well the model alone generalizes to unseen requests. Runtime varied with host contention. No speed comparison is inferred.
+
+The live harness changes only the provider endpoint to a loopback audit tap and the execution mode to `standard` in a temporary copy of the text preset. Each run uses a fresh Chromium profile, an authenticated virtual X11 display and synthetic data. The local URL handler passes only the test address to the isolated browser. The task prompt, browser scoring code and model parameters are unchanged. No injected input approves a review. The browser score comes from tab count, URL, field contents or load count, independent of the engine response.
+
+No physical ThoxMini, ThoxKey delivery, human confirmation, Windows, Mac, installed desktop browser handler, new release or website deployment is covered by these checks.
+
+### Earlier integration record
+
+The December 22 Linux workspace used two CPU cores, no GPU and Rust 1.97 unless a row names another environment.
 
 ## ThoxDive: the five lanes together (2026-12-22)
 
@@ -28,7 +73,7 @@ This repository became ThoxDive when four more THOX forks were merged into the T
 | T14 | Seven recorded sessions (six requests, one of them twice) with the real model on the Linux virtual display, one fresh browser each, with `scripts/thox/live/record_scenes.sh`: go to a page, open a tab, reload, open history, open a tab under `step_confirm`, close a tab in standard mode | Run | Tab, reload and history finished correctly on the first take. The page request took two takes: in the first the model asked for `new_tab` twice, the repeat guard ended the turn and no page was open; the second take opened the page. Under `step_confirm` the card waited ten seconds for a physical click, nobody clicked and nothing changed. In standard mode the safety gate held Ctrl+w behind the same card and both tabs stayed open. In the page, reload and history sessions the model kept asking for steps for 40 seconds or more after the job was done, with no change on screen (DQ-28). Screens, cut video and captions: `docs/previews/sessions-2026-12-22/`. |
 | T15 | The two ThoxMindDive changes merged at `c4aa5ec`, against a real ThoxMind daemon (v0.1.3, packed model) with a counting pass-through between engine and daemon: 7 typed entries with `typed_text` left at `read`, 2 with `withhold`, all with `decide_risk_budget_ms = 4000` in standard mode (DQ-27) | Live | `read`: the daemon received one request per entry; 5 entries were typed without review after answers of 2.26 to 3.42 s, three of them slower than the old 2.5 s cap; 2 went to review because the answer took longer than 4 s. `withhold`: the daemon received no request and both entries went to review in under half a second. One benign entry, a debug build, shared cores. Rows and scripts: `docs/evidence/2026-12-22-thoxmind-live/`. |
 
-Not run on the combined tree: any live model session, any lane's own acceptance check beyond the automated suites (the ThoxBare uplink, the ThoxMind decision wire against a real daemon, the remote viewer on a ThoxOS Desktop Mini session, the wizard presets), macOS, Windows, any THOX device. See DQ-23. Each lane's evidence for its own fork is in that lane's documents under `docs/lanes/` and in its original repository.
+T10 and T13 to T15 record the companion connection, Mac build, Linux sessions and ThoxMind daemon checks for the builds named above. See DQ-23 for pending lane checks. Earlier fork-specific evidence is under [docs/lanes/](docs/lanes/).
 
 > Commands recorded below this line were run before the rename and show the old command name `deskdive`. The binary is now `thoxdive`.
 

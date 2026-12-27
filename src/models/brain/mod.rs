@@ -6,6 +6,7 @@ pub(crate) mod deepseek;
 pub(crate) mod echo;
 pub(crate) mod gemini_http;
 pub(super) mod gemini_live;
+pub(super) mod grounding;
 pub mod history;
 pub(super) mod media;
 pub(crate) mod ollama;
@@ -158,7 +159,7 @@ pub fn build_with_vision(
     }
     // Realtime brains stream frames on their own socket and have no text
     // screen channel. HTTP adapters are checked when the client is created.
-    if !vision.enabled
+    if (!vision.enabled || vision.grounded_steps)
         && matches!(
             profile.adapter.as_str(),
             "qwen-omni-realtime" | "gemini-live"

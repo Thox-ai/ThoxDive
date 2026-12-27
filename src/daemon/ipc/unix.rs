@@ -1,3 +1,4 @@
+// Modified by THOX.ai LLC (2026) for ThoxDive: check for a missing daemon endpoint. See NOTICE.md.
 use std::{
     fs::{self, File, TryLockError},
     io,
@@ -43,6 +44,10 @@ pub(super) fn resolve_endpoint(preferred: PathBuf) -> PathBuf {
 }
 
 pub(super) async fn connect(endpoint: &Path) -> io::Result<UnixStream> {
+    // THOX: a standalone session can run without AF_UNIX if the daemon path
+    // is absent. Propagate lookup errors and never suppress a connect error
+    // or skip peer checks for an existing endpoint.
+    endpoint.symlink_metadata()?;
     let stream = UnixStream::connect(endpoint).await?;
     if stream.peer_cred()?.uid() != uid() {
         return Err(io::ErrorKind::PermissionDenied.into());
@@ -139,5 +144,26 @@ impl Drop for Listener {
             let _ = fs::remove_file(&self.endpoint);
         }
         let _ = self.lock.set_len(0);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[tokio::test]
+    async fn missing_endpoint_is_distinct_from_an_inaccessible_path() {
+        let dir = tempfile::tempdir().unwrap();
+        let path = dir.path().join("daemon.sock");
+        assert_eq!(
+            connect(&path).await.unwrap_err().kind(),
+            io::ErrorKind::NotFound
+        );
+        std::os::unix::fs::symlink(&path, &path).unwrap();
+        let err = connect(&path).await.unwrap_err();
+        assert!(!matches!(
+            err.kind(),
+            io::ErrorKind::NotFound | io::ErrorKind::ConnectionRefused
+        ));
     }
 }

@@ -1,4 +1,4 @@
-# ThoxOSDive preset: ThoxQwen3.8-2B-Reason as a text-only Brain on local Ollama.
+# ThoxDive preset: ThoxQwen3.8-2B-Reason as a text-only Brain on local Ollama.
 # Run with: thoxdive run --config thoxdive.thox.toml
 #
 # The model is text only, so `vision = false` selects the text screen path:
@@ -16,6 +16,8 @@ kind = "ollama"
 endpoint = "http://127.0.0.1:11434"
 model = "Thox-ai/thoxqwen3.8-2b-reason:thoxkey"
 vision = false
+# Offer one requested step at a time. See docs/USER_GUIDE.md for supported requests.
+grounded_steps = true
 # Sends `think: false`: shorter turns and faster tool calls on a CPU.
 thinking = false
 timeout_secs = 180

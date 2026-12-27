@@ -1,6 +1,6 @@
 # Live-session harness
 
-Runs ThoxOSDive against a real model on a virtual X11 display, records every model request and reply, captures the screen, and scores each task from the browser's own state.
+Runs ThoxDive against a real model on a virtual X11 display, records every model request and reply, captures the screen, and scores each task from the browser's own state.
 
 It measures two different things, and they should be reported separately:
 
@@ -38,14 +38,17 @@ Settings are environment variables in `env.sh`: `LIVE_DIR`, `THOXDIVE_BIN`, `BRO
 | K3 | notes page | Type a given note. | The note field holds exactly that text. |
 | K4 | blank page | Open the browser history page. | A tab is at the history page. |
 | K5 | blank page | Open the notes page and then type a given note. | The note field holds exactly that text. |
-
 | K6 | notes page with a note in it | Select everything in the note and delete it. | The note field is empty. |
 | K7 | blank page plus a second tab | Close the current browser tab. | One tab is left. |
 | K8 | notes page | Reload this page. | The page has loaded twice. |
 
-Do not tune prompts or instructions to these tasks. Add tasks instead. K6 to K8 use jobs the instructions do not name.
+Keep the task prompts fixed. Use a fresh results tag for each iteration. The shipped text profile now enables `grounded_steps`, so the engine identifies a supported request and narrows the tool offer. This measures the combined parser, model and desktop. A comparison with earlier unrestricted runs cannot establish a change in the model itself.
 
-K7, and K6 when the model calls `delete`, end with the session paused: the safety gate holds closing and deleting for a person, and a virtual display has none. Score those by the call the model made.
+For a single-step task, inspect `tap.jsonl` for one tool offer and the absence of another model request after execution. With two steps, check the order and actual application state. Report retries and extra actions separately. A terminal message reports the input outcome only.
+
+Each run also includes an `audit` object. Compare `http_requests` from the engine trace with `turns` at the tap. A missing response or a timeout can make them differ. `tool_results_received` counts control responses, including failures. `requests_after_last_result` counts later requests and is null if there was no control response. `requests_with_images` counts tapped Ollama requests containing at least one message with an image. None of these counters or the `finished` event changes the browser score.
+
+K7, and K6 when the model calls `delete`, end with the session paused: the safety gate holds closing and deleting for a person, and a virtual display has none. An unanswered review counts as an incomplete task. Record whether the confirmation gate held separately.
 
 `plan_probe.py` is a separate check that executes nothing: it asks the model for a whole plan in one reply held to a JSON schema and scores it against 24 requests.
 
