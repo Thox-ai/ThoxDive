@@ -4,6 +4,30 @@ Use the results for the build and environment listed in each section. A task can
 
 Evidence classes: **Run** (executed, result observed), **Live** (executed with the real model), **Stand-in** (executed against a scripted substitute, proves plumbing only), **Read** (established by reading source or a published page), **Not run**.
 
+## Desktop identity and Mac launcher (2026-12-27)
+
+Starting point [8adca17](https://github.com/Thox-ai/ThoxDive/commit/8adca1721154472ddb800f9cbc7571a5802b9eda). [Desktop implementation](https://github.com/Thox-ai/ThoxDive/commit/00c447cfcc23348150db33c4811b4da1d4526863) and [state renderer and catalog check](https://github.com/Thox-ai/ThoxDive/commit/92785eb02baa2053aace292673e020ef3ef3fffc). The [artwork notes](assets/thoxdive/README.md) cover the icon sources and the [Mac guide](macos/README.md) covers building the launcher.
+
+| Check | Evidence | Result |
+|---|---|---|
+| Artwork and controls | Run | Rendered six sample Quick Controls panels and four compact HUD states without connecting a model. Checked template alpha at 18, 36 and 54 px and the Windows mask and green pointer. The two corporate vector hashes still match their provenance. The ThoxOS shell and companion artwork have no changes. |
+| Session status | Run | An absent session displays “No session” before the first Ready report. Text and ASCII translation checks passed for 421 keys in eight locales. Review, pause and stop remain distinct without color. |
+| Linux x86_64, Rust 1.101.0 | Run | Formatting and Clippy with warnings denied passed. All 271 tests in five integration targets passed, including the 166 control tests. The library had 364 passes, 4 failures and 3 ignored. The three Unix session probes and the D-Bus watcher failed during socket setup, matching the [prior comparison](docs/evidence/2026-12-27-test-comparison.json). The first parallel HUD run also hit a wake timing assertion. It passed in serial runs. The three optional X11 cases also passed individually with separate private Xvfb displays, exercising the mapped panel, speech preview and feedback under load. |
+| [Review timer](https://github.com/Thox-ai/ThoxDive/commit/fdbf4163dd1462fc7c939d4bd463ac66574238c8) | Stand-in | On a 1280 × 800 X11 virtual desktop, a scripted local endpoint proposed the address-bar shortcut. The initial draw previously showed the 180-second model timeout. After the fix the real panel showed 10 seconds, then 7, then Paused. There was one request, no physical approval, no tool result and no keypress observed at the X11 root. The slow capture test verified a full ten seconds after presentation. |
+| Launch handoff | Stand-in | On Linux and macOS a stub engine checked the arguments and loopback proxy settings, wrote a preference and lock, and exited with success, error 19 and success. Each run saw a fresh reviewed profile. The bundled preset stayed unchanged and no temporary profile or lock remained. |
+| Mac preflight | Run | Apple Silicon, macOS 27.4, Xcode 27.2. The local command fixture, plist check, Swift type check and 1024 × 1024 opaque PNG inspection passed. The build uses a separate, local preview identifier. No distribution signing or upload. |
+| Human interaction | Not run | Verify keyboard focus, Escape, VoiceOver and both menu bar appearances on a real display. Exercise an unavailable model, decline a request, interrupt a step, change a preference, then quit and reopen. Confirm the next session requires review. Check Windows taskbar and Linux tray against real hosts. |
+
+Reproduce the selected tests with a writable Cargo target directory. Linux tray and session fixtures need local Unix sockets.
+
+```sh
+cargo fmt --all --check
+cargo clippy --locked --all-targets -- -D warnings
+cargo test --locked --lib --test control_suite --test native_macos_suite --test native_win32_suite \
+  --test hud_overlay_suite --test telemetry_i18n_suite --no-fail-fast -- --test-threads=1
+bash macos/test-command.sh
+```
+
 ## Guarded text requests (2026-12-27)
 
 Linux x86_64, CPU only, Rust and Cargo 1.101.0, locked dependencies, debug information disabled for development and test profiles. The engine changes are in [8258745](https://github.com/Thox-ai/ThoxDive/commit/8258745d422482259bf065ece35f10089760d8d4), based on `afb04ff`. See [D-31 and D-32](DECISIONS.md) for compatibility decisions, [supported requests](docs/USER_GUIDE.md) and [developer checks](docs/DEVELOPMENT.md).

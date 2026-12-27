@@ -556,6 +556,7 @@ msg_keys! {
     BrainUnavailable,
     DoctorCheckRemoteDesktop,
     DoctorDetailDeviceTypes,
+    StatusNoSession,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -616,9 +617,9 @@ mod tests {
     }
 
     #[test]
-    fn all_420_keys_have_clean_translations_and_ascii_fallbacks() {
+    fn all_421_keys_have_clean_translations_and_ascii_fallbacks() {
         assert_eq!(Locale::ALL.len(), 8);
-        assert_eq!(MsgKey::ALL.len(), 420);
+        assert_eq!(MsgKey::ALL.len(), 421);
         for &key in MsgKey::ALL {
             let expected_slots = slots(I18nCatalog::new(Locale::En).text(key));
             for locale in Locale::ALL {

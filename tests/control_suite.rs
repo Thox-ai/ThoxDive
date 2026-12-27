@@ -7644,7 +7644,7 @@ async fn slow_capture_and_card_presentation_leave_the_full_physical_review_windo
         }
         fn present(&self, scene: Scene) -> BoxFuture<'_, Result<(), OverlayError>> {
             Box::pin(async move {
-                if matches!(scene.pill, PillState::Reviewing(_))
+                if let PillState::Reviewing(prompt) = &scene.pill
                     && self
                         .0
                         .scenes
@@ -7653,6 +7653,8 @@ async fn slow_capture_and_card_presentation_leave_the_full_physical_review_windo
                         .iter()
                         .all(|s| !matches!(s.pill, PillState::Reviewing(_)))
                 {
+                    // The provisional draw must not advertise the model timeout.
+                    assert_eq!(prompt.deadline, Instant::now() + config().review_timeout);
                     tokio::time::sleep(Duration::from_secs(6)).await;
                 }
                 self.0.present(scene).await

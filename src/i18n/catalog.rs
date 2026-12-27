@@ -16,6 +16,16 @@ fn col(locale: Locale) -> usize {
 pub fn lookup(locale: Locale, key: MsgKey) -> &'static str {
     use MsgKey::*;
     let rows: [&'static str; 8] = match key {
+        StatusNoSession => [
+            "No session",
+            "暂无会话",
+            "セッションなし",
+            "세션 없음",
+            "Sin sesión",
+            "Sem sessão",
+            "Нет сеанса",
+            "Keine Sitzung",
+        ],
         // 44 preserved keys
         Ready | StatusReady => [
             "Ready",
@@ -4116,6 +4126,16 @@ pub fn lookup(locale: Locale, key: MsgKey) -> &'static str {
 pub fn lookup_ascii(locale: Locale, key: MsgKey) -> &'static str {
     use MsgKey::*;
     let rows: [&'static str; 8] = match key {
+        StatusNoSession => [
+            "No session",
+            "Zan wu huihua",
+            "Sesshon nashi",
+            "Sesyeon eopseum",
+            "Sin sesion",
+            "Sem sessao",
+            "Net seansa",
+            "Keine Sitzung",
+        ],
         Ready | StatusReady => [
             "Ready", "Jiuxu", "Taiki", "Junbi", "Listo", "Pronto", "Gotovo", "Bereit",
         ],

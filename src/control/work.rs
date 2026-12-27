@@ -116,6 +116,10 @@ impl Work {
         timeout: Duration,
     ) -> Result<(), ControlError> {
         scene.shapes.clear();
+        // THOX: never show the (often minutes-long) model deadline as the
+        // operator countdown on the first paint. Only the display copy changes.
+        // The full review window still starts after the draw is acknowledged.
+        prompt.deadline = prompt.deadline.min(Instant::now() + timeout);
         self.wait(self.overlay.present_trusted(
             scene.clone(),
             context.clone(),

@@ -1,7 +1,7 @@
 use std::{collections::HashMap, sync::Arc, time::Duration};
 
 use futures::{TryStreamExt, stream::BoxStream};
-use tiny_skia::{FillRule, LineCap, Paint, PathBuilder, Pixmap, Stroke, Transform};
+use tiny_skia::Pixmap;
 use tokio::sync::{broadcast, oneshot, watch};
 use zbus::object_server::SignalEmitter;
 use zbus::{
@@ -219,55 +219,10 @@ async fn refresh(bus: &Connection, current: Snapshot, registered: bool) -> zbus:
     Ok(())
 }
 
-// Small, static version of the companion. SNI uses network-order ARGB32,
-// while tiny-skia stores premultiplied RGBA.
-fn helmet() -> Vec<u8> {
-    const COAL: u32 = 0x262626;
-    const MILK: u32 = 0xf4f1ea;
+// SNI expects straight, network-order ARGB32. tiny-skia uses premultiplied RGBA.
+fn tray_icon() -> Vec<u8> {
     let mut image = Pixmap::new(32, 32).unwrap();
-    let mut paint = Paint::default();
-    let mut mark = |x: f32, y: f32, dx: f32, dy: f32, width: f32, rgb: u32| {
-        paint.set_color_rgba8((rgb >> 16) as u8, (rgb >> 8) as u8, rgb as u8, 255);
-        if dx == 0. && dy == 0. {
-            let circle = PathBuilder::from_circle(x, y, width / 2.).unwrap();
-            image.fill_path(
-                &circle,
-                &paint,
-                FillRule::Winding,
-                Transform::identity(),
-                None,
-            );
-        } else {
-            let mut path = PathBuilder::new();
-            path.move_to(x, y);
-            path.line_to(x + dx, y + dy);
-            let stroke = Stroke {
-                width,
-                line_cap: LineCap::Round,
-                ..Stroke::default()
-            };
-            image.stroke_path(
-                &path.finish().unwrap(),
-                &paint,
-                &stroke,
-                Transform::identity(),
-                None,
-            );
-        }
-    };
-    for side in [-1., 1.] {
-        mark(16. + side * 13., 14., 0., 5., 4., COAL);
-        mark(16. + side * 5., 26., side * 5., 2.5, 4., COAL);
-    }
-    mark(16., 15., 0., 0., 26., COAL);
-    mark(16., 15., 0., 0., 24., 0x05a451);
-    mark(13., 2.5, 6., 0., 2.5, COAL);
-    mark(9., 7.5, 3., -1.5, 1.3, 0x37c77a);
-    mark(13., 17., 6., 0., 18., COAL);
-    mark(13., 17., 6., 0., 14., 0x0a0a0a);
-    for x in [12., 20.] {
-        mark(x, 15.5, 0., 3., 2.5, MILK);
-    }
+    super::glyph::draw(&mut image, 0., 0., 32., None);
     image
         .pixels()
         .iter()
@@ -353,7 +308,7 @@ fn start_on(builder: Builder<'static>) -> Arc<dyn TrayHost> {
                 let builder = builder.serve_at(
                     ITEM_PATH,
                     Item {
-                        icon: helmet(),
+                        icon: tray_icon(),
                         current: initial,
                         clicks,
                     },
@@ -644,7 +599,9 @@ mod tests {
         let (w, h, bytes) = &pixmaps[0];
         assert_eq!((*w, *h, bytes.len()), (32, 32, 32 * 32 * 4));
         let (pixels, _) = bytes.as_chunks::<4>();
-        assert!(pixels.contains(&[255, 0x05, 0xa4, 0x51]));
+        assert_eq!(pixels[20 * 32 + 18], [255, 5, 164, 81]);
+        assert_eq!(pixels[16 * 32 + 5], [255, 250, 250, 250]);
+        assert_eq!(pixels[16 * 32 + 11], [0; 4]);
         assert_eq!(pixels[0], [0; 4]);
     }
 

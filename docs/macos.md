@@ -1,13 +1,10 @@
 # macOS Setup and Display Capture
 
-ThoxDive ships prebuilt archives for macOS Apple Silicon (`aarch64-apple-darwin`, `11.21 MiB` stripped in `v0.4.2` local Apple M4 build) and Intel (`x86_64-apple-darwin`) alongside source builds via `cargo`.
+Build the ThoxDive command line engine with Cargo, or wrap the engine in the [native launcher preview](../macos/README.md). The launcher uses Apple Terminal for the interactive session. It opens no microphone and starts no desktop automation when you open the window. The bundled profile starts with confirmation for each step.
 
 ## First launch and permissions
 
-- **Gatekeeper on downloaded binaries**: If macOS warns on the downloaded `thoxdive` binary because it is not notarized yet, inspect it in System Settings -> Privacy & Security (Open Anyway) or clear the quarantine attribute after verifying `SHA256SUMS`:
-  ```sh
-  xattr -d com.apple.quarantine "$(command -v thoxdive)"
-  ```
+- **Local build**. The preview uses an ad hoc signature. Verify it with the checks in the build instructions. If the package fails verification, rebuild it from the reviewed source. Keep Gatekeeper enabled.
 - **Screen Recording and Accessibility**: macOS prompts separately for Screen Recording (display capture) and Accessibility (pointer and keyboard control). After enabling ThoxDive in System Settings -> Privacy & Security, quit and reopen your terminal or coding agent host so the updated permissions apply.
 - **Notch, safe-area HUD, and menu bar tray**: ThoxDive reads `NSScreen.safeAreaInsets` and AppKit `visibleFrame` automatically to keep the pill, popover, and bottom-right companion inside the usable display area. You can add extra top padding with `--hud-top-offset <PX>`. Left-clicking the monochrome template `NSStatusBar` icon opens Quick Controls; right-clicking opens the native menu.
 - **Headless runs (`--headless`)**: `thoxdive run --headless`, `thoxdive mcp --headless`, and `thoxdive mcp --print-config` skip AppKit initialization when you do not need the floating HUD.
