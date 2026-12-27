@@ -268,10 +268,16 @@ impl Codec for Protocol {
         // The screenshot flow needs no system text: its tool descriptions
         // carry the guidance. A text-only Brain must be told it is blind.
         if cfg.text_only() && self.text_scene() {
-            payload["messages"].as_array_mut().unwrap().insert(
-                0,
-                json!({"role":"system","content":sight::instructions(epoch.mode())}),
-            );
+            let instructions =
+                if cfg.grounded_steps() && epoch.mode() != crate::control::ExecutionMode::Guide {
+                    super::grounding::instructions(epoch.mode())
+                } else {
+                    sight::instructions(epoch.mode())
+                };
+            payload["messages"]
+                .as_array_mut()
+                .unwrap()
+                .insert(0, json!({"role":"system","content":instructions}));
         }
         let path = match self {
             Self::Anthropic { thinking_budget } => {

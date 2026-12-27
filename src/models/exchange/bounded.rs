@@ -16,12 +16,13 @@ use tokio::time::{Instant, timeout_at};
 use super::usage::{Billing, gemini_usage};
 use crate::{
     config::ProviderCacheConfig,
-    control::{Evidence, ResultMsg},
+    control::{Evidence, ExecutionMode, ResultMsg},
     models::{
         Brain, BrainEvent, BrainInput, Ctx, Input, ModelError, Output, ProfileConfig, Verdict,
         brain::{
             MotorMode, Usage, UsageMeter, Vision, anthropic,
             chat::Call,
+            grounding::{self, Plan},
             history::{HttpEpoch, declarations_for_mode},
             media, ollama,
             routines::Os,
@@ -202,6 +203,10 @@ pub(in crate::models) struct Settings {
 }
 
 impl Settings {
+    pub(in crate::models) fn grounded_steps(&self) -> bool {
+        self.vision.grounded_steps
+    }
+
     /// A text-only Brain never receives pixels (`vision = false`).
     pub(in crate::models) fn text_only(&self) -> bool {
         !self.vision.enabled
@@ -224,6 +229,9 @@ struct Transcript {
     pending: Vec<Call>,
     finish_rule: FinishOnSuccess,
     results: Vec<Value>,
+    /// A legacy text batch may have more than one outstanding result.
+    /// Drain it before reporting that an earlier action was uncertain.
+    deferred_stop: Option<&'static str>,
     scene: Scene,
     seq: u64,
     generation: Option<u64>,
@@ -232,12 +240,14 @@ struct Transcript {
     /// Text-only Brains: the named job or typed text that just succeeded.
     /// A small model asks for it again instead of stopping; see `respond`.
     done: Option<String>,
+    /// Scoped to the current operator request. Never derived from history.
+    plan: Option<Plan>,
 }
 
 enum AfterTools {
     Pending,
     Respond(Vec<Value>),
-    Finished,
+    Finished(Option<&'static str>),
 }
 
 impl Transcript {
@@ -256,9 +266,11 @@ impl Transcript {
             self.pending.clear();
             self.finish_rule = FinishOnSuccess::Never;
             self.results.clear();
+            self.deferred_stop = None;
             self.generation = Some(generation);
             self.scene = Scene::default();
             self.done = None;
+            self.plan = None;
         }
         Ok(())
     }
@@ -288,15 +300,34 @@ impl Transcript {
                     )
             );
         let mut payload = result.wire_payload();
-        if text_only {
+        let mut stop = self.deferred_stop.take();
+        if let Some(plan) = self.plan.as_ref() {
+            stop = plan.record(result, self.epoch.mode());
+            if stop.is_none() {
+                payload["next"] = serde_json::json!("Propose only the next requested step.");
+            }
+        } else if text_only {
             // A small model acts on the result in front of it: say the step
             // is done and what comes next.
-            sight::annotate(next, &mut payload);
-            let succeeded = matches!(result, ResultMsg::Executed { .. } | ResultMsg::Verified(_));
-            self.done = succeeded.then(|| sight::signature(next)).flatten();
+            match result {
+                ResultMsg::Executed { .. }
+                | ResultMsg::Verified(Evidence {
+                    verdict: Verdict::Confirmed { .. },
+                    ..
+                }) => {
+                    sight::annotate(next, &mut payload);
+                    self.done = sight::signature(next);
+                }
+                ResultMsg::AppliedUnverified { .. } | ResultMsg::Verified(_) => {
+                    stop = Some(grounding::NOT_CONFIRMED);
+                    self.done = None;
+                }
+                _ => self.done = None,
+            }
         }
         let answer = codec.answer(next, &payload);
         if self.results.len() + 1 < self.pending.len() {
+            self.deferred_stop = stop;
             self.results.push(answer);
             return Ok(AfterTools::Pending);
         }
@@ -304,14 +335,15 @@ impl Transcript {
         let mut answers = self.results.clone();
         answers.push(answer);
         let answers = codec.answers(answers);
-        if finish {
+        if finish || stop.is_some() {
             self.messages.extend(answers);
             self.pending.clear();
             self.results.clear();
             self.finish_rule = FinishOnSuccess::Never;
             self.merged = None;
             self.completed = self.messages.len();
-            return Ok(AfterTools::Finished);
+            self.plan = None;
+            return Ok(AfterTools::Finished(stop));
         }
         Ok(AfterTools::Respond(answers))
     }
@@ -370,18 +402,22 @@ impl<C: Codec> Client<C> {
     async fn complete(
         &self,
         ctx: &Ctx,
-        epoch: &HttpEpoch,
+        history: &Transcript,
         retry: bool,
         prior: &[Value],
         turn: &[Value],
         events: &Events<BrainEvent>,
     ) -> Result<Assistant, AttemptError> {
         let cfg = &self.config;
+        let epoch = &history.epoch;
         let mut tools = declarations_for_mode(cfg.motor, epoch.mode(), cfg.blocks, cfg.still);
         if cfg.text_only() {
             // No finish_on_success here: a small model sets it on a middle
             // step and ends the task early. It finishes by answering.
             sight::offer(&mut tools);
+            if let Some(plan) = &history.plan {
+                plan.offer(&mut tools);
+            }
         } else if C::CHAT && epoch.mode() != crate::control::ExecutionMode::Guide {
             tools::allow_finish_on_success(&mut tools);
         }
@@ -420,7 +456,9 @@ impl<C: Codec> Client<C> {
                 .absorb(&mut reply, record)
                 .map_err(|e| if offset == 0 { e } else { e.non_retryable() })?;
             let delta = &C::text(&reply)[offset..];
-            if !delta.is_empty() {
+            // The guarded path reports local outcomes only. A streamed
+            // “done” can arrive before the control layer has seen a proposal.
+            if !delta.is_empty() && history.plan.is_none() {
                 events.emit(BrainEvent::TextDelta(delta.into())).await?;
             }
             if completed && !self.codec.drain_usage() {
@@ -451,14 +489,7 @@ impl<C: Codec> Client<C> {
         let mut recovery = Recovery::default();
         let (calls, updates, finish_rule, text) = loop {
             let reply = match self
-                .complete(
-                    ctx,
-                    &history.epoch,
-                    recovery.attempts() > 0,
-                    prior,
-                    &turn,
-                    events,
-                )
+                .complete(ctx, history, recovery.attempts() > 0, prior, &turn, events)
                 .await
             {
                 Ok(reply) => reply,
@@ -479,6 +510,13 @@ impl<C: Codec> Client<C> {
                 .any(|c| c.id.trim().is_empty() || !ids.insert(&c.id))
             {
                 return Err(invalid_response());
+            }
+            if history.plan.is_some() && reply.calls.is_empty() {
+                // A text reply alone cannot satisfy the pending step.
+                let note = "Stopped. The model did not propose the requested step.";
+                events.emit(BrainEvent::TextDelta(note.into())).await?;
+                turn.push(serde_json::json!({"role":"assistant","content":note}));
+                break (Vec::new(), Vec::new(), FinishOnSuccess::Never, note.into());
             }
             // A text-only Brain that asks again for the job that just ran has
             // nothing new to do: end the turn here instead of running it twice.
@@ -502,13 +540,17 @@ impl<C: Codec> Client<C> {
             // The model's own calls stay in the transcript untouched.
             let batch = if config.text_only() {
                 sight::prepare(reply.calls.iter(), Os::current()).and_then(|runnable| {
-                    history.epoch.batch(
+                    let batch = history.epoch.batch(
                         config.motor,
                         runnable.iter(),
                         C::CHAT,
                         config.blocks,
                         config.still,
-                    )
+                    )?;
+                    if let Some(plan) = &history.plan {
+                        plan.check(&batch.0, Os::current())?;
+                    }
+                    Ok(batch)
                 })
             } else {
                 history.epoch.batch(
@@ -546,7 +588,9 @@ impl<C: Codec> Client<C> {
             self.codec.prune_images(&mut turn);
         }
         history.epoch.accepted(events).await?;
-        history.epoch.stage(item, &text);
+        // Never fold a model's unverified success claim into guarded memory.
+        let answer = if history.plan.is_some() { "" } else { &text };
+        history.epoch.stage(item, answer);
         history.scene = scene;
         // If a takeover aborts a turn merged with a previous user message,
         // preserve the last committed tool results.
@@ -560,11 +604,15 @@ impl<C: Codec> Client<C> {
         history.finish_rule = finish_rule;
         history.results.clear();
         if history.pending.is_empty() {
+            history.plan = None;
             history.merged = None;
             history.completed = history.messages.len();
             history.epoch.commit_staged();
             history.epoch.finished(events).await?;
         } else {
+            if let Some(plan) = history.plan.as_mut() {
+                plan.dispatched();
+            }
             for (call, update) in history.pending.iter().zip(updates) {
                 events
                     .emit(scene.event(ctx, &mut history.seq, call.id.clone(), update))
@@ -634,6 +682,21 @@ impl<C: Codec> Brain for Client<C> {
                         }
                         // A new request may ask for the same job again.
                         history.done = None;
+                        history.plan = None;
+                        if client.config.grounded_steps()
+                            && history.epoch.mode() != ExecutionMode::Guide
+                        {
+                            let Some(plan) = Plan::parse(text) else {
+                                // Do not silently fall back to the unrestricted tool set.
+                                screen = None;
+                                events
+                                    .emit(BrainEvent::TextDelta(grounding::UNSUPPORTED.into()))
+                                    .await?;
+                                history.epoch.finished(&events).await?;
+                                continue;
+                            };
+                            history.plan = Some(plan);
+                        }
                         vec![client.codec.user(text)]
                     }
                     BrainInput::ToolResult {
@@ -650,7 +713,10 @@ impl<C: Codec> Brain for Client<C> {
                             continue;
                         }
                         AfterTools::Respond(answers) => answers,
-                        AfterTools::Finished => {
+                        AfterTools::Finished(note) => {
+                            if let Some(note) = note {
+                                events.emit(BrainEvent::TextDelta(note.into())).await?;
+                            }
                             screen = None;
                             after_finish = true;
                             history.epoch.stage(&item, "");

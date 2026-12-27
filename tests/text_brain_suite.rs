@@ -916,3 +916,483 @@ fn the_shipped_thox_preset_selects_a_text_only_brain_that_confirms_each_step() {
     let home = tempfile::tempdir().unwrap();
     build_models_for_app(&app, &EnvFileStore::new(home.path().join("env"))).unwrap();
 }
+
+fn guarded_model(listener: &TcpListener) -> Arc<dyn Brain> {
+    brain::build_with_vision(
+        &profile(listener, "ollama", ""),
+        None,
+        MotorMode::Direct,
+        Vision {
+            grounded_steps: true,
+            ..blind()
+        },
+    )
+    .unwrap()
+}
+
+fn proposed(name: &str, arguments: Value) -> Value {
+    json!({"role":"assistant","content":"","tool_calls":[
+        {"function":{"name":name,"arguments":arguments}}
+    ]})
+}
+
+fn one_update(events: &[BrainEvent]) -> (&str, &Update) {
+    let [BrainEvent::Update { envelope, update }] = events else {
+        panic!("expected exactly one action, got {events:?}")
+    };
+    (&envelope.command_id, update)
+}
+
+fn outcome(id: &str, result: ResultMsg) -> BrainInput {
+    BrainInput::ToolResult {
+        command_id: id.into(),
+        result,
+    }
+}
+
+fn terminal_note(events: &[BrainEvent]) -> &str {
+    let [BrainEvent::TextDelta(note), BrainEvent::Finished] = events else {
+        panic!("expected a local note and a finished turn, got {events:?}")
+    };
+    note
+}
+
+#[tokio::test]
+async fn grounded_steps_follow_the_request_and_stop_without_another_model_call() {
+    use thoxdive::{control::Evidence, models::Verdict};
+
+    let listener = bind().await;
+    let model = guarded_model(&listener);
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        let body = req.json();
+        assert_no_pixels(&body);
+        assert_eq!(tool_names(&body), ["routine"]);
+        let params = &declared(&body, "routine")["parameters"];
+        assert_eq!(
+            params["properties"]["name"]["enum"],
+            json!(["open_address"])
+        );
+        assert_eq!(params["required"], json!(["name", "text"]));
+        req.ollama(proposed(
+            "routine",
+            json!({"name":"open_address","text":"example.org/Report"}),
+        ))
+        .await;
+
+        let req = Request::read(&listener).await;
+        assert_eq!(tool_names(&req.json()), ["text"]);
+        // An active window title is never a second instruction.
+        req.ollama(proposed(
+            "routine",
+            json!({"name":"launch_app","text":"Editor"}),
+        ))
+        .await;
+        let req = Request::read(&listener).await;
+        let retry = req.json();
+        assert_eq!(tool_names(&retry), ["text"]);
+        assert!(
+            retry["messages"].as_array().unwrap().last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .contains("STEP_MISMATCH")
+        );
+        req.ollama(proposed("text", json!({"text":"Paid $59"})))
+            .await;
+
+        // Only the next user request may reach the server. The prior tool
+        // answers must still be paired, including the locally finished step.
+        let req = Request::read(&listener).await;
+        let next = req.json();
+        let messages = next["messages"].as_array().unwrap();
+        assert!(
+            messages.last().unwrap()["content"]
+                .as_str()
+                .unwrap()
+                .starts_with("Reload this page")
+        );
+        assert_eq!(messages.iter().filter(|m| m["role"] == "tool").count(), 3);
+        assert_eq!(
+            declared(&next, "routine")["parameters"]["properties"]["name"]["enum"],
+            json!(["reload"])
+        );
+        req.ollama(proposed("routine", json!({"name":"reload"})))
+            .await;
+    });
+    let first = run(
+        &*model,
+        vec![
+            BrainInput::Text("Open example.org/Report and then type this note: Paid $59".into()),
+            frame(1, "Browser", None),
+        ],
+    )
+    .await;
+    let (id, update) = one_update(&first);
+    assert!(matches!(update, Update::SemanticAction {intent, target, ..}
+        if intent == "open_url" && target == "https://example.org/Report"));
+    let second = run(
+        &*model,
+        vec![
+            frame(2, "Launch Editor", Some(true)),
+            outcome(id, executed()),
+        ],
+    )
+    .await;
+    let (id, update) = one_update(&second);
+    assert_eq!(update, &Update::Ready(Action::Text("Paid $59".into())));
+    let confirmed = ResultMsg::Verified(Evidence {
+        observation_id: 3,
+        verdict: Verdict::Confirmed {
+            reason: "Matched".into(),
+        },
+        elapsed: Duration::ZERO,
+    });
+    let end = run(&*model, vec![outcome(id, confirmed)]).await;
+    assert!(terminal_note(&end).starts_with("Requested steps sent."));
+    let next = run(
+        &*model,
+        vec![
+            BrainInput::Text("Reload this page.".into()),
+            frame(4, "Report", None),
+        ],
+    )
+    .await;
+    assert!(matches!(
+        one_update(&next).1,
+        Update::Ready(Action::Key { .. })
+    ));
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn a_grounded_batch_is_refused_in_full_and_can_be_corrected() {
+    let listener = bind().await;
+    let model = guarded_model(&listener);
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        req.ollama(json!({"role":"assistant","content":"","tool_calls":[
+            {"function":{"name":"text","arguments":{"text":"save and delete"}}},
+            {"function":{"name":"key","arguments":{"chord":["Enter"]}}}
+        ]}))
+        .await;
+        let req = Request::read(&listener).await;
+        let retry = req.json();
+        assert_no_pixels(&retry);
+        assert_eq!(tool_names(&retry), ["text"]);
+        let answers: Vec<_> = retry["messages"]
+            .as_array()
+            .unwrap()
+            .iter()
+            .filter(|m| m["role"] == "tool")
+            .collect();
+        assert_eq!(answers.len(), 2);
+        for answer in answers {
+            assert!(
+                answer["content"]
+                    .as_str()
+                    .unwrap()
+                    .contains("STEP_MISMATCH")
+            );
+        }
+        req.ollama(proposed("text", json!({"text":"save and delete"})))
+            .await;
+    });
+    let events = run(
+        &*model,
+        vec![
+            BrainInput::Text("Type: save and delete".into()),
+            frame(1, "Press Enter", Some(true)),
+        ],
+    )
+    .await;
+    let (id, update) = one_update(&events);
+    assert_eq!(
+        update,
+        &Update::Ready(Action::Text("save and delete".into()))
+    );
+    server.await.unwrap();
+    let end = run(&*model, vec![outcome(id, executed())]).await;
+    assert!(terminal_note(&end).starts_with("Requested steps sent."));
+}
+
+#[tokio::test]
+async fn grounded_steps_never_continue_after_a_failed_or_uncertain_first_step() {
+    use thoxdive::{control::Evidence, models::Verdict};
+
+    let verified = |verdict| {
+        ResultMsg::Verified(Evidence {
+            observation_id: 2,
+            verdict,
+            elapsed: Duration::ZERO,
+        })
+    };
+    let ResultMsg::Executed { receipt, .. } = executed() else {
+        unreachable!()
+    };
+    for result in [
+        tool_outcome(),
+        ResultMsg::AppliedUnverified {
+            receipt,
+            reason: "Lost capture".into(),
+        },
+        verified(Verdict::Uncertain {
+            reason: "Unknown".into(),
+        }),
+        verified(Verdict::Contradicted {
+            reason: "No change".into(),
+        }),
+    ] {
+        let listener = bind().await;
+        let model = guarded_model(&listener);
+        let server = tokio::spawn(async move {
+            Request::read(&listener)
+                .await
+                .ollama(proposed("routine", json!({"name":"select_all"})))
+                .await;
+        });
+        let first = run(
+            &*model,
+            vec![
+                BrainInput::Text("Select everything in the note and delete it.".into()),
+                frame(1, "Notes", Some(true)),
+            ],
+        )
+        .await;
+        let (id, _) = one_update(&first);
+        server.await.unwrap();
+        let end = run(&*model, vec![outcome(id, result)]).await;
+        assert!(terminal_note(&end).starts_with("Stopped."));
+    }
+}
+
+#[tokio::test]
+async fn unsupported_grounded_commands_stop_locally_while_guide_still_answers() {
+    let listener = bind().await;
+    let model = guarded_model(&listener);
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        let body = req.json();
+        assert!(body.get("tools").is_none(), "{body}");
+        assert!(!body.to_string().contains("do not save"));
+        req.ollama(json!({"role":"assistant","content":"Use the Save command."}))
+            .await;
+    });
+    let end = run(
+        &*model,
+        vec![
+            BrainInput::Text("do not save".into()),
+            frame(1, "Save", None),
+        ],
+    )
+    .await;
+    assert!(terminal_note(&end).starts_with("No action taken."));
+    let guide = run_in(
+        context_in(ExecutionMode::Guide),
+        &*model,
+        vec![
+            BrainInput::Text("How do I save?".into()),
+            frame(2, "Notes", None),
+        ],
+    )
+    .await;
+    assert_eq!(terminal_note(&guide), "Use the Save command.");
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn a_grounded_dry_run_reports_only_a_plan() {
+    let listener = bind().await;
+    let model = guarded_model(&listener);
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        assert_eq!(tool_names(&req.json()), ["key"]);
+        req.ollama(proposed("key", json!({"chord":["Enter"]})))
+            .await;
+    });
+    let dry = || context_in(ExecutionMode::DryRun);
+    let first = run_in(
+        dry(),
+        &*model,
+        vec![
+            BrainInput::Text("Press Enter".into()),
+            frame(1, "Notes", None),
+        ],
+    )
+    .await;
+    let (id, _) = one_update(&first);
+    server.await.unwrap();
+    let result = ResultMsg::Planned {
+        observation_id: 1,
+        preview: None,
+    };
+    let end = run_in(dry(), &*model, vec![outcome(id, result)]).await;
+    assert_eq!(terminal_note(&end), "Plan complete. No input was sent.");
+}
+
+#[test]
+fn grounded_steps_are_opt_in_and_both_text_presets_keep_step_confirmation() {
+    use thoxdive::config::{AppConfig, ProviderConfig};
+
+    let legacy: ProviderConfig = toml::from_str("kind='ollama'\nvision=false").unwrap();
+    assert!(!Vision::from(&legacy).grounded_steps);
+    assert!(!toml::to_string(&legacy).unwrap().contains("grounded_steps"));
+    for file in ["thoxdive.thox.toml", "presets/thoxkey-text.toml"] {
+        let source = std::fs::read_to_string(file).unwrap();
+        let app = AppConfig::from_toml_str(&source).unwrap();
+        let provider = &app.providers["thox"];
+        let vision = Vision::from(provider);
+        assert!(!vision.enabled && vision.grounded_steps, "{file}");
+        assert_eq!(app.control.execution_mode, ExecutionMode::StepConfirm);
+        let written = toml::to_string(provider).unwrap();
+        assert!(written.contains("grounded_steps = true"));
+        assert_eq!(
+            toml::from_str::<ProviderConfig>(&written).unwrap(),
+            *provider
+        );
+    }
+}
+
+#[tokio::test]
+async fn grounded_steps_reject_a_screenshot_brain() {
+    let listener = bind().await;
+    for adapter in [
+        "ollama",
+        "openai-compat",
+        "gemini-live",
+        "qwen-omni-realtime",
+    ] {
+        let result = brain::build_with_vision(
+            &profile(&listener, adapter, ""),
+            Some("key"),
+            MotorMode::Direct,
+            Vision {
+                grounded_steps: true,
+                ..Vision::default()
+            },
+        );
+        assert!(matches!(result, Err(ModelError::Config(_))), "{adapter}");
+    }
+}
+
+#[tokio::test]
+async fn a_text_reply_cannot_claim_success_for_a_missing_action() {
+    let listener = bind().await;
+    let model = guarded_model(&listener);
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        req.ollama(json!({"role":"assistant","content":"Done. I sent the text."}))
+            .await;
+    });
+    let events = run(
+        &*model,
+        vec![
+            BrainInput::Text("Type: lunch".into()),
+            frame(1, "Notes", Some(true)),
+        ],
+    )
+    .await;
+    assert_eq!(
+        terminal_note(&events),
+        "Stopped. The model did not propose the requested step."
+    );
+    server.await.unwrap();
+}
+
+#[tokio::test]
+async fn openai_grounded_steps_reject_an_invented_url_and_preserve_tool_ids() {
+    let listener = bind().await;
+    let model = brain::build_with_vision(
+        &profile(&listener, "openai-compat", "/v1"),
+        None,
+        MotorMode::Direct,
+        Vision {
+            grounded_steps: true,
+            ..blind()
+        },
+    )
+    .unwrap();
+    let server = tokio::spawn(async move {
+        for (id, address) in [
+            ("first", "https://wrong.example"),
+            ("second", "https://example.org"),
+        ] {
+            let req = Request::read(&listener).await;
+            let body = req.json();
+            assert_no_pixels(&body);
+            assert_eq!(tool_names(&body), ["routine"]);
+            if id == "second" {
+                let last = body["messages"].as_array().unwrap().last().unwrap();
+                assert_eq!(last["tool_call_id"], "first");
+                assert!(last["content"].as_str().unwrap().contains("STEP_MISMATCH"));
+                assert!(!last["content"].as_str().unwrap().contains("wrong.example"));
+            }
+            req.chat(json!({"tool_calls":[{"index":0,"id":id,"type":"function",
+                "function":{"name":"semantic_action","arguments":json!({"intent":"open_url","target":address}).to_string()}}]}),"tool_calls").await;
+        }
+    });
+    let events = run(
+        &*model,
+        vec![
+            BrainInput::Text("Visit example.org".into()),
+            frame(1, "wrong.example", None),
+        ],
+    )
+    .await;
+    let (id, update) = one_update(&events);
+    assert!(
+        matches!(update, Update::SemanticAction{intent,target,..} if intent=="open_url" && target=="https://example.org")
+    );
+    server.await.unwrap();
+    let end = run(&*model, vec![outcome(id, executed())]).await;
+    assert!(terminal_note(&end).starts_with("Requested steps sent."));
+}
+
+#[tokio::test]
+async fn later_success_does_not_erase_uncertainty_in_a_legacy_text_batch() {
+    let listener = bind().await;
+    let model = text_brain(&profile(&listener, "ollama", ""));
+    let server = tokio::spawn(async move {
+        let req = Request::read(&listener).await;
+        req.ollama(json!({"role":"assistant","content":"","tool_calls":[
+            {"function":{"name":"routine","arguments":{"name":"new_tab"}}},
+            {"function":{"name":"routine","arguments":{"name":"address_bar"}}}
+        ]}))
+        .await;
+    });
+    let events = run(
+        &*model,
+        vec![
+            BrainInput::Text("Open a tab and focus the address bar".into()),
+            frame(1, "Browser", None),
+        ],
+    )
+    .await;
+    server.await.unwrap();
+    let [
+        BrainEvent::Update {
+            envelope: first, ..
+        },
+        BrainEvent::Update {
+            envelope: second, ..
+        },
+    ] = events.as_slice()
+    else {
+        panic!("expected both legacy proposals, got {events:?}")
+    };
+    let ResultMsg::Executed { receipt, .. } = executed() else {
+        unreachable!()
+    };
+    let uncertain = ResultMsg::AppliedUnverified {
+        receipt,
+        reason: "Lost capture".into(),
+    };
+    let end = run(
+        &*model,
+        vec![
+            outcome(&first.command_id, uncertain),
+            outcome(&second.command_id, executed()),
+        ],
+    )
+    .await;
+    assert!(terminal_note(&end).starts_with("Stopped."));
+}

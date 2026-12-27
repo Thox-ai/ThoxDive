@@ -66,6 +66,19 @@ def check(task):
     if task == "K7": return len(t) == 1, f"{len(t)} tabs"
     if task == "K8": v = notes_eval("sessionStorage.getItem('loads')"); return v == "2", f"loads {v!r}"
 
+def audit(trace, turns):
+    """Count provider and control events independently from browser success."""
+    events = [item[6:] for line in trace.splitlines() if line.startswith("[dev] ")
+              for item in line.split() if item.startswith("event=")]
+    last = max((i for i, event in enumerate(events) if event == "tool_result"), default=None)
+    return {
+        "http_requests": events.count("http_request"),
+        "tool_results_received": events.count("tool_result"),
+        "requests_after_last_result": None if last is None else events[last + 1:].count("http_request"),
+        "finished": "finished" in events,
+        "requests_with_images": sum(any(m.get("images") for m in t["request"]["messages"]) for t in turns),
+    }
+
 tag, reps = sys.argv[1], int(sys.argv[2])
 wanted = sys.argv[3:] or list(TASKS)
 results = []
@@ -95,6 +108,8 @@ for task in wanted:
                "turns": len(turns), "model_s": round(sum(t["seconds"] for t in turns), 1),
                "prompt_tokens_first": turns[0]["prompt_tokens"] if turns else None, "calls": calls,
                "tool_results": tool_results, "exit": open(os.path.join(LIVE_DIR, "runs", rid, "exit")).read().strip()}
+        with open(os.path.join(LIVE_DIR, "runs", rid, "stderr.txt")) as trace:
+            row["audit"] = audit(trace.read(), turns)
         results.append(row)
         json.dump(results, open(os.path.join(LIVE_DIR, f"results-{tag}.json"), "w"), indent=1)
         print(("PASS" if ok else "FAIL"), rid, f"{row['turns']} turns {row['wall_s']}s", detail[:90])

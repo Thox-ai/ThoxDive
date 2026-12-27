@@ -15,6 +15,8 @@ pub struct Vision {
     /// `false` selects a text-only Brain: no screenshot is encoded or sent,
     /// and the Brain reads a text screen state instead (see `brain::sight`).
     pub enabled: bool,
+    /// Verify each proposed keyboard action against the current operator request.
+    pub grounded_steps: bool,
 }
 
 impl Default for Vision {
@@ -23,6 +25,7 @@ impl Default for Vision {
             vision_max_edge: 1280,
             image_detail: "auto".into(),
             enabled: true,
+            grounded_steps: false,
         }
     }
 }
@@ -37,12 +40,18 @@ impl From<&crate::config::ProviderConfig> for Vision {
                 .clone()
                 .unwrap_or(defaults.image_detail),
             enabled: provider.vision != Some(false),
+            grounded_steps: provider.grounded_steps == Some(true),
         }
     }
 }
 
 impl Vision {
     pub(in crate::models) fn validate(self) -> Result<Self, ModelError> {
+        if self.grounded_steps && self.enabled {
+            return Err(ModelError::Config(
+                "grounded_steps requires vision = false".into(),
+            ));
+        }
         if self.vision_max_edge == 0
             || !matches!(
                 self.image_detail.as_str(),

@@ -1,8 +1,8 @@
 # Copyright (c) 2026 THOX.ai LLC. Licensed under MIT OR Apache-2.0. See NOTICE.md.
 """Scripted stand-in for Ollama's /api/chat, used by xvfb-session-check.sh.
 
-It replies with one key press, then a final answer, and logs every request
-body. It is not a model and proves plumbing only.
+It proposes one routine, then a final answer if asked again. It logs
+each request body. It is not a model and proves plumbing only.
 
 Usage: python3 stand_in_model.py PORT REQUEST_LOG
 """
@@ -12,8 +12,8 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 LOG = sys.argv[2]
 SCRIPT = [
     {"role": "assistant", "content": "", "tool_calls": [
-        {"function": {"name": "key", "arguments": {"chord": ["Ctrl", "L"]}}}]},
-    {"role": "assistant", "content": "Pressed Ctrl+L."},
+        {"function": {"name": "routine", "arguments": {"name": "address_bar"}}}]},
+    {"role": "assistant", "content": "Focused the address bar."},
 ]
 state = {"n": 0}
 
