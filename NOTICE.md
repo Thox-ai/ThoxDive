@@ -4,6 +4,10 @@ Copyright (c) 2026 THOX.ai LLC.
 
 ThoxDive combines five THOX forks of DeskDive (https://github.com/lymvista/DeskDive). This file covers the THOX.ai LLC additions. The upstream attribution file [NOTICE](NOTICE) and the texts in [THIRD_PARTY_LICENSES](THIRD_PARTY_LICENSES) are kept unchanged and still apply.
 
+## Product identity and Mac preview added on 2026-12-27
+
+THOX.ai LLC updated the native trays, HUD, Quick Controls, translations and corresponding tests. The shared glyph is in `src/tray/glyph.rs`. The offline state renderer is in `examples/status_preview.rs`. The optional Mac preview, build script and handoff test live in `macos/`. These code changes retain the MIT OR Apache-2.0 terms. [ThoxDive artwork](assets/thoxdive/README.md) is a separate product identity. THOX.ai LLC retains the product marks. Its outlined Xolonium lettering credits Severin Meyer. The original DeskDive attribution, corporate artwork and ThoxOS identity remain intact.
+
 ## Request checks added on 2026-12-27
 
 The combined ThoxDive tree adds `src/models/brain/grounding.rs` and updates the provider configuration, Brain media settings, chat instructions, module registration, sight helpers and bounded HTTP exchange. The Unix IPC client checks whether the daemon endpoint exists before opening a socket. The benchmark and Smart Turn files include small Rust lint fixes. The text presets, wire tests, virtual session check, guides and validation records document this change. The former ThoxMini fork landing page is preserved under `docs/lanes/thoxosdeskdive/README.md`. These additions carry the same MIT OR Apache-2.0 terms. THOX.ai LLC retains the ThoxDive name and marks.
@@ -72,4 +76,4 @@ Copyright (c) 2026 THOX.ai LLC for the THOX changes in every lane. Upstream Desk
 
 ## Name
 
-On 2026-12-22 THOX renamed its build of this software to ThoxDive: the crate, library, binary and command are `thoxdive`. DeskDive is the name of the upstream project by its authors and is used here only to credit and link it. The artwork under `assets/` and the website under `site/` are upstream's and are unchanged.
+On 2026-12-22 THOX named its build ThoxDive. The crate, library, binary and command are `thoxdive`. DeskDive is the upstream project. The original `assets/deskdive-*` artwork and the website under `site/` remain the upstream authors' work.

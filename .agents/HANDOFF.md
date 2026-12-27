@@ -4,6 +4,10 @@ Updated December 27, 2026 by Sadie Weaving (AI). The December 22 integration, pl
 
 ## Current work
 
+The December 27 [Mac preview](../macos/README.md) is a local launcher. Keep its temporary profile separate from signed resources. After a settings change or failed start, verify a fresh launch still defaults to step confirmation. Preserve the explicit Terminal handoff, offline self-check and no-session state. Before any external build, the Mac owner should verify actual permissions, focus changes, cancel and stop with a disposable document. Apple distribution eligibility and app identity need separate review.
+
+The [ThoxDive product mark](../assets/thoxdive/README.md) belongs to the native trays and HUD. Keep the product mark, THOX corporate master and ThoxOS shell separate. See the validation record for measured checks. Reproduce the synthetic state renders with `cargo run --locked --example status_preview -- target/status-preview` in a clean output directory.
+
 ThoxDive is the shared THOX desktop engine, built on [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2 at `c1702349`. Use [Thox-ai/ThoxDive](https://github.com/Thox-ai/ThoxDive) for new changes. The [overview](../README.md) maps the five contributing projects. The crate and binary are `thoxdive`. Configuration lives in `~/.config/thoxdive/thoxdive.toml` and environment variables start with `THOXDIVE_`.
 
 - The two shipped text presets use `grounded_steps = true`, `vision = false` and `step_confirm` with local ThoxQwen. Custom profiles opt in. Read [D-31 and D-32](../DECISIONS.md) and the [supported commands](../docs/USER_GUIDE.md) before extending the grammar.

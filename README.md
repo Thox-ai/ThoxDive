@@ -1,4 +1,7 @@
-# ThoxDive
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/thoxdive/logo-on-dark.svg">
+  <img src="assets/thoxdive/logo-on-light.svg" alt="ThoxDive" width="352">
+</picture>
 
 [![License](https://img.shields.io/badge/license-MIT%20OR%20Apache--2.0-blue)](LICENSE-MIT)
 [![Last commit](https://img.shields.io/github/last-commit/Thox-ai/ThoxDive)](https://github.com/Thox-ai/ThoxDive/commits/main)
@@ -10,6 +13,12 @@ ThoxDive lets a local model propose actions on a Linux, macOS or Windows desktop
 **Engineering preview.** The [validation record](VALIDATION.md) separates automated checks, Linux virtual desktop runs, native builds and outstanding device tests. No physical THOX device run is claimed.
 
 On December 27, the text profile passed **10 of 16** [virtual browser runs](VALIDATION.md#browser-outcomes), up from 8 on December 22. Both dictation attempts entered the exact note. When navigation could not be verified, ThoxDive withheld the next text entry. The unattended test used standard mode. Both included text presets still ask a person to confirm each action.
+
+## Recognize a session
+
+Find the **D and pointer** in the menu bar or tray. Open Quick Controls and read the status next to the symbol. **No session** means the panel has no session report yet. **Ready** means the engine is waiting for a command. It does not test model availability. An amber clock marks a review. Only the review card can authorize an action.
+
+On a Mac, the [local preview app](macos/README.md) opens a launch window. Choose **Open Terminal** to begin with the bundled text profile, or **Cancel** to leave without starting. The app is an engineering build for local testing. See [product artwork and state previews](assets/thoxdive/README.md).
 
 ## Try a keyboard task
 
