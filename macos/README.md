@@ -32,3 +32,9 @@ Check [macOS permissions](../docs/macos.md) before testing in a disposable docum
 ## Distribution boundary
 
 The preview uses `ai.thox.ThoxDive.preview` and local ad hoc signatures. No Apple distribution identity, App Store entitlements, notarization or upload is involved. Review [the validation record](../VALIDATION.md) for the exact checks performed. The launcher does not install login items or register a URL scheme.
+
+### App Store Connect preflight
+
+Check [the Apple app record](https://developer.apple.com/help/app-store-connect/create-an-app-record/add-a-new-app/) by exact name, platform and bundle identifier before choosing a distribution target. Keep this preview identifier separate from other THOX products. The local wrapper hands an executable script to Terminal. A Mac App Store build needs a separate assessment of [App Sandbox](https://developer.apple.com/documentation/security/protecting-user-data-with-app-sandbox), including screen capture, Accessibility, automation, local model access and permission denial. The preview does not establish that the Terminal handoff can ship through the store.
+
+For a store candidate, verify a signed and sandboxed build from a clean Mac account. Exercise startup with denied permissions and no running model, then confirm that canceling never performs an action. Check the [app icon](https://developer.apple.com/design/human-interface-guidelines/app-icons), [menu extra](https://developer.apple.com/design/human-interface-guidelines/the-menu-bar), keyboard order and [accessibility](https://developer.apple.com/design/human-interface-guidelines/accessibility) on that build. Take new screenshots from the exact candidate. Use the sample renderer only for development and design review.
