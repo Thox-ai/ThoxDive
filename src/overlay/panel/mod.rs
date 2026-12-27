@@ -57,7 +57,11 @@ impl QuickPanel {
 
     pub fn status_label(&self) -> &'static str {
         use MsgKey::*;
-        I18nCatalog::new(self.settings.locale).text(match self.state() {
+        let catalog = I18nCatalog::new(self.settings.locale);
+        let Some(state) = self.session_state else {
+            return catalog.text(StatusNoSession);
+        };
+        catalog.text(match state {
             SessionState::Ready => StatusReady,
             SessionState::Listening => StatusListening,
             SessionState::Running => StatusRunning,
@@ -307,6 +311,23 @@ mod tests {
             popover.click(view, r.x + r.width as i32 - 1, r.y + r.height as i32 / 2);
         assert!(changed);
         action
+    }
+
+    #[test]
+    fn the_tray_and_panel_wait_for_a_reported_session_before_saying_ready() {
+        for locale in Locale::ALL {
+            let mut panel = QuickPanel::default();
+            panel.settings.locale = locale;
+            let catalog = I18nCatalog::new(locale);
+            let absent = catalog.text(MsgKey::StatusNoSession);
+            let ready = catalog.text(MsgKey::StatusReady);
+            assert_ne!(absent, ready);
+            assert_eq!(panel.status_label(), absent);
+            assert!(panel.tray_tooltip().starts_with(absent));
+            panel.session_state = Some(SessionState::Ready);
+            assert_eq!(panel.status_label(), ready);
+            assert!(panel.tray_tooltip().starts_with(ready));
+        }
     }
 
     #[test]

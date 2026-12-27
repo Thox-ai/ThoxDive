@@ -62,40 +62,16 @@ pub(crate) fn taskbar_created(
 }
 
 /// Premultiplied BGRA and a matching, WORD-aligned monochrome AND mask.
-pub(crate) fn helmet(size: usize) -> (Vec<[u8; 4]>, Vec<u8>) {
-    let mut pixels = vec![[0; 4]; size * size];
+pub(crate) fn tray_icon(size: usize) -> (Vec<[u8; 4]>, Vec<u8>) {
+    let mut image = tiny_skia::Pixmap::new(size as u32, size as u32).unwrap();
+    super::glyph::draw(&mut image, 0., 0., size as f32, None);
+    let mut pixels = Vec::with_capacity(size * size);
     let stride = size.div_ceil(16) * 2;
     let mut mask = vec![0xff; stride * size];
-    for (i, pixel) in pixels.iter_mut().enumerate() {
+    for (i, &[r, g, b, alpha]) in image.data().as_chunks::<4>().0.iter().enumerate() {
+        pixels.push([b, g, r, alpha]);
         let (x, y) = (i % size, i / size);
-        let mut color = [0u16; 4];
-        for sy in 0..4 {
-            for sx in 0..4 {
-                let sample = |pos: usize, offset: usize| {
-                    ((4 * pos + offset) as f32 + 0.5) * 8. / size as f32
-                };
-                let dx = (sample(x, sx) - 16.).abs();
-                let y = sample(y, sy);
-                let radius = dx * dx + (y - 15.).powi(2);
-                let visor = (dx - 3.).max(0.).powi(2) + (y - 17.).powi(2);
-                let tint = if (dx - 4.).abs() < 1.2 && (y - 17.).abs() < 2.5 {
-                    [234, 241, 244, 255]
-                } else if visor <= 64. {
-                    [24, 21, 20, 255]
-                } else if radius <= 144. {
-                    [40, 78, 217, 255]
-                } else if radius <= 169. || (dx < 15. && (12.0..=21.0).contains(&y)) {
-                    [38, 34, 32, 255]
-                } else {
-                    continue;
-                };
-                for (c, v) in color.iter_mut().zip(tint) {
-                    *c += v;
-                }
-            }
-        }
-        *pixel = color.map(|v| ((v + 8) / 16) as u8);
-        if pixel[3] > 0 {
+        if alpha > 0 {
             mask[y * stride + x / 8] &= !(0x80 >> (x % 8));
         }
     }
@@ -345,7 +321,7 @@ mod os {
     }
 
     fn icon(size: i32) -> HICON {
-        let (pixels, mask) = helmet(size as usize);
+        let (pixels, mask) = tray_icon(size as usize);
         unsafe {
             let color = CreateBitmap(size, size, 1, 32, pixels.as_ptr().cast());
             if color.is_null() {

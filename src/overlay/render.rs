@@ -1160,15 +1160,27 @@ impl Renderer {
                         None => StatusRunning,
                     }
                 }
-                PillState::Ready | PillState::Terminated => {
-                    let path = PathBuilder::from_circle(x, y, 5. * s).unwrap();
-                    if *state == PillState::Terminated {
+                PillState::Ready => {
+                    crate::tray::glyph::draw(
+                        &mut p,
+                        (x - 8. * s).round(),
+                        (y - 8. * s).round(),
+                        16. * s,
+                        Some(INK.r()),
+                    );
+                    StatusReady
+                }
+                PillState::Terminated => {
+                    let square = Rect {
+                        x: (x - 5. * s).round() as i32,
+                        y: (y - 5. * s).round() as i32,
+                        width: px(10.),
+                        height: px(10.),
+                    };
+                    if let Some(path) = rounded(square, 2. * s) {
                         fill(&mut p, &path, MUTED);
-                        StatusStopped
-                    } else {
-                        stroke(&mut p, &path, INK, 1.8 * s);
-                        StatusReady
                     }
+                    StatusStopped
                 }
                 PillState::Editing | PillState::Reviewing(_) => StatusEditing,
             };

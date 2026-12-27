@@ -7,6 +7,7 @@ use crate::{
     overlay::panel::{PanelAction, QuickPanel},
 };
 
+pub(crate) mod glyph;
 #[cfg(all(target_os = "linux", feature = "tray"))]
 mod linux;
 #[cfg(target_os = "macos")]

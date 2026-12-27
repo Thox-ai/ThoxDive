@@ -271,6 +271,9 @@ fn damage_across_displays_maps_both_source_and_destination() {
     assert_eq!(viewport::damage_region(patch, r(115, 0, 100, 80)), None);
 }
 #[cfg(not(target_os = "macos"))]
+#[path = "../src/tray/glyph.rs"]
+mod glyph;
+#[cfg(not(target_os = "macos"))]
 #[path = "../src/tray/macos.rs"]
 mod tray_macos;
 

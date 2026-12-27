@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 32 32" role="img" aria-labelledby="title">
+  <title id="title">ThoxDive</title>
+    <path fill="#FAFAFA" d="M3 3H15C23 3 29 8.4 29 16Q29 18.3 28 21L24.5 18.8Q25 17.4 25 16C25 10.5 21 7 15 7H7V25H15L16.5 29H3Z"/>
+    <path fill="#05A451" d="M14 14L26 20.5L22.3 21.6L27.2 28L24 30.2L19.1 23.8L16.9 27Z"/>
+</svg>

@@ -556,6 +556,7 @@ msg_keys! {
     BrainUnavailable,
     DoctorCheckRemoteDesktop,
     DoctorDetailDeviceTypes,
+    StatusNoSession,
 }
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

@@ -1,4 +1,6 @@
 use thoxdive::{i18n, overlay, tray};
+#[path = "../src/tray/glyph.rs"]
+mod glyph;
 #[path = "control_support.rs"]
 pub mod support;
 #[path = "../src/tray/win32.rs"]
@@ -294,18 +296,17 @@ fn tray_recording_entry_tracks_the_acknowledged_snapshot() {
 }
 
 #[test]
-fn helmet_has_a_vermilion_shell_dark_port_and_matching_msb_first_mask() {
-    for size in [16, 24, 32, 48] {
-        let (pixels, mask) = win32::helmet(size);
+fn tray_glyph_has_a_green_pointer_and_matching_msb_first_mask() {
+    for size in [16, 20, 24, 32, 48] {
+        let (pixels, mask) = win32::tray_icon(size);
         let stride = size.div_ceil(16) * 2;
         assert_eq!(pixels.len(), size * size);
         assert_eq!(mask.len(), stride * size);
         assert_eq!(pixels[0], [0; 4]);
-        assert_eq!(
-            pixels[(size * 3 / 16) * size + size / 2],
-            [40, 78, 217, 255]
-        );
-        assert_eq!(pixels[(size / 2) * size + size / 2], [24, 21, 20, 255]);
+        let at = |x: usize, y: usize| pixels[(y * size / 32) * size + x * size / 32];
+        assert_eq!(at(5, 16), [250, 250, 250, 255]);
+        assert_eq!(at(11, 15), [0; 4]);
+        assert_eq!(at(18, 20), [81, 164, 5, 255]);
         assert!(pixels.iter().any(|p| (1..255).contains(&p[3])));
         for (i, pixel) in pixels.iter().enumerate() {
             let x = i % size;

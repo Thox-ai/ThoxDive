@@ -20,7 +20,6 @@ use crate::{
 const INK: Color = Color::rgb(250, 250, 250);
 const SECONDARY: Color = Color::rgb(163, 163, 163);
 const ACTIVE: Color = Color::rgb(5, 164, 81);
-const ACTION_INK: Color = INK;
 const PAUSE: Color = Color::rgb(255, 211, 148);
 
 impl WatchStatus {
@@ -138,6 +137,7 @@ impl Label {
 
 #[derive(Clone, Copy)]
 enum Symbol {
+    NoSession,
     Status(SessionState),
     Pending,
     Pause,
@@ -237,7 +237,13 @@ impl Sheet<'_> {
         let status = self.label(panel.status_label(), Type::Value, x - 38. - gap);
         let height = status.height.max(jobs.height);
         let center = 14. + height / 2.;
-        self.icon(Symbol::Status(panel.state()), 16., center);
+        self.icon(
+            panel
+                .session_state
+                .map_or(Symbol::NoSession, Symbol::Status),
+            16.,
+            center,
+        );
         self.text(status, 38., 14., INK);
         if panel.permission_pending {
             self.icon(Symbol::Pending, x - 18., center);
@@ -296,7 +302,7 @@ impl Sheet<'_> {
             let x = left + (width - label.width - 20.) / 2.;
             self.icon(icon, x, self.y + height / 2.);
             let top = self.y + (height - label.height) / 2.;
-            self.text(label, x + 20., top, if stop { ACTION_INK } else { INK });
+            self.text(label, x + 20., top, INK);
             left += width + 8.;
         }
         self.y += height;
@@ -852,6 +858,7 @@ impl Symbol {
         };
         let circle = |r| PathBuilder::from_circle(x + 8. * s, y + 8. * s, r * s).unwrap();
         match self {
+            Self::NoSession => line(dst, &[(3., 8.), (13., 8.)], SECONDARY, 2.),
             Self::Status(SessionState::Paused) | Self::Pause => {
                 for x in [5., 11.] {
                     line(dst, &[(x, 3.), (x, 13.)], PAUSE, 2.8);
@@ -866,9 +873,18 @@ impl Symbol {
                 fill(dst, &circle(6.), ACTIVE);
                 line(dst, &[(8., 6.), (8., 10.)], INK, 2.);
             }
-            Self::Status(_) => stroke(dst, &circle(5.), INK, 1.6 * s),
-            Self::Pending => fill(dst, &circle(3.), ACTIVE),
-            Self::Stop => {
+            Self::Status(SessionState::Ready) => {
+                crate::tray::glyph::draw(dst, x, y, 16. * s, Some(INK.r()));
+            }
+            Self::Status(SessionState::Editing) => {
+                line(dst, &[(3., 13.), (11., 5.)], INK, 2.8);
+                line(dst, &[(13., 3.), (13.2, 2.8)], INK, 2.8);
+            }
+            Self::Status(SessionState::Reviewing) | Self::Pending => {
+                stroke(dst, &circle(6.), PAUSE, 1.6 * s);
+                line(dst, &[(8., 4.5), (8., 8.), (10.5, 9.5)], PAUSE, 1.6);
+            }
+            Self::Status(SessionState::Terminated) | Self::Stop => {
                 let inset = (3. * s).round() as i32;
                 let side = (10. * s).round() as u32;
                 if let Some(path) = rounded(
@@ -880,7 +896,12 @@ impl Symbol {
                     },
                     2. * s,
                 ) {
-                    fill(dst, &path, ACTIVE);
+                    let ink = if matches!(self, Self::Stop) {
+                        INK
+                    } else {
+                        SECONDARY
+                    };
+                    fill(dst, &path, ink);
                 }
             }
             Self::Resume => line(dst, &[(4., 2.), (13., 8.), (4., 14.), (4., 2.)], INK, 1.8),
@@ -901,6 +922,49 @@ impl Symbol {
                     line(dst, &[(2., 2.), (14., 14.)], INK, 1.6);
                 }
             }
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn status_symbols_keep_review_and_stop_distinct_from_active_work() {
+        for side in [16, 20, 24, 32] {
+            let render = |symbol: Symbol| {
+                let mut image = Pixmap::new(side, side).unwrap();
+                let b = Rect {
+                    x: 0,
+                    y: 0,
+                    width: side,
+                    height: side,
+                };
+                symbol.draw(&mut image, b, side as f32 / 16.);
+                image
+            };
+            let ready = render(Symbol::Status(SessionState::Ready));
+            assert_ne!(ready.data(), render(Symbol::NoSession).data());
+            let review = render(Symbol::Status(SessionState::Reviewing));
+            let stopped = render(Symbol::Status(SessionState::Terminated));
+            let stop = render(Symbol::Stop);
+            let center = |p: &Pixmap| p.pixel(side / 2, side / 2).unwrap().red();
+            assert_eq!(center(&stop), INK.r());
+            assert_eq!(center(&stopped), SECONDARY.r());
+            assert_eq!(review.data(), render(Symbol::Pending).data());
+            assert_ne!(ready.data(), stopped.data());
+            assert!(
+                review
+                    .pixels()
+                    .iter()
+                    .any(|p| p.red() > p.green() && p.green() > p.blue())
+            );
+            for image in [&ready, &review, &stopped, &stop] {
+                assert!(image.pixels().iter().all(|p| p.green() <= p.red()));
+            }
+            let running = render(Symbol::Status(SessionState::Running));
+            assert!(running.pixels().iter().any(|p| p.green() > p.red()));
         }
     }
 }
