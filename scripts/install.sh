@@ -1,9 +1,12 @@
 #!/bin/sh
 set -eu
 
-version=${THOXDIVE_VERSION:-latest}
+# Copyright (c) 2026 THOX.ai LLC (changes). Installs from Thox-ai/ThoxDive.
+# THOX releases are prereleases, which GitHub's "latest" link skips, so the
+# default names the release this script was published with.
+version=${THOXDIVE_VERSION:-v0.4.2-thox.2}
 bin=${THOXDIVE_INSTALL_DIR:-${XDG_BIN_HOME:-$HOME/.local/bin}}
-repo=https://github.com/lymvista/DeskDive
+repo=https://github.com/Thox-ai/ThoxDive
 if [ "$version" = latest ]; then
     base=${THOXDIVE_BASE_URL:-$repo/releases/latest/download}
 else

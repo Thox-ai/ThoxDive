@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
-$version = if ($env:THOXDIVE_VERSION) { $env:THOXDIVE_VERSION } else { 'latest' }
-$repo = 'https://github.com/lymvista/DeskDive'
+$version = if ($env:THOXDIVE_VERSION) { $env:THOXDIVE_VERSION } else { 'v0.4.2-thox.2' }
+$repo = 'https://github.com/Thox-ai/ThoxDive'
 $base = if ($env:THOXDIVE_BASE_URL) {
     $env:THOXDIVE_BASE_URL.TrimEnd('/')
 } elseif ($version -eq 'latest') {
@@ -14,7 +14,7 @@ $bin = if ($env:THOXDIVE_INSTALL_DIR) {
 } else {
     Join-Path $env:LOCALAPPDATA 'ThoxDive\bin'
 }
-$asset = 'thoxdive-x86_64-pc-windows-msvc.zip'
+$asset = 'thoxdive-x86_64-pc-windows-gnu.zip'
 $bin = [IO.Directory]::CreateDirectory($bin).FullName
 $stage = [IO.Directory]::CreateDirectory((Join-Path $bin ([IO.Path]::GetRandomFileName()))).FullName
 try {

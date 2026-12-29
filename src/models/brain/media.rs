@@ -17,6 +17,8 @@ pub struct Vision {
     pub enabled: bool,
     /// Verify each proposed keyboard action against the current operator request.
     pub grounded_steps: bool,
+    /// Sent on the Ollama and OpenAI-compatible wires. `None` sends nothing.
+    pub temperature: Option<f64>,
 }
 
 impl Default for Vision {
@@ -26,6 +28,7 @@ impl Default for Vision {
             image_detail: "auto".into(),
             enabled: true,
             grounded_steps: false,
+            temperature: None,
         }
     }
 }
@@ -41,6 +44,7 @@ impl From<&crate::config::ProviderConfig> for Vision {
                 .unwrap_or(defaults.image_detail),
             enabled: provider.vision != Some(false),
             grounded_steps: provider.grounded_steps == Some(true),
+            temperature: provider.temperature.map(|t| t.0),
         }
     }
 }

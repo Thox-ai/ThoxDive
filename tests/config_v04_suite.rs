@@ -1094,3 +1094,65 @@ fn generic_protocols_require_explicit_model_while_legacy_v03_migrates() {
     let app = AppConfig::from_toml_str(&migrated.toml).unwrap();
     assert_eq!(app.providers["local"].model.as_deref(), Some("qwen3:8b"));
 }
+
+/// THOX: the doctor names a missing model, a model without tools and a
+/// text-only model that would be sent screenshots.
+#[tokio::test]
+async fn doctor_checks_the_ollama_brain_model_before_a_session() {
+    async fn doctor_json(vision: Option<bool>, status: &str, body: &str) -> String {
+        let listener = TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let line = vision.map_or(String::new(), |v| format!("vision = {v}\n"));
+        let config = AppConfig::from_toml_str(&format!(
+            "[routing]\nspeech = \"disabled\"\nbrain = \"thox\"\ndecide = \"local\"\nmotor = \"direct\"\nverify = \"os\"\n[providers.thox]\nkind = \"ollama\"\nmodel = \"fixture:tag\"\nendpoint = \"http://{}\"\n{line}",
+            listener.local_addr().unwrap()
+        ))
+        .unwrap();
+        let root = tempfile::tempdir().unwrap();
+        let store = EnvFileStore::new(root.path().join("credentials"));
+        let mut report = doctor::Report::default();
+        let check = doctor::models(&mut report, &config, &store, false);
+        let serve = async {
+            for _ in 0..2 {
+                let (mut socket, _) = listener.accept().await.unwrap();
+                let mut buf = vec![0; 4096];
+                let mut head = String::new();
+                while !head.contains("\r\n\r\n") {
+                    let n = socket.read(&mut buf).await.unwrap();
+                    head.push_str(&String::from_utf8_lossy(&buf[..n]));
+                }
+                let (status, body) = if head.starts_with("POST /api/show ") {
+                    assert!(!head.to_lowercase().contains("authorization"));
+                    (status, body)
+                } else {
+                    ("200 OK", "")
+                };
+                socket
+                    .write_all(
+                        format!(
+                            "HTTP/1.1 {status}\r\nContent-Length: {}\r\nConnection: close\r\n\r\n{body}",
+                            body.len()
+                        )
+                        .as_bytes(),
+                    )
+                    .await
+                    .unwrap();
+            }
+        };
+        let (result, ()) = tokio::join!(check, serve);
+        result.unwrap();
+        serde_json::to_string(&report).unwrap()
+    }
+    let text = r#"{"capabilities":["completion","tools"]}"#;
+    let blind = doctor_json(Some(false), "200 OK", text).await;
+    assert!(blind.contains("installed, text only"), "{blind}");
+    let wrong = doctor_json(None, "200 OK", text).await;
+    assert!(
+        wrong.contains("text-only model set up for screenshots"),
+        "{wrong}"
+    );
+    assert!(wrong.contains("Set vision = false"), "{wrong}");
+    let missing = doctor_json(Some(false), "404 Not Found", "{}").await;
+    assert!(missing.contains("ollama pull fixture:tag"), "{missing}");
+    let mute = doctor_json(Some(false), "200 OK", r#"{"capabilities":["completion"]}"#).await;
+    assert!(mute.contains("cannot call tools"), "{mute}");
+}

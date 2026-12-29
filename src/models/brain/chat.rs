@@ -296,6 +296,9 @@ impl Codec for Protocol {
                 if let Some(think) = think {
                     payload["think"] = think.clone();
                 }
+                if let Some(temperature) = cfg.temperature() {
+                    payload["options"] = json!({"temperature":temperature});
+                }
                 "/api/chat"
             }
             Self::OpenAI {
@@ -307,6 +310,9 @@ impl Codec for Protocol {
                 }
                 if let Some(effort) = effort {
                     payload["reasoning_effort"] = json!(effort);
+                }
+                if let Some(temperature) = cfg.temperature() {
+                    payload["temperature"] = json!(temperature);
                 }
                 openai_compat::cache(&mut payload, &cfg.cache);
                 payload["stream_options"] = json!({"include_usage":true});

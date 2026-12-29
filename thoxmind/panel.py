@@ -262,7 +262,7 @@ def make_handler(endpoint: str, token: str | None, cases: dict, typed_text: str 
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Local companion for the ThoxMindDive Action review page.")
+    parser = argparse.ArgumentParser(description="Local companion for the ThoxDive Action review page.")
     parser.add_argument("--endpoint", default="http://127.0.0.1:7488/v1", help="ThoxMind decision endpoint on this machine")
     parser.add_argument("--port", type=int, default=0, help="port for the page (default: any free port)")
     parser.add_argument("--token-env", default="THOXMIND_SERVE_TOKEN", help="environment variable holding the ThoxMind token, if it needs one")

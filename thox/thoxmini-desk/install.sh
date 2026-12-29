@@ -2,7 +2,7 @@
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Copyright (c) 2026 Thox.ai LLC
 #
-# Install or remove DeskDive for ThoxMini Desk Edition.
+# Install or remove ThoxDive for ThoxMini Desk Edition.
 #
 #   sudo sh install.sh --binary <path-to-thoxdive> [--display <number>] [--hold <path>]
 #   sudo sh install.sh --uninstall [--purge]

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT OR Apache-2.0
 # Copyright (c) 2026 Thox.ai LLC
-"""Acceptance checks for DeskDive on a streamed X desktop (ThoxMini Desk Edition).
+"""Acceptance checks for ThoxDive on a streamed X desktop (ThoxMini Desk Edition).
 
 It plays two parts against one display:
 
@@ -347,8 +347,8 @@ class Display:
         return int(fields["x"]), int(fields["y"])
 
     def review_card(self, screen: tuple[int, int]) -> tuple[int, int, int, int]:
-        """Geometry (x, y, w, h) of DeskDive's review card: the largest mapped
-        top-level window that DeskDive tagged and that is not the full-screen canvas."""
+        """Geometry (x, y, w, h) of ThoxDive's review card: the largest mapped
+        top-level window that ThoxDive tagged and that is not the full-screen canvas."""
         best: tuple[int, int, int, int] | None = None
         for line in self.run("xwininfo", "-root", "-children").splitlines():
             line = line.strip()
@@ -372,7 +372,7 @@ class Display:
             if best is None or width * height > best[2] * best[3]:
                 best = (x, y, width, height)
         if best is None:
-            raise RuntimeError("no DeskDive review card is on the display")
+            raise RuntimeError("no ThoxDive review card is on the display")
         return best
 
     def stop(self) -> None:

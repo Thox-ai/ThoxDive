@@ -612,56 +612,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "thoxdive"
-version = "0.4.2"
-dependencies = [
- "base64 0.23.1",
- "bitflags",
- "cc",
- "clap",
- "core-graphics",
- "cosmic-text",
- "cpal",
- "crossterm",
- "csv",
- "foreign-types",
- "futures",
- "hyper-util",
- "image",
- "libc",
- "ratatui",
- "reqwest",
- "rmp-serde",
- "serde",
- "serde_bytes",
- "serde_json",
- "sys-locale",
- "tempfile",
- "thiserror 2.0.21",
- "tiny-skia",
- "tokio",
- "tokio-rustls",
- "tokio-tungstenite",
- "tokio-util",
- "toml",
- "toml_edit",
- "tracing",
- "tracing-subscriber",
- "unicode-segmentation",
- "unicode-width",
- "url",
- "uuid",
- "wayland-backend",
- "wayland-client",
- "wayland-protocols",
- "wayland-scanner",
- "windows-sys 0.101.0",
- "x11rb",
- "xxhash-rust",
- "zbus",
-]
-
-[[package]]
 name = "digest"
 version = "0.11.3"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -2704,6 +2654,56 @@ dependencies = [
  "proc-macro2",
  "quote",
  "syn 3.0.10",
+]
+
+[[package]]
+name = "thoxdive"
+version = "0.4.2-thox.2"
+dependencies = [
+ "base64 0.23.1",
+ "bitflags",
+ "cc",
+ "clap",
+ "core-graphics",
+ "cosmic-text",
+ "cpal",
+ "crossterm",
+ "csv",
+ "foreign-types",
+ "futures",
+ "hyper-util",
+ "image",
+ "libc",
+ "ratatui",
+ "reqwest",
+ "rmp-serde",
+ "serde",
+ "serde_bytes",
+ "serde_json",
+ "sys-locale",
+ "tempfile",
+ "thiserror 2.0.21",
+ "tiny-skia",
+ "tokio",
+ "tokio-rustls",
+ "tokio-tungstenite",
+ "tokio-util",
+ "toml",
+ "toml_edit",
+ "tracing",
+ "tracing-subscriber",
+ "unicode-segmentation",
+ "unicode-width",
+ "url",
+ "uuid",
+ "wayland-backend",
+ "wayland-client",
+ "wayland-protocols",
+ "wayland-scanner",
+ "windows-sys 0.101.0",
+ "x11rb",
+ "xxhash-rust",
+ "zbus",
 ]
 
 [[package]]

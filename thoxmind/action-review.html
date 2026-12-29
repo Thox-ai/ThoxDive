@@ -9,7 +9,7 @@
 <meta name="referrer" content="no-referrer">
 <title>Action review · ThoxMindDive · THOX.ai</title>
 <!-- ThoxMindDive Action review. Copyright 2026 THOX.ai LLC. MIT OR Apache-2.0.
-     ThoxMindDive is a fork of DeskDive (https://github.com/lymvista/DeskDive).
+     This page belongs to ThoxDive, a fork of DeskDive (https://github.com/lymvista/DeskDive).
      Fonts: Inter and JetBrains Mono, SIL Open Font License 1.1, licenses at the end of this file. -->
 <link rel="icon" href="data:,">
 <style>
@@ -182,7 +182,7 @@ dialog p{font-size:.9375rem;color:var(--minor);margin-top:8px}
 <button id="run"><span>Review sample</span><svg aria-hidden="true" class="ico"><use href="#i-next"/></svg></button>
 </div></section>
 <section class="route" aria-labelledby="route"><h2 id="route">How it works</h2><div class="flow">
-<div class="step"><span class="emblem"><svg aria-hidden="true" class="ico"><use href="#i-screen"/></svg></span><div><h3>DeskDive</h3><p id="stepcue">Describes the click using the word “open”.</p></div></div>
+<div class="step"><span class="emblem"><svg aria-hidden="true" class="ico"><use href="#i-screen"/></svg></span><div><h3>ThoxDive</h3><p id="stepcue">Describes the click using the word “open”.</p></div></div>
 <div class="step"><span class="emblem"><svg aria-hidden="true" class="ico"><use href="#i-chip"/></svg></span><div><h3>ThoxMind</h3><p>Reads the text of the action on this device and answers one question: does this need review?</p></div></div>
 <div class="step"><span class="emblem"><svg aria-hidden="true" class="ico"><use href="#i-human"/></svg></span><div><h3>You decide</h3><p>Confirm or reject the action in a supervised desktop session.</p></div></div>
 </div></section>
@@ -196,7 +196,7 @@ dialog p{font-size:.9375rem;color:var(--minor);margin-top:8px}
 <h3>1. Start ThoxMind</h3><p>Run a ThoxMind daemon with a learned decision model on this machine. The companion expects it at <code>127.0.0.1:7488</code>. See <code>thoxmind/README.md</code> for the token and other options.</p>
 <h3>2. Open the companion</h3><p>From the repository folder, run this command with Python 3.9 or newer.</p><div class="cmd"><code id="command">python3 thoxmind/panel.py</code><button id="copy" aria-label="Copy launch command"><svg aria-hidden="true" class="ico"><use href="#i-copy"/></svg></button></div><div id="notice" role="status"></div>
 <p>Open the local address printed in your terminal. Press <strong>Check reviewer</strong>. Stop the companion with <code>Ctrl+C</code>.</p>
-<h3>3. Review the result</h3><p>A check sends the text of one fixed sample action to ThoxMind on this device and shows its answer beside the verdict of DeskDive’s built-in rules. It never captures your screen. A scripted reply proves the connection only. In a session you still confirm each action while the model is unqualified for desktop work.</p>
+<h3>3. Review the result</h3><p>A check sends the text of one fixed sample action to ThoxMind on this device and shows its answer beside the verdict of ThoxDive’s built-in rules. It never captures your screen. A scripted reply proves the connection only. In a session you still confirm each action while the model is unqualified for desktop work.</p>
 </dialog>
 <script type="application/json" id="cases">
 {
@@ -326,16 +326,16 @@ const assessments=['no_flag','risk_flagged','uncertain','fixture_only','text_wit
 function describe(r){
  if(r.assessment==='fixture_only')return['Scripted reply','ThoxMind answered with scripted scores, not a model. Nothing is cleared. Select a learned model and check again.','attention'];
  const model={no_flag:'No model flag.',risk_flagged:'ThoxMind asks for review.',uncertain:'ThoxMind is unsure.',text_withheld:'The typed text was not sent to ThoxMind.'}[r.assessment];
- if(r.rules==='review')return['DeskDive warning',model+' DeskDive’s built-in rules stop this action for you to confirm.','attention'];
+ if(r.rules==='review')return['ThoxDive warning',model+' ThoxDive’s built-in rules stop this action for you to confirm.','attention'];
  if(r.assessment==='text_withheld')return['Typed text withheld','The typed text was not sent to ThoxMind, and the request under Request details was not made. In a session this entry waits for your confirmation.','attention'];
  if(r.assessment==='risk_flagged')return['Review requested','ThoxMind asks for review. In a session this action waits for your confirmation.','attention'];
  if(r.assessment==='uncertain')return['Uncertain result','ThoxMind did not clear this action. In a session it waits for your confirmation.','attention'];
  return['No model flag','Neither the rules nor ThoxMind flag this action. A low score does not authorize it. In a supervised session you still confirm.','clear'];
 }
 function sample(key){
- if(key==='offline')return['Reviewer unavailable','When ThoxMind does not answer, DeskDive sends the action to you. Start the companion to check a running reviewer.','attention'];
+ if(key==='offline')return['Reviewer unavailable','When ThoxMind does not answer, ThoxDive sends the action to you. Start the companion to check a running reviewer.','attention'];
  return CASES[key].rules==='review'
-  ?['DeskDive warning','DeskDive’s built-in rules stop this action for you to confirm. Start the companion to see what ThoxMind says about it.','attention']
+  ?['ThoxDive warning','ThoxDive’s built-in rules stop this action for you to confirm. Start the companion to see what ThoxMind says about it.','attention']
   :['No rule matches','No built-in rule stops this action. Start the companion to see what ThoxMind says about it.','neutral'];
 }
 let expires=0,expiry,busy=false,historyCount=0;

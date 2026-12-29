@@ -203,6 +203,10 @@ pub(in crate::models) struct Settings {
 }
 
 impl Settings {
+    pub(in crate::models) fn temperature(&self) -> Option<f64> {
+        self.vision.temperature
+    }
+
     pub(in crate::models) fn grounded_steps(&self) -> bool {
         self.vision.grounded_steps
     }

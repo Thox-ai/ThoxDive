@@ -261,6 +261,19 @@ impl<'de> Deserialize<'de> for PublicHttpHeaders {
     }
 }
 
+/// Sampling temperature. Compared by bits so provider settings keep `Eq`.
+#[derive(Clone, Copy, Debug, Serialize, Deserialize)]
+#[serde(transparent)]
+pub struct Temperature(pub f64);
+
+impl PartialEq for Temperature {
+    fn eq(&self, other: &Self) -> bool {
+        self.0.to_bits() == other.0.to_bits()
+    }
+}
+
+impl Eq for Temperature {}
+
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct ProviderConfig {
@@ -289,6 +302,10 @@ pub struct ProviderConfig {
     /// Limit a text-only Brain to the next explicit step in the operator's request.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub grounded_steps: Option<bool>,
+    /// Sampling temperature for an Ollama or OpenAI-compatible chat Brain, 0 to
+    /// 2. Unset keeps the model's own default.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub temperature: Option<Temperature>,
     pub cache: Option<ProviderCacheConfig>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub timeout_secs: Option<u64>,
@@ -801,6 +818,21 @@ impl ProviderConfig {
             {
                 return Err(invalid(
                     "grounded_steps requires vision = false on an Ollama or OpenAI-compatible chat provider",
+                ));
+            }
+        }
+        if let Some(Temperature(value)) = self.temperature {
+            use crate::models::{Catalog, WireProtocol};
+            if !(0.0..=2.0).contains(&value) {
+                return Err(invalid("temperature must be between 0 and 2"));
+            }
+            // Refuse it where it would be ignored.
+            if !matches!(
+                Catalog::builtin().resolve_protocol(self),
+                Ok(WireProtocol::OllamaChat | WireProtocol::OpenAiChat)
+            ) {
+                return Err(invalid(
+                    "temperature applies to Ollama and OpenAI-compatible chat providers only",
                 ));
             }
         }

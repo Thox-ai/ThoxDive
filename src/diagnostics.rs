@@ -205,6 +205,50 @@ pub enum ProbeFailure {
     WebSocketStatus(u16),
 }
 
+/// What an Ollama server says about one model.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OllamaModel {
+    Missing,
+    /// Installed. `None` when the server is too old to list capabilities.
+    Installed(Option<Vec<String>>),
+}
+
+/// Ask an Ollama server whether `model` is installed and what it can do. The
+/// request names the model, runs no inference and carries no credentials.
+pub async fn ollama_model(base: &Url, model: &str) -> Option<OllamaModel> {
+    let mut url = base.clone();
+    url.path_segments_mut()
+        .ok()?
+        .pop_if_empty()
+        .extend(["api", "show"]);
+    let client = reqwest::Client::builder()
+        .no_proxy()
+        .redirect(reqwest::redirect::Policy::none())
+        .timeout(PROBE_TIMEOUT)
+        .build()
+        .ok()?;
+    let response = client
+        .post(url)
+        .json(&serde_json::json!({"model":model}))
+        .send()
+        .await
+        .ok()?;
+    if response.status() == reqwest::StatusCode::NOT_FOUND {
+        return Some(OllamaModel::Missing);
+    }
+    if !response.status().is_success() {
+        return None;
+    }
+    let body: serde_json::Value = response.json().await.ok()?;
+    Some(OllamaModel::Installed(body["capabilities"].as_array().map(
+        |list| {
+            list.iter()
+                .filter_map(|item| item.as_str().map(str::to_owned))
+                .collect()
+        },
+    )))
+}
+
 // Resolve once and pin a single address. Neither redirects nor the HTTP client's
 // protocol retries may turn a failed attempt into a successful diagnostic.
 pub async fn probe(url: &Url) -> Result<(), ProbeFailure> {

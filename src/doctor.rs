@@ -114,7 +114,7 @@ struct Check {
     fix: Option<String>,
 }
 
-#[derive(Default)]
+#[derive(Default, Serialize)]
 pub(crate) struct Report(Vec<Check>);
 
 impl Report {
@@ -505,7 +505,7 @@ async fn display(
                     format!("{session} support"),
                     false,
                     reason,
-                    "cargo install --locked --features wayland --git https://github.com/lymvista/DeskDive",
+                    "cargo install --locked --features wayland --git https://github.com/Thox-ai/ThoxDive",
                 );
                 return Ok(());
             }
@@ -675,7 +675,7 @@ fn key_fix(key: &str) -> String {
 }
 
 use thoxdive::diagnostics::PROBE_TIMEOUT;
-pub use thoxdive::diagnostics::{ProbeFailure, probe};
+pub use thoxdive::diagnostics::{OllamaModel, ProbeFailure, ollama_model, probe};
 
 fn probe_detail(error: &ProbeFailure) -> CheckText {
     let key = match error {
@@ -736,6 +736,11 @@ pub(crate) async fn models(
     let mut endpoints = BTreeSet::new();
     let mut dexter = false;
     let mut vlx = false;
+    let brain = config
+        .active_provider("brain", &config.routing.brain)
+        .ok()
+        .flatten();
+    let mut ollama = Vec::new();
     for (_, provider) in &selected {
         let profile = provider.profile();
         let key = profile.credential_env();
@@ -779,6 +784,19 @@ pub(crate) async fn models(
         if local(&url) {
             dexter |= profile.adapter == "vla-msgpack";
             vlx |= matches!(provider.kind.as_str(), "vlx" | "os_then_vlx");
+        }
+        if profile.adapter == "ollama"
+            && let Some(model) = provider.model.clone()
+        {
+            let entry = (
+                url.clone(),
+                model,
+                brain.as_ref() == Some(provider),
+                provider.vision == Some(false),
+            );
+            if !ollama.contains(&entry) {
+                ollama.push(entry);
+            }
         }
         // Public probes intentionally exclude model query parameters.
         let mut url = url;
@@ -845,7 +863,63 @@ pub(crate) async fn models(
             ),
         }
     }
+    let shown = ollama
+        .into_iter()
+        .map(|(url, model, brain, text_only)| async move {
+            let answer = ollama_model(&url, &model).await;
+            (model, brain, text_only, answer)
+        });
+    for (model, brain, text_only, answer) in futures::future::join_all(shown).await {
+        // An unreachable or guarded server is already reported by the probe.
+        if let Some(answer) = answer {
+            ollama_check(report, &model, brain, text_only, &answer);
+        }
+    }
     Ok(())
+}
+
+/// Catch the setups that fail only once a session is running: a model that was
+/// never pulled, one that cannot call tools, and a text-only model that would
+/// be sent screenshots.
+fn ollama_check(
+    report: &mut Report,
+    model: &str,
+    brain: bool,
+    text_only: bool,
+    answer: &OllamaModel,
+) {
+    let (ok, detail, fix) = match answer {
+        OllamaModel::Missing => (
+            false,
+            "not installed in Ollama".to_owned(),
+            format!("ollama pull {model}"),
+        ),
+        OllamaModel::Installed(Some(list)) if brain => {
+            let has = |name: &str| list.iter().any(|item| item == name);
+            if !has("tools") {
+                (
+                    false,
+                    "cannot call tools".to_owned(),
+                    "Choose a model with tool support for the brain route".to_owned(),
+                )
+            } else if !has("vision") && !text_only {
+                (
+                    false,
+                    "text-only model set up for screenshots".to_owned(),
+                    "Set vision = false and grounded_steps = true for this provider".to_owned(),
+                )
+            } else {
+                let mode = if text_only {
+                    "installed, text only"
+                } else {
+                    "installed, tools and vision"
+                };
+                (true, mode.to_owned(), String::new())
+            }
+        }
+        OllamaModel::Installed(_) => (true, "installed".to_owned(), String::new()),
+    };
+    report.check(model, ok, detail, fix);
 }
 
 fn desktop_error_fix(message: &str) -> &'static str {

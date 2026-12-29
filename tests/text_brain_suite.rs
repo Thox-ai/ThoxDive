@@ -1396,3 +1396,67 @@ async fn later_success_does_not_erase_uncertainty_in_a_legacy_text_batch() {
     .await;
     assert!(terminal_note(&end).starts_with("Stopped."));
 }
+
+#[tokio::test]
+async fn a_configured_temperature_reaches_each_chat_wire_and_is_absent_by_default() {
+    for (adapter, path) in [("ollama", ""), ("openai-compat", "/v1")] {
+        for temperature in [None, Some(0.0)] {
+            let listener = bind().await;
+            let vision = Vision {
+                temperature,
+                ..blind()
+            };
+            let brain = brain::build_with_vision(
+                &profile(&listener, adapter, path),
+                None,
+                MotorMode::Direct,
+                vision,
+            )
+            .unwrap();
+            let inputs = vec![
+                frame(1, "Notes", Some(true)),
+                BrainInput::Text("Hello".into()),
+            ];
+            let serve = async {
+                let request = Request::read(&listener).await;
+                let body = request.json();
+                if adapter == "ollama" {
+                    request
+                        .ollama(json!({"role":"assistant","content":"ok"}))
+                        .await;
+                } else {
+                    request.chat(json!({"content":"ok"}), "stop").await;
+                }
+                body
+            };
+            let (_, body) = tokio::join!(run(brain.as_ref(), inputs), serve);
+            let sent = if adapter == "ollama" {
+                &body["options"]["temperature"]
+            } else {
+                &body["temperature"]
+            };
+            assert_eq!(sent.as_f64(), temperature, "{adapter}: {body}");
+            if temperature.is_none() {
+                assert!(body.get("options").is_none());
+                assert!(body.get("temperature").is_none());
+            }
+        }
+    }
+}
+
+#[test]
+fn temperature_is_range_checked_and_refused_where_it_would_be_ignored() {
+    let provider = |kind: &str, value: &str| {
+        thoxdive::config::AppConfig::from_toml_str(&format!(
+            "[routing]\nbrain = \"p\"\n[providers.p]\nkind = \"{kind}\"\nmodel = \"m\"\nendpoint = \"http://127.0.0.1:1\"\ntemperature = {value}\n"
+        ))
+    };
+    for value in ["0.0", "0.6", "2.0"] {
+        provider("ollama", value).unwrap();
+        provider("openai-compat", value).unwrap();
+    }
+    for value in ["-0.1", "2.1", "nan", "inf"] {
+        assert!(provider("ollama", value).is_err(), "{value}");
+    }
+    assert!(provider("anthropic", "0.0").is_err());
+}
