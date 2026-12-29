@@ -38,7 +38,7 @@ for target in "$@"; do
   exe=thoxdive; [[ "$target" == *windows* ]] && exe=thoxdive.exe
   stage="$(mktemp -d "$out/.stage.XXXXXX")"
   cp "$target_dir/$target/release/$exe" "$stage/"
-  cp LICENSE-MIT LICENSE-APACHE NOTICE NOTICE.md THIRD_PARTY_LICENSES "$stage/"
+  cp -R LICENSE-MIT LICENSE-APACHE NOTICE NOTICE.md THIRD_PARTY_LICENSES "$stage/"
   cp presets/thoxkey-text.toml "$stage/thoxkey-text.toml"
   if [[ "$target" == *apple* && -n "${SIGN_IDENTITY:-}" ]]; then
     codesign --force --timestamp --options runtime --identifier ai.thox.thoxdive \
@@ -57,7 +57,8 @@ for target in "$@"; do
     (cd "$stage" && zip -q -X "$archive" ./*)
   else
     archive="$out/thoxdive-$target.tar.gz"
-    COPYFILE_DISABLE=1 tar -czf "$archive" -C "$stage" .
+    # Plain entry names: the documented `tar -x thoxdive` must match.
+    (cd "$stage" && COPYFILE_DISABLE=1 tar -czf "$archive" -- *)
   fi
   rm -rf "$stage"
   echo "packaged $archive"
