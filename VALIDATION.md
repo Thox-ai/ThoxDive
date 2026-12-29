@@ -4,6 +4,17 @@ Use the results for the build and environment listed in each section. A task can
 
 Evidence classes: **Run** (executed, result observed), **Live** (executed with the real model), **Stand-in** (executed against a scripted substitute, proves plumbing only), **Read** (established by reading source or a published page), **Not run**.
 
+## Internal build v0.4.2-thox.2 (2026-12-29)
+
+| ID | Check | Class | Result |
+|---|---|---|---|
+| T21 | Full Rust suite, Linux x86_64, `cargo test --locked --no-fail-fast` at `c3b06e1` | Run | 73 test targets: **1,558 passed, 2 failed, 8 ignored**. The two failures (`xvfb_short_clips_keep_their_duration`, `gemini_live_reports_dns_failure_without_private_details`) are the ones that fail on untouched upstream here. Clippy with warnings denied and formatting are clean. 24 ThoxMind companion tests pass. |
+| T22 | `doctor` model check | Run | Test server: missing model, no tool support, text-only model with screenshots on, and the correct setup each give the expected line. Real Ollama on Linux: `installed, text only`. Real Mac: reported the ThoxKey model as not pulled, with the `ollama pull` command. |
+| T23 | Release builds with `scripts/thox/release/build.sh` | Run | @@BUILDS@@ |
+| T24 | Eight browser tasks twice each, at the model's default temperature and at 0 | Live | **10 of 16 both times**, the same tasks passing as in T20. K5 still stops because the destination cannot be verified. K7 stopped at the Confirm card. K6 reached the delete card at the default and never did at 0, where the model answered in words instead. The presets therefore leave `temperature` unset. [Per-run evidence](docs/evidence/2026-12-29-temperature.json). |
+
+Of the six runs that do not pass, four (K6 and K7 at the default temperature) are actions held for a physical click that no unattended run can give. Not run: any binary on Windows, the Linux ARM64 binary, a live desktop session on a Mac, a ThoxKey Dev or ThoxMini, and a person clicking Confirm.
+
 ## Guarded text requests (2026-12-27)
 
 Linux x86_64, CPU only, Rust and Cargo 1.101.0, locked dependencies, debug information disabled for development and test profiles. The engine changes are in [8258745](https://github.com/Thox-ai/ThoxDive/commit/8258745d422482259bf065ece35f10089760d8d4), based on `afb04ff`. See [D-31 and D-32](DECISIONS.md) for compatibility decisions, [supported requests](docs/USER_GUIDE.md) and [developer checks](docs/DEVELOPMENT.md).

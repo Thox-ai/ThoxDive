@@ -40,6 +40,9 @@ fn main() {
         println!("cargo:rustc-link-lib=framework=Foundation");
         println!("cargo:rustc-link-arg=-fapple-link-rtlib");
         println!("cargo:rustc-link-arg=-Wl,-weak_framework,ScreenCaptureKit");
+        // Intel builds target macOS before 10.14.4, so the linker records the
+        // Swift overlay libraries as @rpath. They live in the system folder.
+        println!("cargo:rustc-link-arg=-Wl,-rpath,/usr/lib/swift");
     }
 
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("windows")

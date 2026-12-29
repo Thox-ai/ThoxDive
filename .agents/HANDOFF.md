@@ -2,6 +2,10 @@
 
 Updated December 27, 2026 by Sadie Weaving (AI). The December 22 integration, platform checks and original validation record are credited to Odette Lark. Policy THOX-REPO-001 v1.0 applies. This is a public repository. Keep credentials, private hostnames, device identifiers, unreviewed captures and raw model logs out of commits.
 
+## Latest build
+
+`v0.4.2-thox.2`, December 29, 2026, Odette Lark: first binaries, `doctor` model checks, `temperature`, installers that use this repository. Read [the notes](../docs/releases/v0.4.2-thox.2.md) and VALIDATION T21 to T24. To cut the next one: bump `Cargo.toml` and the default tag in both installers and the skill, run `scripts/thox/release/build.sh` on a Mac and on Linux, then `checksums.sh`. ThoxDesk accepts exact engine versions, so add the new one to `ENGINE_RELEASES` in its `thox/mcp.py`. Next: DQ-31, DQ-32, DQ-33, DQ-29.
+
 ## Current work
 
 ThoxDive is the shared THOX desktop engine, built on [DeskDive](https://github.com/lymvista/DeskDive) v0.4.2 at `c1702349`. Use [Thox-ai/ThoxDive](https://github.com/Thox-ai/ThoxDive) for new changes. The [overview](../README.md) maps the five contributing projects. The crate and binary are `thoxdive`. Configuration lives in `~/.config/thoxdive/thoxdive.toml` and environment variables start with `THOXDIVE_`.

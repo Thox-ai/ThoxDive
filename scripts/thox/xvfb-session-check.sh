@@ -43,7 +43,8 @@ import json, sys
 
 requests = [json.loads(line) for line in open(sys.argv[1])]
 transcript = open(sys.argv[2]).read()
-trace = open(sys.argv[3]).read()
+# The dev trace goes to stdout or stderr depending on the terminal.
+trace = transcript + open(sys.argv[3]).read()
 assert len(requests) == 1, f"expected 1 model request, saw {len(requests)}"
 request = requests[0]
 body = request["body"]

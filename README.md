@@ -11,6 +11,22 @@ ThoxDive lets a local model propose actions on a Linux, macOS or Windows desktop
 
 On December 27, the text profile passed **10 of 16** [virtual browser runs](VALIDATION.md#browser-outcomes), up from 8 on December 22. Both dictation attempts entered the exact note. When navigation could not be verified, ThoxDive withheld the next text entry. The unattended test used standard mode. Both included text presets still ask a person to confirm each action.
 
+## Install
+
+Pre-release builds for internal testing. The scripts download from this repository's release and check the archive against `SHA256SUMS` before installing.
+
+```bash
+# macOS (signed and notarized) or Linux
+curl -fsSL https://raw.githubusercontent.com/Thox-ai/ThoxDive/main/scripts/install.sh | sh
+```
+
+```powershell
+# Windows x64 (unsigned; never yet run on a Windows machine)
+irm https://raw.githubusercontent.com/Thox-ai/ThoxDive/main/scripts/install.ps1 | iex
+```
+
+Then run `thoxdive doctor`. It reports a model that is not pulled, a model that cannot call tools, and a text-only model still set up for screenshots, each with the fix. The archive also carries `thoxkey-text.toml`, the ThoxKey profile.
+
 ## Try a keyboard task
 
 With a disposable note focused, ask ThoxDive to **Type this note: Austin client visit, dinner $59.00**. The shipped text profile offers only the typing tool for this request. A new tab, an extra Enter key or a changed amount is rejected before the desktop receives input. Check the active field on your desktop and review the proposed action on the card. Cancel if you cannot verify both.
@@ -73,7 +89,7 @@ scripts/thox/                            session check and live harness
 
 ## Releases
 
-`v0.4.2-thox.1` is a pre-release: notes and source, no binaries. No release build has been made or tested. See [Releases](https://github.com/Thox-ai/ThoxDive/releases).
+`v0.4.2-thox.2` is a pre-release with binaries for macOS, Linux and Windows. [Its notes](docs/releases/v0.4.2-thox.2.md) say which were run and which were only built. See [Releases](https://github.com/Thox-ai/ThoxDive/releases).
 
 ## Agent handoff
 

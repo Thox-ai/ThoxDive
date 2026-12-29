@@ -52,6 +52,13 @@ for target in "$@"; do
       rm "$stage/notary.zip"
     fi
   fi
+  # A signed binary can still fail to load. Start it where this host can.
+  case "$(uname -s)-$target" in
+    Darwin-aarch64-apple-darwin) "$stage/$exe" --version ;;
+    Darwin-x86_64-apple-darwin) arch -x86_64 "$stage/$exe" --version ;;
+    Linux-"$(uname -m)"-unknown-linux-gnu) "$stage/$exe" --version ;;
+    *) echo "not started here: $target" ;;
+  esac
   if [[ "$target" == *windows* ]]; then
     archive="$out/thoxdive-$target.zip"; rm -f "$archive"
     (cd "$stage" && zip -q -X "$archive" ./*)
